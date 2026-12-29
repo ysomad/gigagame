@@ -594,6 +594,12 @@ public sealed class ServerSession
         var definition = WeaponCatalog.Of(attacker.Weapon);
         var stats = definition.Stats;
         var aim = Aim.Direction(input.Yaw, input.Pitch);
+        if (attack == AttackKind.Strike)
+        {
+            Strike(attackerSlot, Aim.Eye(attacker), aim, targets);
+            return;
+        }
+
         if (attack == AttackKind.Skill)
         {
             if (definition.Skill == WeaponSkill.Explosion)
@@ -702,6 +708,30 @@ public sealed class ServerSession
         DealAttackDamage(holderSlot, attack);
     }
 
+    /// <summary>
+    /// A blow from the eye along the aim, against the targets as the striker saw them: the nearest body in its
+    /// wide reach (<see cref="StrikeRules.FindTarget"/>) is hurt and, if still standing, pushed away. Everyone else
+    /// hears it.
+    /// </summary>
+    private void Strike(int attackerSlot, Vector3 eye, Vector3 aim, ReadOnlySpan<PlayerState> targets)
+    {
+        var attacker = _players[attackerSlot];
+        Array.Clear(_attackDamage);
+        var hit = StrikeRules.FindTarget(eye, aim, _world, targets, out var end);
+        var part = BodyPart.Chest;
+        BroadcastExcept(_slots[attackerSlot].PeerId, new CombatEvent(
+            CombatEventKind.Attacked, attacker.EntityId, 0, attacker.Weapon, AttackKind.Strike, 0, part, end));
+        if (hit < 0)
+        {
+            return;
+        }
+
+        var victimSlot = _targetSlots[hit];
+        AddDamage(victimSlot, DamageRules.Damage(attacker.Weapon, AttackKind.Strike, part), part);
+        DealAttackDamage(attackerSlot, AttackKind.Strike);
+        StrikeRules.Push(ref _players[victimSlot], aim);
+    }
+
     /// <summary>Adds to a victim's share of this attack; the part shown is the worst one hit.</summary>
     private void AddDamage(int victimSlot, int damage, BodyPart part)
     {
@@ -790,6 +820,7 @@ public sealed class ServerSession
         }
 
         _slots[killerSlot].Kills++;
+        DamageRules.Heal(ref _players[killerSlot], WeaponSettings.KillHeal);
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_slots[i].IsPlaying && Scoring.IsAssist(damagedBy, i, killerSlot))

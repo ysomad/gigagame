@@ -31,7 +31,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(25));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(28));
     }
 
     [Test]
@@ -230,6 +230,7 @@ public class MessageRoundTripTests
         owner.SlideTapUntilTick = 0;
         owner.CrouchOwedUntilTick = 0;
         owner.SkillReadyTick = 0;
+        owner.StrikeReadyTick = 0;
         owner.HolsteredSkillReadyTick = 0;
 
         Assert.That(RoundTripSnapshot(owner, 3), Is.EqualTo(owner));
@@ -490,13 +491,14 @@ public class MessageRoundTripTests
             BloomMilliDegrees = PlayerCombat.MaxBloomMilliDegrees,
             OnGround = true,
             SkillReadyTick = SnapshotTick + 40,
+            StrikeReadyTick = SnapshotTick + 300,
             HasHolstered = true,
             HolsteredWeapon = WeaponCatalog.LastId,
             HolsteredAmmo = WeaponCatalog.MaxMagazine,
             HolsteredSkillReadyTick = SnapshotTick + 2,
             Pose = new PlayerPose
             {
-                Clip = PoseClip.GetUp,
+                Clip = PoseClip.Strike,
                 Phase = 65535,
                 FromClip = PoseClip.Death,
                 FromPhase = 12345,

@@ -19,7 +19,12 @@ public static class PlayerSimulation
         var onGround = PlayerMovement.Step(ref state, input, scene);
         state.OnGround = onGround;
         PlayerAnimation.Step(
-            ref state, onGround, previousStance, wasReloading, PlayerMovement.IsMoving(input));
+            ref state,
+            onGround,
+            previousStance,
+            wasReloading,
+            PlayerMovement.IsMoving(input),
+            attack == AttackKind.Strike);
         return attack;
     }
 }

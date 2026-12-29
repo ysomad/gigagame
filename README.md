@@ -38,6 +38,17 @@ godot-mono --path game                            # client; hosts locally if no 
 deploy/export.sh                                  # release packages in export/: Windows client, Windows + macOS servers
 ```
 
+Local release (editor is always debug), exported into `export/run/`:
+
+```bash
+deploy/build-macos.sh [server|client]         # export both, or one
+deploy/run-server.sh                          # macOS server with game/dev.cfg, keeps the Mac awake
+deploy/run-client.sh --connect 127.0.0.1      # macOS client, arguments go to the game
+```
+
+Hosting for friends: forward UDP 27015 to this Mac, run the server, friends `--connect` your public IP
+with the same build.
+
 Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
 (`git tag v0.1.0 && git push origin v0.1.0`) publishes the packages as a GitHub release. The macOS app is
 ad-hoc signed, not notarized: on first launch right-click it and choose Open, or run
@@ -86,7 +97,8 @@ only the database with `docker compose -f deploy/docker-compose.yml up postgres`
 
 ## TODO
 - [ ] viewmodel нормальный
-- [ ] сервер для macos, windows
+- [ ] обработка ошибок на клиента (на коннект черный экран)
+- [x] сервер для macos, windows
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range

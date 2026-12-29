@@ -5,6 +5,7 @@ using Game.Combat;
 using Game.Combat.Explosions;
 using Game.Combat.Hits;
 using Game.Combat.Pickups;
+using Game.Combat.Spawning;
 using Game.Combat.Weapons;
 using Game.Combat.Weapons.Skills;
 using Game.Maps;
@@ -127,6 +128,12 @@ public partial class ClientHost : Node3D
     private bool _throughScope;
     private float _slideRoll;
     private byte _faceSpawnSerial;
+
+    /// <summary>An error ended the connection: nothing more runs until the host is freed.</summary>
+    private bool _failed;
+
+    /// <summary>The loaded map's spawns, to face a new life the way its spawn does.</summary>
+    private SpawnPoint[] _spawns = Array.Empty<SpawnPoint>();
     private bool _wasOnGround = true;
     private bool _wasSliding;
     private float _fallSpeed;
@@ -193,7 +200,35 @@ public partial class ClientHost : Node3D
         ApplySettings();
     }
 
+    public ClientState State => _session.State;
+
+    /// <inheritdoc cref="ClientSession.ConnectSecondsLeft"/>
+    public double ConnectSecondsLeft => _session.ConnectSecondsLeft;
+
+    /// <summary>
+    /// A frame of the match. An error ends the connection with its message on the connect screen, not a frozen or
+    /// black view.
+    /// </summary>
     public override void _Process(double delta)
+    {
+        if (_failed)
+        {
+            return;
+        }
+
+        try
+        {
+            Frame(delta);
+        }
+        catch (Exception exception)
+        {
+            _failed = true;
+            GD.PrintErr("client error: ", exception);
+            _ended(Texts.Error(exception.Message));
+        }
+    }
+
+    private void Frame(double delta)
     {
         var predicted = _session.PredictedState;
         _input.LimitYaw(PlayerMovement.LimitYaw(predicted, YawAngle.FromRadians(_input.YawRadians)));
@@ -318,6 +353,7 @@ public partial class ClientHost : Node3D
         if (_maps.IsReady(map))
         {
             _pickupViews.Build(MapPickups.Read(_maps.Current!));
+            _spawns = MapSpawns.Read(_maps.Current!);
             _session.StartPlaying();
             ApplySettings();
             // The map came after the settings were first applied: its lights and environment need them too.
@@ -347,14 +383,15 @@ public partial class ClientHost : Node3D
 
         if (state == ClientState.Disconnected)
         {
-            _ended(_wasPlaying ? Texts.ConnectionLost : Texts.CouldNotConnect);
+            _ended(_wasPlaying ? Texts.ConnectionLost
+                : _session.TimedOut ? Texts.ServerDidNotAnswer : Texts.CouldNotConnect);
             return true;
         }
 
         return false;
     }
 
-    /// <summary>A new life starts looking where its spawn faces.</summary>
+    /// <summary>A new life starts looking where its spawn faces, toward the map's center.</summary>
     private void FaceNewSpawn(in PlayerState own)
     {
         if (own.SpawnSerial == _faceSpawnSerial || !own.IsAlive)
@@ -363,7 +400,7 @@ public partial class ClientHost : Node3D
         }
 
         _faceSpawnSerial = own.SpawnSerial;
-        _input.FaceYaw(YawAngle.ToRadians(own.Yaw));
+        _input.FaceYaw(YawAngle.ToRadians(SpawnPoint.YawNearest(_spawns, own.Position, own.Yaw)));
         _eyeHeight = MovementSettings.EyeHeight;
         _slideRoll = 0f;
     }
@@ -465,13 +502,19 @@ public partial class ClientHost : Node3D
         : 0f;
 
     /// <summary>
-    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound. Damage waits for the server.
+    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound; a strike swings the weapon aside with
+    /// a whoosh. Damage waits for the server.
     /// </summary>
     private void PlayOwnAttacks()
     {
         while (_session.OwnAttacks.TryDequeue(out var attack))
         {
-            if (attack.Kind == AttackKind.Shot)
+            if (attack.Kind == AttackKind.Strike)
+            {
+                _viewmodel.Strike();
+                _sounds.Play(SoundId.StrikeSwing);
+            }
+            else if (attack.Kind == AttackKind.Shot)
             {
                 var weapon = WeaponCatalog.Of(_session.PredictedState.Weapon);
                 var stats = weapon.Stats;
@@ -612,10 +655,16 @@ public partial class ClientHost : Node3D
 
     /// <summary>
     /// Another player's shot: flash, tracer and sound from their drawn pistol to where the server says it
-    /// stopped.
+    /// stopped. Their strike is heard where it reached; its clip is in their pose.
     /// </summary>
     private void OnOtherAttack(in CombatEvent attack)
     {
+        if (attack.Attack == AttackKind.Strike)
+        {
+            _sounds.PlayAt(SoundId.StrikeSwing, attack.Position);
+            return;
+        }
+
         if (attack.Attack != AttackKind.Shot)
         {
             return;
@@ -690,6 +739,11 @@ public partial class ClientHost : Node3D
 
     private void OnHit(in CombatEvent hit, int ownId)
     {
+        if (hit.Attack == AttackKind.Strike)
+        {
+            _sounds.Play(SoundId.StrikeHit);
+        }
+
         if (hit.AttackerId == ownId)
         {
             _crosshair.ShowHit();

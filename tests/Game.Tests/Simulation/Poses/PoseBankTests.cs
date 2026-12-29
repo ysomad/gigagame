@@ -39,8 +39,6 @@ public class PoseBankTests
         return bank;
     }
 
-    private static uint MaleHash() => PoseBank.For(BodyId.Male).Hash();
-
     private static Quaternion[] Still() => new[] { Quaternion.Identity, Quaternion.Identity };
 
     [Test]
@@ -128,7 +126,6 @@ public class PoseBankTests
             Assert.That(part, Is.EqualTo(BodyPart.Hands));
             var maleHit = Hitboxes.TryHit(male, from, motion, out var malePart, out _);
             Assert.That(maleHit && malePart == BodyPart.Hands, Is.False);
-            Assert.That(PoseBank.HashAll(), Is.Not.EqualTo(Fnv.Mix(Fnv.Mix(Fnv.Offset, MaleHash()), MaleHash())));
         }
         finally
         {

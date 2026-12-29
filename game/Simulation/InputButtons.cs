@@ -26,5 +26,8 @@ public enum InputButtons : ushort
     /// <summary>A press picks up the weapon in reach.</summary>
     Use = 1 << 9,
 
-    All = Jump | Crouch | Fire | Reload | Scope | Sprint | Skill | PrimarySlot | SecondarySlot | Use,
+    /// <summary>A press strikes whoever is in reach with whatever is in hand.</summary>
+    Strike = 1 << 10,
+
+    All = Jump | Crouch | Fire | Reload | Scope | Sprint | Skill | PrimarySlot | SecondarySlot | Use | Strike,
 }

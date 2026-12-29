@@ -279,15 +279,17 @@ public partial class WeaponHold : Node3D
 
     private void WatchGrip(Animation? grip)
     {
-        if (_shownGrip != null)
+        // A rebuild of the C# code keeps the watched grip but drops the link: only an existing one is undone.
+        var changed = Callable.From(MarkGripChanged);
+        if (_shownGrip != null && _shownGrip.IsConnected(Resource.SignalName.Changed, changed))
         {
-            _shownGrip.Changed -= MarkGripChanged;
+            _shownGrip.Disconnect(Resource.SignalName.Changed, changed);
         }
 
         _shownGrip = grip;
         if (grip != null)
         {
-            grip.Changed += MarkGripChanged;
+            grip.Connect(Resource.SignalName.Changed, changed);
         }
 
         _gripChanged = true;

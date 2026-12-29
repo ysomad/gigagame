@@ -16,8 +16,8 @@ namespace Game.Simulation.Poses;
 /// and its stride. Space is the character's: feet at the origin, y up, facing -Z, at real size.
 /// Each body (<see cref="BodyId"/>) has its own. The game fills them from the characters' rigs at start
 /// (<c>PoseBaker</c>) and sets them with <see cref="Use"/>; until then, and in tests, <see cref="For"/> gives a
-/// still body built from the hull (<see cref="CreateDefault"/>). Server and client must agree:
-/// <see cref="HashAll"/> goes into the tuning hash.
+/// still body built from the hull (<see cref="CreateDefault"/>). Server and client bake the same rigs; baked by
+/// the engine, the last bits may differ between platforms, so the banks are not in the tuning hash.
 /// </summary>
 public sealed class PoseBank
 {
@@ -112,17 +112,6 @@ public sealed class PoseBank
         Banks[(int)body] = bank;
     }
 
-    /// <summary>Every body's <see cref="Hash"/>, mixed in body order. Call once per connection.</summary>
-    public static uint HashAll()
-    {
-        var hash = Fnv.Offset;
-        foreach (var bank in Banks)
-        {
-            hash = Fnv.Mix(hash, bank.Hash());
-        }
-
-        return hash;
-    }
 
     /// <summary>
     /// Sets one clip: each bone's local turn and place for each frame, the first frame at the clip's start and

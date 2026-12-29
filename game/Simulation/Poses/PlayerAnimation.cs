@@ -43,8 +43,14 @@ public static class PlayerAnimation
     /// <param name="wantsToMove">
     /// A move key is held: a walking loop keeps playing through a change of direction.
     /// </param>
+    /// <param name="struck">This tick's attack was a strike: its clip plays once from the start, whatever else.</param>
     public static void Step(
-        ref PlayerState state, bool onGround, Stance previousStance, bool wasReloading, bool wantsToMove)
+        ref PlayerState state,
+        bool onGround,
+        Stance previousStance,
+        bool wasReloading,
+        bool wantsToMove,
+        bool struck)
     {
         var pose = state.Pose;
         if (pose.BlendTicks > 0)
@@ -62,8 +68,8 @@ public static class PlayerAnimation
         if (state.IsAlive)
         {
             var loop = LoopFor(state, onGround, pose.Clip, wantsToMove);
-            var next = Next(pose.Clip, loop, state, previousStance, wasReloading);
-            if (next != pose.Clip)
+            var next = struck ? PoseClip.Strike : Next(pose.Clip, loop, state, previousStance, wasReloading);
+            if (next != pose.Clip || struck)
             {
                 Switch(ref pose, next, state.Body);
             }
@@ -157,7 +163,8 @@ public static class PlayerAnimation
     }
 
     /// <summary>
-    /// Going low enters a slide and getting up exits it; a reload started standing still plays the reload.
+    /// A strike plays to its end, through any movement. Going low enters a slide and getting up exits it; a reload
+    /// started standing still plays the reload.
     /// Leaving the ground going up takes off (falling off an edge goes straight to the air loop); touching down
     /// standing still lands. A clip played once runs out unless the movement it belongs to ends; then the loop
     /// takes over.
@@ -165,6 +172,11 @@ public static class PlayerAnimation
     private static PoseClip Next(
         PoseClip current, PoseClip loop, in PlayerState state, Stance previousStance, bool wasReloading)
     {
+        if (current == PoseClip.Strike)
+        {
+            return current;
+        }
+
         var low = MovementSettings.IsLow(state.Stance);
         var wasLow = MovementSettings.IsLow(previousStance);
         if (low && !wasLow)

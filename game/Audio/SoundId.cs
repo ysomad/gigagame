@@ -38,4 +38,6 @@ public enum SoundId
     SniperRifle1Bolt,
     WeaponPickup,
     WeaponDraw,
+    StrikeSwing,
+    StrikeHit,
 }

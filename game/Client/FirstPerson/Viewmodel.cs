@@ -30,6 +30,16 @@ public partial class Viewmodel : Node3D
     /// <summary>Scoped, the muzzle rises this part of the hip kick, turning about the rear sight.</summary>
     private const float ScopedKickPitch = 0.6f;
 
+    // A strike bashes with the weapon, as parts of its time: drawn back and canted, thrust forward muzzle down, back.
+    private const float StrikeWindUpEnd = 0.2f;
+    private const float StrikeThrustEnd = 0.4f;
+    private static readonly Vector3 StrikeWindUpOffset = new(0.02f, 0.015f, 0.05f);
+    private static readonly Vector3 StrikeThrustOffset = new(-0.03f, -0.02f, -0.16f);
+    private const float StrikeWindUpPitch = 0.2f;
+    private const float StrikeThrustPitch = -0.3f;
+    private const float StrikeWindUpRoll = 0.35f;
+    private const float StrikeThrustRoll = 0.15f;
+
     private const float BobHeight = 0.012f;
     private const float BobSide = 0.015f;
 
@@ -72,6 +82,8 @@ public partial class Viewmodel : Node3D
     private float _drawSeconds;
     private Color? _paintedColor;
     private float _kickLeft;
+    private float _strikeLeft;
+    private float _strikeSeconds;
     private float _bobPhase;
     private float _bobWeight;
     private Vector2 _sway;
@@ -132,10 +144,13 @@ public partial class Viewmodel : Node3D
         var bob = new Vector3(
             Mathf.Sin(_bobPhase) * BobSide, -Mathf.Abs(Mathf.Cos(_bobPhase)) * BobHeight, 0f) * _bobWeight;
         var motion = Mathf.Lerp(1f, ScopedMotion, scope);
-        var offset = _motion.KickOffset.Lerp(ScopedKickOffset, scope) * kick + bob * motion;
+        StrikePose(out var strikeOffset, out var strikePitch, out var strikeRoll);
+        _strikeLeft -= delta;
+        var offset = _motion.KickOffset.Lerp(ScopedKickOffset, scope) * kick + bob * motion + strikeOffset;
         var pivot = new Vector3(0f, 0f, -_hold.SightDistance) * scope;
-        var kickTurn = new Basis(Vector3.Right, _motion.KickPitch * kick * Mathf.Lerp(1f, ScopedKickPitch, scope));
-        var sway = Basis.FromEuler(new Vector3(_sway.Y, _sway.X, 0f) * motion);
+        var kickPitch = _motion.KickPitch * kick * Mathf.Lerp(1f, ScopedKickPitch, scope) + strikePitch;
+        var kickTurn = new Basis(Vector3.Right, kickPitch);
+        var sway = Basis.FromEuler(new Vector3(_sway.Y, _sway.X, 0f) * motion + new Vector3(0f, 0f, strikeRoll));
         _rig.Transform = new Transform3D(Basis.Identity, offset)
             * new Transform3D(kickTurn, pivot - kickTurn * pivot)
             * new Transform3D(sway, Vector3.Zero);
@@ -154,6 +169,45 @@ public partial class Viewmodel : Node3D
             _cycleSeconds = SimulationRate.ToSeconds(WeaponCatalog.Stats(_weaponId).ShotTicks);
             _cycleLeft = _cycleSeconds;
         }
+    }
+
+    /// <summary>A strike: the weapon bashes forward and comes back for as long as no shot can come.</summary>
+    public void Strike()
+    {
+        _strikeSeconds = Mathf.Max(SimulationRate.ToSeconds(WeaponSettings.StrikeRecoveryTicks), 0.05f);
+        _strikeLeft = _strikeSeconds;
+    }
+
+    /// <summary>Where the bash is now: wound up, thrust, then eased back to rest; nothing when not striking.</summary>
+    private void StrikePose(out Vector3 offset, out float pitch, out float roll)
+    {
+        offset = Vector3.Zero;
+        pitch = 0f;
+        roll = 0f;
+        if (_strikeLeft <= 0f)
+        {
+            return;
+        }
+
+        var progress = 1f - _strikeLeft / _strikeSeconds;
+        if (progress < StrikeWindUpEnd)
+        {
+            var windUp = Mathf.SmoothStep(0f, 1f, progress / StrikeWindUpEnd);
+            offset = StrikeWindUpOffset * windUp;
+            pitch = StrikeWindUpPitch * windUp;
+            roll = StrikeWindUpRoll * windUp;
+            return;
+        }
+
+        var thrust = progress < StrikeThrustEnd
+            ? Mathf.Ease((progress - StrikeWindUpEnd) / (StrikeThrustEnd - StrikeWindUpEnd), 0.4f)
+            : 1f;
+        var rest = progress < StrikeThrustEnd
+            ? 1f
+            : 1f - Mathf.SmoothStep(0f, 1f, (progress - StrikeThrustEnd) / (1f - StrikeThrustEnd));
+        offset = StrikeWindUpOffset.Lerp(StrikeThrustOffset, thrust) * rest;
+        pitch = Mathf.Lerp(StrikeWindUpPitch, StrikeThrustPitch, thrust) * rest;
+        roll = Mathf.Lerp(StrikeWindUpRoll, StrikeThrustRoll, thrust) * rest;
     }
 
     /// <summary>A foot touched down: the bob is at its lowest now, whatever its own rhythm drifted to.</summary>
@@ -236,7 +290,7 @@ public partial class Viewmodel : Node3D
     /// <summary>
     /// The gun scoped: the line from its rear sight to its front sight on the view axis, pointing ahead, the rear
     /// sight the hold's sight distance ahead of the eye, so the sights sit on the screen's center whatever the field
-    /// of view.
+    /// of view. The hold's pose: the gun may sit off the hold's origin.
     /// </summary>
     private Transform3D ScopedPose()
     {
@@ -244,7 +298,8 @@ public partial class Viewmodel : Node3D
         var back = (weapon.RearSight - weapon.FrontSight).Normalized();
         var right = Vector3.Up.Cross(back).Normalized();
         var turn = new Basis(right, back.Cross(right), back).Transposed();
-        return new Transform3D(turn, new Vector3(0f, 0f, -_hold.SightDistance) - turn * weapon.RearSight);
+        var gun = new Transform3D(turn, new Vector3(0f, 0f, -_hold.SightDistance) - turn * weapon.RearSight);
+        return gun * _hold.Gun.Transform.AffineInverse();
     }
 
     /// <summary>A bump from 0 up to 1 and back between <paramref name="start"/> and <paramref name="end"/>.</summary>

@@ -161,7 +161,7 @@ public class ServerSessionTests
         Assert.That(_server.GetPlayerName(second), Is.EqualTo("tester"));
         Assert.That(a.IsAlive && b.IsAlive, Is.True);
         Assert.That(a.Health, Is.EqualTo(WeaponSettings.MaxHealth));
-        Assert.That(a.Position.DistanceTo(b.Position), Is.GreaterThan(10f), "farthest spawn from the first");
+        Assert.That(a.Position.DistanceTo(b.Position), Is.GreaterThan(1f), "never on the first one's spawn");
     }
 
     [Test]

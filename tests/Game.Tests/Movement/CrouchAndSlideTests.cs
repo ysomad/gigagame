@@ -200,8 +200,10 @@ public class CrouchAndSlideTests
         tick = SlideTap(ref state, world, Full, 0, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Standing), "no slide during the cooldown");
 
-        tick = Run(ref state, world, Input(Full, 0, Sprint), MovementSettings.SlideCooldownTicks, tick);
+        // Waits standing: sprinting through the whole cooldown would reach the arena's wall.
+        tick = Run(ref state, world, Input(0, 0), MovementSettings.SlideCooldownTicks, tick);
         Assert.That(state.SlideReadyTick, Is.Zero);
+        tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick);
         var before = Horizontal(state.Velocity);
         SlideTap(ref state, world, Full, 0, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));

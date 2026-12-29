@@ -24,6 +24,7 @@ public static class PlayerCombat
     {
         var tick = input.Tick;
         state.ShotSpread = 0f;
+        state.StrikeReadyTick = state.StrikeReadyTick <= tick ? 0 : state.StrikeReadyTick;
         if (!state.IsAlive)
         {
             state.ReloadEndTick = 0;
@@ -49,8 +50,14 @@ public static class PlayerCombat
 
         StepScope(ref state, input, stats);
         RecoverBloom(ref state, stats);
-        var attack = IsPressed(state, input, InputButtons.Skill) && CanUseSkill(state, tick)
-            ? UseSkill(ref state, tick, stats)
+        var struck = IsPressed(state, input, InputButtons.Strike) && CanStrike(state, tick);
+        if (struck)
+        {
+            Strike(ref state, tick);
+        }
+
+        var attack = struck ? AttackKind.Strike
+            : IsPressed(state, input, InputButtons.Skill) && CanUseSkill(state, tick) ? UseSkill(ref state, tick, stats)
             : StepTrigger(ref state, input, stats);
         state.NextAttackTick = state.NextAttackTick <= tick ? 0 : state.NextAttackTick;
         state.SkillReadyTick = state.SkillReadyTick <= tick ? 0 : state.SkillReadyTick;
@@ -138,6 +145,19 @@ public static class PlayerCombat
     public static bool CanUseSkill(in PlayerState state, long tick) =>
         WhyCannotUseSkill(state, tick) == SkillRefusal.None;
 
+    /// <summary>A strike needs no weapon: only its own cooldown holds it back; it cuts a reload short.</summary>
+    public static StrikeRefusal WhyCannotStrike(in PlayerState state, long tick)
+    {
+        if (!state.IsAlive)
+        {
+            return StrikeRefusal.Dead;
+        }
+
+        return tick < state.StrikeReadyTick ? StrikeRefusal.Cooldown : StrikeRefusal.None;
+    }
+
+    public static bool CanStrike(in PlayerState state, long tick) => WhyCannotStrike(state, tick) == StrikeRefusal.None;
+
     public static SwitchRefusal WhyCannotSwitch(in PlayerState state, WeaponSlot slot)
     {
         if (!state.IsAlive)
@@ -175,6 +195,7 @@ public static class PlayerCombat
     /// <summary>A fresh loadout for a fresh life: the pistol alone.</summary>
     public static void Rearm(ref PlayerState state)
     {
+        state.StrikeReadyTick = 0;
         EmptyHolster(ref state);
         Arm(ref state, WeaponCatalog.Loadout);
     }
@@ -270,6 +291,16 @@ public static class PlayerCombat
 
         var perTick = Math.Max(1, MilliDegrees(stats.BloomMax) / Math.Max(1, stats.BloomRecoveryTicks));
         state.BloomMilliDegrees = Math.Max(0, state.BloomMilliDegrees - perTick);
+    }
+
+    /// <summary>The cooldown starts, the reload stops, the sights drop, and no shot comes until it is over.</summary>
+    private static void Strike(ref PlayerState state, long tick)
+    {
+        state.StrikeReadyTick = tick + WeaponSettings.StrikeCooldownTicks;
+        state.ReloadEndTick = 0;
+        state.Scoped = false;
+        state.ScopeTicks = 0;
+        state.NextAttackTick = Math.Max(state.NextAttackTick, tick + WeaponSettings.StrikeRecoveryTicks);
     }
 
     private static AttackKind UseSkill(ref PlayerState state, long tick, WeaponStats stats)

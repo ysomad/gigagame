@@ -25,6 +25,33 @@ public static class WeaponSettings
     /// <summary>Hit points per meter per second a landing stops beyond <see cref="SafeFallSpeed"/>.</summary>
     public static float FallDamagePerSpeed { get; private set; } = 10f;
 
+    /// <summary>Hit points a kill gives back to the killer, up to <see cref="MaxHealth"/>.</summary>
+    public static int KillHeal { get; private set; } = 25;
+
+    /// <summary>Hit points a strike (a blow with whatever is in hand) takes, wherever it lands.</summary>
+    public static int StrikeDamage { get; private set; } = 50;
+
+    /// <summary>A strike is ready again this long after the last one.</summary>
+    public static int StrikeCooldownTicks { get; private set; } = SimulationRate.ToTicks(4.0);
+
+    /// <summary>No shot this long after a strike: the body is busy with it.</summary>
+    public static int StrikeRecoveryTicks { get; private set; } = SimulationRate.ToTicks(0.45);
+
+    /// <summary>Meters from the eye a strike reaches.</summary>
+    public static float StrikeRange { get; private set; } = 1.6f;
+
+    /// <summary>
+    /// Meters around the aim a strike still lands: it is judged against the whole body's box grown by this, not
+    /// the hitboxes, so a blow needs no aim to speak of.
+    /// </summary>
+    public static float StrikeRadius { get; private set; } = 0.4f;
+
+    /// <summary>Meters per second a strike pushes its victim along the ground, away from the striker.</summary>
+    public static float StrikeKnockback { get; private set; } = 9f;
+
+    /// <summary>Meters per second a strike lifts its victim.</summary>
+    public static float StrikeLift { get; private set; } = 3f;
+
     /// <summary>Once, before any tick: the tuning a match plays with.</summary>
     public static void Apply(WeaponTuning tuning)
     {
@@ -32,5 +59,13 @@ public static class WeaponSettings
         PickupRespawnTicks = SimulationRate.ToTicks(tuning.PickupRespawnTime);
         SafeFallSpeed = tuning.SafeFallSpeed;
         FallDamagePerSpeed = tuning.FallDamagePerSpeed;
+        KillHeal = tuning.KillHeal;
+        StrikeDamage = tuning.StrikeDamage;
+        StrikeCooldownTicks = SimulationRate.ToTicks(tuning.StrikeCooldown);
+        StrikeRecoveryTicks = SimulationRate.ToTicks(tuning.StrikeRecovery);
+        StrikeRange = tuning.StrikeRange;
+        StrikeRadius = tuning.StrikeRadius;
+        StrikeKnockback = tuning.StrikeKnockback;
+        StrikeLift = tuning.StrikeLift;
     }
 }

@@ -24,22 +24,29 @@ public readonly struct SpawnPoint
     public ushort Yaw { get; }
 
     /// <summary>
-    /// Turns every spawn to face the map's center: the average of the spawns' feet, seen from above.
+    /// The facing of the spawn nearest <paramref name="feet"/>, or <paramref name="fallback"/> without spawns. The
+    /// client turns a new life with it: the server's spawn facing is replaced by the old look's input the same tick.
     /// </summary>
-    public static void FaceCenter(Span<SpawnPoint> spawns)
+    public static ushort YawNearest(ReadOnlySpan<SpawnPoint> spawns, Vector3 feet, ushort fallback)
     {
-        if (spawns.IsEmpty)
-        {
-            return;
-        }
-
-        var center = Vector3.Zero;
+        var yaw = fallback;
+        var best = float.MaxValue;
         for (var i = 0; i < spawns.Length; i++)
         {
-            center += spawns[i].Feet;
+            var distance = spawns[i].Feet.DistanceSquaredTo(feet);
+            if (distance < best)
+            {
+                best = distance;
+                yaw = spawns[i].Yaw;
+            }
         }
 
-        center /= spawns.Length;
+        return yaw;
+    }
+
+    /// <summary>Turns every spawn to face <paramref name="center"/>, the map's center, seen from above.</summary>
+    public static void FaceCenter(Span<SpawnPoint> spawns, Vector3 center)
+    {
         for (var i = 0; i < spawns.Length; i++)
         {
             var toCenter = center - spawns[i].Feet;

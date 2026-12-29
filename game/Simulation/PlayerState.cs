@@ -84,6 +84,9 @@ public struct PlayerState
     /// <summary>The weapon's skill is ready again at this tick.</summary>
     public long SkillReadyTick { get; set; }
 
+    /// <summary>The next strike may come at this tick; whatever is in hand, so it stays through a swap.</summary>
+    public long StrikeReadyTick { get; set; }
+
     /// <summary>
     /// A second weapon carried, of the other slot (<see cref="WeaponSlot"/>); a swap takes it in hand.
     /// </summary>

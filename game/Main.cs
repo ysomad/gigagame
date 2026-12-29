@@ -14,6 +14,7 @@ using Game.Settings;
 using Game.Simulation;
 using Game.Simulation.Poses;
 using Game.Tools;
+using Game.UI;
 
 using System;
 
@@ -28,6 +29,7 @@ public partial class Main : Node
     private const string WeaponTuningPath = "res://Combat/Weapons/WeaponTuning.tres";
 
     private EnetTransport? _serverEnet;
+    private ErrorLog? _errors;
 
     public override async void _Ready()
     {
@@ -111,12 +113,20 @@ public partial class Main : Node
             StartLocalServer(options.Port, world, maps);
         }
 
+        // Every error the client logs from here on pops up on screen as it came.
+        _errors = new ErrorLog();
+        OS.AddLogger(_errors);
         AddChild(new ClientRoot(world, maps, GameSettings.Load(), options));
+        AddChild(new ErrorDialog(_errors));
     }
 
     public override void _ExitTree()
     {
         _serverEnet?.Dispose();
+        if (_errors != null)
+        {
+            OS.RemoveLogger(_errors);
+        }
     }
 
     /// <summary>Truly random per match; the simulation then draws only from it, never from the system.</summary>

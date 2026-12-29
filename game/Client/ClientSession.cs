@@ -32,6 +32,7 @@ public sealed class ClientSession
     private const int EventCapacity = 32;
 
     private readonly ITransport _transport;
+    private readonly double _startedSeconds;
     private readonly ITimeSource _time;
     private readonly IPhysicsWorld _world;
     private readonly FixedTickLoop _loop = new();
@@ -65,6 +66,9 @@ public sealed class ClientSession
     private double _snapshotArrivedSeconds;
 
     /// <param name="time">Real time, for the ping only; the simulation never reads it.</param>
+    /// <summary>How long a connection waits for the server's welcome before it gives up, in seconds.</summary>
+    public const double ConnectTimeoutSeconds = 10.0;
+
     public ClientSession(
         ITransport transport,
         ITimeSource time,
@@ -77,6 +81,7 @@ public sealed class ClientSession
         _world = world;
         _playerName = PlayerName.Sanitize(playerName);
         Body = body;
+        _startedSeconds = time.NowSeconds;
     }
 
     /// <summary>The body this player asked to play as; the server keeps it for the match.</summary>
@@ -85,6 +90,16 @@ public sealed class ClientSession
     public ClientState State { get; private set; }
 
     public RejectReason RejectReason { get; private set; }
+
+    /// <summary>
+    /// Disconnected because no welcome came within <see cref="ConnectTimeoutSeconds"/>: the server is unreachable or
+    /// does not answer.
+    /// </summary>
+    public bool TimedOut { get; private set; }
+
+    /// <summary>Seconds left before a connection still waiting for its welcome gives up.</summary>
+    public double ConnectSecondsLeft =>
+        Math.Max(0.0, ConnectTimeoutSeconds - (_time.NowSeconds - _startedSeconds));
 
     public int OwnEntityId { get; private set; }
 
@@ -164,6 +179,13 @@ public sealed class ClientSession
         // What the player looked at while making this input: the frame drawn before this update.
         _seenDrawTime = _snapshots.NewestTick == long.MinValue ? double.NaN : _snapshots.DrawTime(_loop.TickFraction);
         ReceiveAll();
+        if (State == ClientState.Connecting && _time.NowSeconds - _startedSeconds > ConnectTimeoutSeconds)
+        {
+            TimedOut = true;
+            State = ClientState.Disconnected;
+            return;
+        }
+
         if (State == ClientState.Loading)
         {
             // The server's clock runs on while the map loads: keep up, so the first inputs are not late.
@@ -450,6 +472,7 @@ public sealed class ClientSession
             && a.BloomMilliDegrees == b.BloomMilliDegrees
             && a.OnGround == b.OnGround
             && a.SkillReadyTick == b.SkillReadyTick
+            && a.StrikeReadyTick == b.StrikeReadyTick
             && a.HasHolstered == b.HasHolstered
             && a.HolsteredWeapon == b.HolsteredWeapon
             && a.HolsteredAmmo == b.HolsteredAmmo

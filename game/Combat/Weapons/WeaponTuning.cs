@@ -25,6 +25,31 @@ public partial class WeaponTuning : Resource
     [Export(PropertyHint.Range, "0,50,0.5")]
     public float FallDamagePerSpeed { get; set; } = WeaponSettings.FallDamagePerSpeed;
 
+    [Export(PropertyHint.Range, "0,100,1")]
+    public int KillHeal { get; set; } = WeaponSettings.KillHeal;
+
+    [ExportGroup("Strike")]
+    [Export(PropertyHint.Range, "0,100,1")]
+    public int StrikeDamage { get; set; } = WeaponSettings.StrikeDamage;
+
+    [Export(PropertyHint.Range, "0,30,0.05,suffix:s")]
+    public float StrikeCooldown { get; set; } = SimulationRate.ToSeconds(WeaponSettings.StrikeCooldownTicks);
+
+    [Export(PropertyHint.Range, "0,2,0.01,suffix:s")]
+    public float StrikeRecovery { get; set; } = SimulationRate.ToSeconds(WeaponSettings.StrikeRecoveryTicks);
+
+    [Export(PropertyHint.Range, "0.5,4,0.05,suffix:m")]
+    public float StrikeRange { get; set; } = WeaponSettings.StrikeRange;
+
+    [Export(PropertyHint.Range, "0,1.5,0.05,suffix:m")]
+    public float StrikeRadius { get; set; } = WeaponSettings.StrikeRadius;
+
+    [Export(PropertyHint.Range, "0,30,0.5,suffix:m/s")]
+    public float StrikeKnockback { get; set; } = WeaponSettings.StrikeKnockback;
+
+    [Export(PropertyHint.Range, "0,15,0.5,suffix:m/s")]
+    public float StrikeLift { get; set; } = WeaponSettings.StrikeLift;
+
     /// <summary>A weapon without an entry plays with its catalog values.</summary>
     [ExportGroup("Weapons")]
     [Export]

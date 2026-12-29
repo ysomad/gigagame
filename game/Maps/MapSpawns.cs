@@ -12,7 +12,8 @@ namespace Game.Maps;
 
 /// <summary>
 /// Reads a map's spawn points: <see cref="Marker3D"/> children named <c>Spawn*</c>, each turned to face the map's
-/// center (<see cref="SpawnPoint.FaceCenter"/>), so a marker's own rotation only matters for one at the center.
+/// center, its scene's origin (<see cref="SpawnPoint.FaceCenter"/>), so a marker's own rotation only matters for one
+/// at the center. Maps are built around their origin.
 /// </summary>
 public static class MapSpawns
 {
@@ -44,7 +45,7 @@ public static class MapSpawns
             throw new InvalidOperationException($"{map.Name} has no {Prefix}* markers.");
         }
 
-        SpawnPoint.FaceCenter(spawns);
+        SpawnPoint.FaceCenter(spawns, Vector3.Zero);
         return spawns;
     }
 }

@@ -21,12 +21,17 @@ namespace Game.Client;
 /// </summary>
 public partial class ClientRoot : Node
 {
+    /// <summary>Over the match's layers, under <see cref="ErrorDialog"/>.</summary>
+    private const int ScreenLayer = 64;
+
     private readonly GodotPhysicsWorld _world;
     private readonly MapHost _maps;
     private readonly GameSettings _settings;
     private readonly LaunchOptions _options;
     private readonly ConnectScreen _screen;
     private Node? _connection;
+    private ClientHost? _host;
+    private ClientState _shownState;
     private EnetTransport? _enet;
 
     public ClientRoot(GodotPhysicsWorld world, MapHost maps, GameSettings settings, LaunchOptions options)
@@ -41,7 +46,8 @@ public partial class ClientRoot : Node
     public override void _Ready()
     {
         _settings.Apply(GetTree().Root);
-        var ui = new CanvasLayer();
+        // Above the match's own layers, its warm-up cover among them, which is black from the moment it connects.
+        var ui = new CanvasLayer { Layer = ScreenLayer };
         AddChild(ui);
         ui.AddChild(_screen);
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -65,8 +71,8 @@ public partial class ClientRoot : Node
         }
         catch (Exception exception)
         {
-            GD.Print("cannot connect to ", host, ":", port, ": ", exception.Message);
-            _screen.ShowMessage(Texts.CouldNotConnect);
+            GD.PrintErr("cannot connect to ", host, ":", port, ": ", exception);
+            _screen.ShowMessage(Texts.CouldNotConnectBecause(exception.Message));
             return;
         }
 
@@ -79,6 +85,8 @@ public partial class ClientRoot : Node
         var clientHost = new ClientHost(
             session, _world, _maps, _settings, reason => CallDeferred(MethodName.End, reason));
         _connection.AddChild(clientHost);
+        _host = clientHost;
+        _shownState = ClientState.Connecting;
         if (OS.IsDebugBuild())
         {
             _connection.AddChild(new ClientMonitors(session, transport));
@@ -86,8 +94,47 @@ public partial class ClientRoot : Node
             _connection.AddChild(new HitboxView(session));
         }
 
-        _screen.Visible = false;
+        _screen.ShowStatus(Texts.ConnectingTo(host, port), 0.0);
         GD.Print("client connecting to ", host, ":", port, " as ", name);
+    }
+
+    /// <summary>The connect screen tells how the connection goes; the match shows once playing.</summary>
+    public override void _Process(double delta)
+    {
+
+        if (_host == null)
+        {
+            return;
+        }
+
+        if (_host.State == ClientState.Connecting)
+        {
+            ShowConnecting();
+            return;
+        }
+
+        if (_host.State == _shownState)
+        {
+            return;
+        }
+
+        _shownState = _host.State;
+        if (_shownState == ClientState.Loading)
+        {
+            _screen.ShowStatus(Texts.LoadingMap);
+        }
+        else if (_shownState == ClientState.Playing)
+        {
+            _screen.Visible = false;
+            Input.MouseMode = Input.MouseModeEnum.Captured;
+        }
+    }
+
+    /// <summary>The bar fills toward the connect timeout.</summary>
+    private void ShowConnecting()
+    {
+        var left = _host?.ConnectSecondsLeft ?? ClientSession.ConnectTimeoutSeconds;
+        _screen.ShowProgress(1.0 - left / ClientSession.ConnectTimeoutSeconds);
     }
 
     /// <summary>Development runs only: not a shown text, so not translated.</summary>
@@ -103,6 +150,7 @@ public partial class ClientRoot : Node
             RemoveChild(_connection);
             _connection.QueueFree();
             _connection = null;
+            _host = null;
         }
 
         _enet?.Dispose();

@@ -19,8 +19,11 @@ public static class Texts
     /// <summary>One per <see cref="Simulation.BodyId"/>, in its order.</summary>
     public static readonly string[] Bodies = { "Male", "Female" };
     public const string Connect = "Connect";
-    public const string Connecting = "Connecting.";
+    public const string LoadingMap = "Loading the map.";
     public const string Quit = "Quit";
+    public const string ErrorTitle = "Error";
+    public const string Copy = "Copy";
+    public const string Close = "Close";
     public const string Resume = "Resume";
     public const string Disconnect = "Disconnect";
     public const string Settings = "Settings";
@@ -65,11 +68,14 @@ public static class Texts
     public const string PrimaryKey = "1";
     public const string SecondaryKey = "2";
     public const string SkillKey = "F";
+    public const string StrikeKey = "Q";
+    public const string Strike = "Strike";
     public const string UseKey = "E";
     public const string PickUp = "Pick up";
     public const string BadPort = "The port must be a number from 1 to 65535.";
     public const string ConnectionLost = "The connection to the server was lost.";
     public const string CouldNotConnect = "Could not reach the server.";
+    public const string ServerDidNotAnswer = "The server did not answer.";
     public const string ServerFull = "The server is full.";
     public const string VersionMismatch = "The server runs a different version of the game.";
     public const string MapMissing = "The server plays a map this game does not have.";
@@ -89,6 +95,9 @@ public static class Texts
     private const string SizeTemplate = "{0} x {1}";
     private const string RatioTemplate = "{0:0.0}";
     private const string PingTemplate = "{0} ms";
+    private const string ConnectingToTemplate = "Connecting to {0}:{1}.";
+    private const string CouldNotConnectTemplate = "Could not reach the server: {0}";
+    private const string ErrorTemplate = "Something went wrong: {0}";
 
     public static string Health(int health) => Format(ValueTemplate, health);
 
@@ -109,6 +118,14 @@ public static class Texts
     public static string Ping(int milliseconds) => Format(PingTemplate, milliseconds);
 
     public static string RespawnIn(int seconds) => Format(RespawnTemplate, seconds);
+
+    public static string ConnectingTo(string host, int port) => Format(ConnectingToTemplate, host, port);
+
+    /// <summary>A failed connect with its error as it came.</summary>
+    public static string CouldNotConnectBecause(string error) => Format(CouldNotConnectTemplate, error);
+
+    /// <summary>An unexpected error with its message as it came.</summary>
+    public static string Error(string message) => Format(ErrorTemplate, message);
 
     public static string Rejected(RejectReason reason) =>
         reason == RejectReason.ServerFull ? ServerFull : VersionMismatch;

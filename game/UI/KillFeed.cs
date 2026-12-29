@@ -46,10 +46,14 @@ public partial class KillFeed : Control
         "c1.4-.8 2.5-2.2 2.5-4.4A6.5 6.5 0 0 0 8 1zM5.5 6.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z" +
         "M10.5 6.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z'/>";
 
+    /// <summary>The strike's icon, drawn in 24 units, scaled down to <see cref="IconSize"/>.</summary>
+    private const string StrikeShapes = "<g transform='scale(0.6667)'>" + StrikeRules.Icon + "</g>";
+
     private readonly Row[] _rows = new Row[Lines];
     private Texture2D? _headshot;
     private Texture2D? _noScope;
     private Texture2D? _skull;
+    private Texture2D? _strike;
 
     public override void _Ready()
     {
@@ -57,6 +61,7 @@ public partial class KillFeed : Control
         _headshot = Ui.Icon(HeadshotIcon, IconSize, IconSize);
         _noScope = Ui.Icon(NoScopeIcon, IconSize, IconSize);
         _skull = Ui.Icon(SkullIcon, IconSize, IconSize);
+        _strike = Ui.Icon(StrikeShapes, IconSize, IconSize);
 
         for (var i = 0; i < _rows.Length; i++)
         {
@@ -104,7 +109,7 @@ public partial class KillFeed : Control
         row.Killer.Visible = !entry.IsSelfKill;
         row.Killer.Text = killer;
         row.Killer.AddThemeColorOverride("font_color", entry.KillerId == entry.OwnId ? OwnColor : killerColor);
-        row.Weapon.Texture = entry.IsSelfKill ? _skull : WeaponIcons.Of(entry.Weapon);
+        row.Weapon.Texture = entry.IsSelfKill ? _skull : entry.IsStrike ? _strike : WeaponIcons.Of(entry.Weapon);
         row.NoScope.Visible = entry.IsNoScope;
         row.Headshot.Visible = entry.IsHeadshot;
         row.Victim.Text = victim;

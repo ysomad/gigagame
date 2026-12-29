@@ -19,7 +19,7 @@ public static class Bullpup1
         shotSound: SoundId.Bullpup1Shot,
         reloadSound: SoundId.Bullpup1Reload,
         new WeaponStats(
-            magazine: 30,
+            magazine: 20,
             shotTime: 0.085,
             reloadTime: 2.4,
             range: 150f,

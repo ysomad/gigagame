@@ -24,7 +24,7 @@ public static class Shotgun1
         shotSound: SoundId.Shotgun1Shot,
         reloadSound: SoundId.Shotgun1Reload,
         new WeaponStats(
-            magazine: 8,
+            magazine: 6,
             shotTime: 0.6,
             reloadTime: 2.8,
             range: 30f,

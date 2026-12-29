@@ -18,6 +18,9 @@ public partial class HandPoseModifier : SkeletonModifier3D
     private readonly Quaternion[] _rotations = new Quaternion[MaxBones];
     private int _count;
 
+    /// <summary>The grip taken, to take again when a rebuild of the C# code drops the rotations.</summary>
+    private Animation? _grip;
+
     /// <summary>
     /// Takes <paramref name="grip"/>'s first keys; null leaves the clip's fingers. The modifier is under its
     /// skeleton already. Called when the held gun changes, not each frame.
@@ -25,6 +28,7 @@ public partial class HandPoseModifier : SkeletonModifier3D
     public void Use(Animation? grip)
     {
         _count = 0;
+        _grip = grip;
         var skeleton = GetSkeleton();
         if (grip == null || skeleton == null)
         {
@@ -56,6 +60,13 @@ public partial class HandPoseModifier : SkeletonModifier3D
         if (skeleton == null)
         {
             return;
+        }
+
+        // A rebuild of the C# code in the open editor keeps the count but not the rotations: zeros would squash the
+        // fingers and spread NaN up the arm.
+        if (_count > 0 && _rotations[0].LengthSquared() == 0f)
+        {
+            Use(_grip);
         }
 
         for (var i = 0; i < _count; i++)

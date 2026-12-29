@@ -6,7 +6,7 @@ using Godot;
 
 namespace Game.Combat.Weapons.Guns;
 
-/// <summary>Six heavy rounds, slow to fire and slower to reload.</summary>
+/// <summary>Heavy rounds, slow to fire and slower to reload: two to the body kill.</summary>
 public static class Revolver1
 {
     public static readonly WeaponDefinition Definition = new(
@@ -19,15 +19,15 @@ public static class Revolver1
         shotSound: SoundId.Revolver1Shot,
         reloadSound: SoundId.Revolver1Reload,
         new WeaponStats(
-            magazine: 6,
+            magazine: 4,
             shotTime: 0.5,
             reloadTime: 2.2,
             range: 200f,
             scopeZoom: 1.5f,
             headDamage: 90,
-            chestDamage: 45,
+            chestDamage: 50,
             handsDamage: 25,
-            legsDamage: 35,
+            legsDamage: 50,
             spread: new WeaponSpread(
                 Hip: 0.02f,
                 Scoped: 0f,

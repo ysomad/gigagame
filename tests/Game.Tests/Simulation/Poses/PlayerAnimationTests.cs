@@ -368,6 +368,37 @@ public class PlayerAnimationTests
         return state.Pose.Clip;
     }
 
+    [Test]
+    public void AStrikePlaysOnceThroughRunningThenHandsBackToTheLoop()
+    {
+        var state = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
+        Step(ref state, wantsToMove: true);
+
+        Step(ref state, wantsToMove: true, struck: true);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Strike));
+        Assert.That(state.Pose.Phase, Is.EqualTo(StepsPerTick));
+        for (var i = 1; i < SimulationRate.TicksPerSecond - 1; i++)
+        {
+            Step(ref state, wantsToMove: true);
+            Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Strike), "moving does not cut it");
+        }
+
+        Step(ref state, wantsToMove: true);
+        Step(ref state, wantsToMove: true);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Run));
+    }
+
+    [Test]
+    public void DeathCutsAStrike()
+    {
+        var state = Standing(Vector3.Zero);
+        Step(ref state, struck: true);
+
+        PlayerAnimation.Die(ref state);
+
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Death));
+    }
+
     private static PlayerState Standing(Vector3 velocity) => new() { Velocity = velocity };
 
     /// <summary>Ground velocity <paramref name="degrees"/> from the facing (-Z), turned towards +X.</summary>
@@ -382,9 +413,10 @@ public class PlayerAnimationTests
         Stance? previousStance = null,
         bool wasReloading = true,
         bool onGround = true,
-        bool wantsToMove = false)
+        bool wantsToMove = false,
+        bool struck = false)
     {
         var reloading = state.IsReloading && wasReloading;
-        PlayerAnimation.Step(ref state, onGround, previousStance ?? state.Stance, reloading, wantsToMove);
+        PlayerAnimation.Step(ref state, onGround, previousStance ?? state.Stance, reloading, wantsToMove, struck);
     }
 }

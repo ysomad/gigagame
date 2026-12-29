@@ -378,6 +378,63 @@ public class PlayerCombatTests
         Assert.That(state.BloomMilliDegrees, Is.GreaterThan(0));
     }
 
+    [Test]
+    public void AStrikeGoesOffOnAPressWithAnyWeaponThenWaitsItsCooldown()
+    {
+        var state = Armed();
+        PlayerCombat.PickUp(ref state, WeaponId.Shotgun1);
+
+        Assert.That(Step(ref state, 1, InputButtons.Strike), Is.EqualTo(AttackKind.Strike));
+        Assert.That(Step(ref state, 2, InputButtons.Strike), Is.EqualTo(AttackKind.None), "held, not pressed");
+        Step(ref state, 3, InputButtons.None);
+        Assert.That(PlayerCombat.WhyCannotStrike(state, 3), Is.EqualTo(StrikeRefusal.Cooldown));
+        Assert.That(Step(ref state, 4, InputButtons.Strike), Is.EqualTo(AttackKind.None));
+        Step(ref state, 5, InputButtons.None);
+        var ready = 1 + WeaponSettings.StrikeCooldownTicks;
+        Assert.That(Step(ref state, ready, InputButtons.Strike), Is.EqualTo(AttackKind.Strike));
+    }
+
+    [Test]
+    public void AStrikeHoldsTheNextShotUntilItsRecovery()
+    {
+        var state = Armed();
+        Step(ref state, 1, InputButtons.Strike);
+        var recovered = 1 + WeaponSettings.StrikeRecoveryTicks;
+
+        Assert.That(Step(ref state, 2, InputButtons.Fire), Is.EqualTo(AttackKind.None));
+        Assert.That(PlayerCombat.WhyCannotFire(state, recovered - 1), Is.EqualTo(FireRefusal.Cooldown));
+        Step(ref state, recovered - 1, InputButtons.None);
+        Assert.That(Step(ref state, recovered, InputButtons.Fire), Is.EqualTo(AttackKind.Shot));
+    }
+
+    [Test]
+    public void AStrikeCutsAReloadAndLowersTheSights()
+    {
+        var state = Armed();
+        state.Ammo = 1;
+        Step(ref state, 1, InputButtons.Reload | InputButtons.Scope);
+        Assert.That(state.IsReloading, Is.True);
+
+        Step(ref state, 2, InputButtons.Strike | InputButtons.Scope);
+
+        Assert.That(state.IsReloading, Is.False);
+        Assert.That(state.Scoped, Is.False);
+        Assert.That(state.Ammo, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void TheDeadCannotStrikeAndARespawnClearsTheCooldown()
+    {
+        var state = Armed();
+        Step(ref state, 1, InputButtons.Strike);
+        state.LifeState = LifeState.Dead;
+
+        Assert.That(PlayerCombat.WhyCannotStrike(state, 2), Is.EqualTo(StrikeRefusal.Dead));
+        Assert.That(Step(ref state, 2, InputButtons.None), Is.EqualTo(AttackKind.None));
+        PlayerCombat.Rearm(ref state);
+        Assert.That(state.StrikeReadyTick, Is.Zero);
+    }
+
     private static PlayerState Armed()
     {
         var state = new PlayerState { Health = WeaponSettings.MaxHealth };

@@ -153,8 +153,8 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - Health 100, respawn 2 s. Pistol: semi-auto, magazine, reload, unlimited reserve; numbers in the catalog.
 - Reliable events: hit (marker to shooter, direction to victim), kill (feed), spawn, attacked (others draw
   tracer and sound).
-- Spawns: `Marker3D` named `Spawn*` in the map. Pick farthest from living enemies, ties by the match's
-  `IRandom`, skip spawns blocked by a hull.
+- Spawns: `Marker3D` named `Spawn*` in the map. Pick at random by the match's `IRandom`, each allowed spawn as
+  likely; skip spawns blocked by a hull and the player's last one.
 
 ### Client
 

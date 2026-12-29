@@ -1,3 +1,4 @@
+using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Combat.Weapons.Skills;
 using Game.Simulation;
@@ -10,8 +11,9 @@ namespace Game.UI;
 
 /// <summary>
 /// The weapons carried, bottom right above the ammo: a row per slot (its key, the weapon's silhouette and name), the
-/// one in hand bright, the holstered one dim, an empty slot hidden; and beside them the held weapon's skill, if it
-/// has one, with its key and a shade that drains as its cooldown runs out. Changes only when a value does.
+/// one in hand bright, the holstered one dim, an empty slot hidden; and above them the strike and the held weapon's
+/// skill, if it has one, each with its key and a shade that drains as its cooldown runs out. Changes only when a value
+/// does.
 /// </summary>
 public partial class WeaponPanel : VBoxContainer
 {
@@ -23,14 +25,12 @@ public partial class WeaponPanel : VBoxContainer
 
     private readonly Row _primary = new(Texts.PrimaryKey);
     private readonly Row _secondary = new(Texts.SecondaryKey);
-    private readonly HBoxContainer _skill = new() { Alignment = BoxContainer.AlignmentMode.End };
-    private readonly TextureRect _skillIcon = new() { StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
-    private readonly ColorRect _skillShade = new() { Color = CooldownShade };
+    private readonly Ability _skill = new(Texts.SkillKey);
+    private readonly Ability _strike = new(Texts.StrikeKey);
     private Texture2D?[] _skillIcons = Array.Empty<Texture2D?>();
     private WeaponId? _shownHeld;
     private WeaponId? _shownHolstered;
     private bool _shownHasHolstered;
-    private float _shownCooldown = -1f;
 
     public override void _Ready()
     {
@@ -46,7 +46,12 @@ public partial class WeaponPanel : VBoxContainer
             _skillIcons[(int)skill] = icon.Length > 0 ? Ui.Icon(icon, size, size) : null;
         }
 
-        AddSkill();
+        var abilities = new HBoxContainer { Alignment = AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
+        abilities.AddChild(_strike.Line);
+        abilities.AddChild(_skill.Line);
+        _skill.Line.Visible = false;
+        _strike.Icon.Texture = Ui.Icon(StrikeRules.Icon, SkillDefinition.IconSize, SkillDefinition.IconSize);
+        AddChild(abilities);
         AddChild(_primary.Line);
         AddChild(_secondary.Line);
     }
@@ -62,12 +67,12 @@ public partial class WeaponPanel : VBoxContainer
             _shownHasHolstered = own.HasHolstered;
             ShowSlots(own);
             var skill = WeaponCatalog.Of(own.Weapon).Skill;
-            _skill.Visible = skill != WeaponSkill.None;
-            _skillIcon.Texture = _skillIcons[(int)skill];
-            _shownCooldown = -1f;
+            _skill.Line.Visible = skill != WeaponSkill.None;
+            _skill.Icon.Texture = _skillIcons[(int)skill];
         }
 
-        ShowCooldown(own, tick);
+        _skill.ShowCooldown(own.SkillReadyTick, WeaponCatalog.Stats(own.Weapon).SkillCooldownTicks, tick);
+        _strike.ShowCooldown(own.StrikeReadyTick, WeaponSettings.StrikeCooldownTicks, tick);
     }
 
     private void ShowSlots(in PlayerState own)
@@ -91,36 +96,46 @@ public partial class WeaponPanel : VBoxContainer
         row.Name.Text = WeaponCatalog.Of(weapon).Name;
     }
 
-    /// <summary>The shade covers the part of the cooldown still to wait, from the top.</summary>
-    private void ShowCooldown(in PlayerState own, long tick)
+    /// <summary>A strike or a skill: its key, its icon, a shade over the part of the cooldown still to wait.</summary>
+    private sealed class Ability
     {
-        var cooldown = WeaponCatalog.Stats(own.Weapon).SkillCooldownTicks;
-        var left = own.SkillReadyTick > tick && cooldown > 0
-            ? Math.Clamp((own.SkillReadyTick - tick) / (float)cooldown, 0f, 1f)
-            : 0f;
-        if (left == _shownCooldown)
+        private readonly ColorRect _shade = new() { Color = CooldownShade };
+        private float _shown = -1f;
+
+        public Ability(string key)
         {
-            return;
+            Line.MouseFilter = MouseFilterEnum.Ignore;
+            Line.Alignment = AlignmentMode.End;
+            var size = SkillDefinition.IconSize * SkillIconScale;
+            Icon.CustomMinimumSize = new Vector2(size, size);
+            Icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+            Icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+            Icon.MouseFilter = MouseFilterEnum.Ignore;
+            _shade.MouseFilter = MouseFilterEnum.Ignore;
+            _shade.SetAnchorsPreset(LayoutPreset.TopWide);
+            Icon.AddChild(_shade);
+            Line.AddChild(Ui.Label(key, KeySize));
+            Line.AddChild(Icon);
         }
 
-        _shownCooldown = left;
-        _skillShade.AnchorBottom = left;
-    }
+        public HBoxContainer Line { get; } = new();
 
-    private void AddSkill()
-    {
-        _skill.MouseFilter = MouseFilterEnum.Ignore;
-        var size = SkillDefinition.IconSize * SkillIconScale;
-        _skillIcon.CustomMinimumSize = new Vector2(size, size);
-        _skillIcon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        _skillIcon.MouseFilter = MouseFilterEnum.Ignore;
-        _skillShade.MouseFilter = MouseFilterEnum.Ignore;
-        _skillShade.SetAnchorsPreset(LayoutPreset.TopWide);
-        _skillIcon.AddChild(_skillShade);
-        _skill.AddChild(Ui.Label(Texts.SkillKey, KeySize));
-        _skill.AddChild(_skillIcon);
-        _skill.Visible = false;
-        AddChild(_skill);
+        public TextureRect Icon { get; } = new();
+
+        /// <summary>The shade drains from the bottom up as <paramref name="readyTick"/> comes.</summary>
+        public void ShowCooldown(long readyTick, int cooldownTicks, long tick)
+        {
+            var left = readyTick > tick && cooldownTicks > 0
+                ? Math.Clamp((readyTick - tick) / (float)cooldownTicks, 0f, 1f)
+                : 0f;
+            if (left == _shown)
+            {
+                return;
+            }
+
+            _shown = left;
+            _shade.AnchorBottom = left;
+        }
     }
 
     /// <summary>One slot's line: its key, the weapon's silhouette, its name.</summary>

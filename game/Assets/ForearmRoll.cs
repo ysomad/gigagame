@@ -51,7 +51,14 @@ public partial class ForearmRoll : SkeletonModifier3D
             }
         }
 
-        var lower = skeleton.GetBoneGlobalPose(_lowerArm).Basis.Orthonormalized();
+        // A degenerate pose (an arm squashed to a point, a marker scaled to zero) has no turn to roll to.
+        var lowerPose = skeleton.GetBoneGlobalPose(_lowerArm).Basis;
+        if (!IsTurnable(lowerPose) || !IsTurnable(skeleton.GlobalBasis) || !IsTurnable(Target.GlobalBasis))
+        {
+            return;
+        }
+
+        var lower = lowerPose.Orthonormalized();
         var wanted = (skeleton.GlobalBasis.Orthonormalized().Inverse() * Target.GlobalBasis.Orthonormalized())
             .GetRotationQuaternion();
         var rest = skeleton.GetBoneRest(_hand);
@@ -62,7 +69,6 @@ public partial class ForearmRoll : SkeletonModifier3D
         var line = turn.Inverse() * rest.Origin.Normalized();
         var roll = turn * Twist(local, line) * turn.Inverse();
 
-        // A degenerate pose (an arm squashed to a point, a marker scaled to zero) would spread NaN down the arm.
         if (!roll.IsFinite())
         {
             return;
@@ -70,4 +76,7 @@ public partial class ForearmRoll : SkeletonModifier3D
 
         skeleton.SetBonePoseRotation(_lowerArm, skeleton.GetBonePoseRotation(_lowerArm) * roll);
     }
+
+    /// <summary>Finite and not flat: it has a turn to take.</summary>
+    private static bool IsTurnable(Basis basis) => basis.IsFinite() && !Mathf.IsZeroApprox(basis.Determinant());
 }

@@ -89,6 +89,19 @@ public class KillFeedEntryTests
         Assert.That(entry.Involvement, Is.EqualTo(KillInvolvement.OwnDeath));
     }
 
+    [Test]
+    public void AStrikeKillShowsTheStrikeAndNoHeadshot()
+    {
+        var killed = new CombatEvent(
+            CombatEventKind.Killed, Other, Third, WeaponId.Pistol1, AttackKind.Strike, 50, BodyPart.Head, Vector3.Zero);
+
+        var entry = KillFeedEntry.From(killed, Own);
+
+        Assert.That(entry.IsStrike, Is.True);
+        Assert.That(entry.IsHeadshot, Is.False);
+        Assert.That(KillFeedEntry.From(Killed(Other, Third, BodyPart.Head), Own).IsStrike, Is.False);
+    }
+
     private static CombatEvent Killed(int attacker, int victim, BodyPart part) =>
         new(CombatEventKind.Killed, attacker, victim, WeaponId.Pistol1, AttackKind.Shot, 50, part, Vector3.Zero);
 }

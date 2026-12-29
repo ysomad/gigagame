@@ -26,8 +26,10 @@ public static class Tuning
     }
 
     /// <summary>
-    /// FNV-1a over every tunable value, in name order, then every weapon's in catalog order, then every
-    /// body's hitbox poses (<see cref="PoseBank"/>). Allocates: call once per connection.
+    /// FNV-1a over every tunable value, in name order, then every weapon's in catalog order. Not the hitbox poses
+    /// (<see cref="PoseBank"/>): baked by the engine at start, their last bits differ between platforms (a Windows
+    /// client, a macOS server) though the build is the same; they ship with it, and the server judges hits.
+    /// Allocates: call once per connection.
     /// </summary>
     public static uint Hash()
     {
@@ -49,7 +51,7 @@ public static class Tuning
             }
         }
 
-        return Fnv.Mix(hash, PoseBank.HashAll());
+        return hash;
     }
 
     /// <summary>

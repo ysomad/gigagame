@@ -109,6 +109,7 @@ public static class ModelPaths
     public const string SlideExitClip = "Slide_Exit";
     public const string DeathClip = "Death01";
     public const string GetUpClip = "LayToIdle";
+    public const string StrikeClip = "Melee_Hook";
 
     /// <summary>
     /// Held poses that need looping set by hand. Clips named <c>..._Loop</c> in the file are looped by the
@@ -121,6 +122,6 @@ public static class ModelPaths
     {
         RunClip, SprintClip, JumpStartClip, JumpClip, JumpLandClip, CrouchIdleClip, CrouchMoveClip, PistolIdleClip,
         PistolAimClip, PistolReloadClip, SlideStartClip, SlideClip, SlideExitClip, DeathClip,
-        GetUpClip,
+        GetUpClip, StrikeClip,
     };
 }

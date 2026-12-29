@@ -4,6 +4,8 @@ using Game.Combat.Weapons;
 using Game.Simulation;
 using Game.Simulation.Poses;
 
+using System;
+
 using Godot;
 
 namespace Game.Combat;
@@ -13,10 +15,14 @@ public static class DamageRules
 {
     /// <summary>
     /// What <paramref name="weapon"/>'s <paramref name="attack"/> does to <paramref name="part"/>; a skill hurts
-    /// through what it sets off, not by itself.
+    /// through what it sets off, not by itself; a strike hurts the same wherever it lands, whatever is in hand.
     /// </summary>
-    public static int Damage(WeaponId weapon, AttackKind attack, BodyPart part) =>
-        attack == AttackKind.Shot ? WeaponCatalog.Stats(weapon).Damage(part) : 0;
+    public static int Damage(WeaponId weapon, AttackKind attack, BodyPart part) => attack switch
+    {
+        AttackKind.Shot => WeaponCatalog.Stats(weapon).Damage(part),
+        AttackKind.Strike => WeaponSettings.StrikeDamage,
+        _ => 0,
+    };
 
     /// <summary>
     /// Takes <paramref name="damage"/>; true if it killed. At death the body falls and the respawn timer starts.
@@ -41,6 +47,17 @@ public static class DamageRules
         victim.ReloadEndTick = 0;
         PlayerAnimation.Die(ref victim);
         return true;
+    }
+
+    /// <summary>Gives back <paramref name="amount"/> hit points, up to full; the dead get nothing.</summary>
+    public static void Heal(ref PlayerState player, int amount)
+    {
+        if (!player.IsAlive || amount <= 0)
+        {
+            return;
+        }
+
+        player.Health = Math.Min(player.Health + amount, WeaponSettings.MaxHealth);
     }
 
     public static bool IsRespawnDue(in PlayerState player, long tick) =>

@@ -28,7 +28,7 @@ public static class SnapshotMessage
     /// <summary>Timers go as ticks after the snapshot: up to 8 s, longer than any of them.</summary>
     public const int MaxTimerTicks = 1023;
 
-    private const PoseClip LastClip = PoseClip.GetUp;
+    private const PoseClip LastClip = PoseClip.Strike;
 
     public static void Write(
         ref BitWriter writer,
@@ -193,6 +193,7 @@ public static class SnapshotMessage
         writer.WriteRanged(player.BloomMilliDegrees, 0, PlayerCombat.MaxBloomMilliDegrees);
         writer.WriteBool(player.OnGround);
         WriteTimer(ref writer, player.SkillReadyTick, serverTick);
+        WriteTimer(ref writer, player.StrikeReadyTick, serverTick);
         writer.WriteBool(player.HasHolstered);
         if (player.HasHolstered)
         {
@@ -218,6 +219,7 @@ public static class SnapshotMessage
         player.BloomMilliDegrees = reader.ReadRanged(0, PlayerCombat.MaxBloomMilliDegrees);
         player.OnGround = reader.ReadBool();
         player.SkillReadyTick = ReadTimer(ref reader, serverTick);
+        player.StrikeReadyTick = ReadTimer(ref reader, serverTick);
         player.HasHolstered = reader.ReadBool();
         if (player.HasHolstered)
         {

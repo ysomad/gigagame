@@ -17,51 +17,47 @@ public class SpawnPickerTests
     };
 
     [Test]
-    public void PicksTheSpawnFarthestFromLivingEnemies()
+    public void NearbyEnemiesDoNotSteerThePick()
     {
-        var players = new[] { Player(1, new Vector3(-9f, 0f, 0f)), Player(2, new Vector3(1f, 0f, 0f)) };
-
-        Assert.That(SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, new SeededRandom(1)), Is.EqualTo(2));
-    }
-
-    [Test]
-    public void AsFarFromTheNearestGoesToTheSpawnFarthestFromAllEnemies()
-    {
-        // Every spawn is 10 from the enemy at the origin; spawn 2 is also farthest from the one at -Z.
-        var spawns = new SpawnPoint[]
+        var players = new[] { Player(1, new Vector3(-9f, 0f, 3f)), Player(2, new Vector3(1f, 0f, 3f)) };
+        var counts = new int[Spawns.Length];
+        var random = new SeededRandom(7);
+        for (var i = 0; i < 3000; i++)
         {
-            new(new Vector3(-10f, 0f, 0f), 0),
-            new(new Vector3(10f, 0f, 0f), 0),
-            new(new Vector3(0f, 0f, 10f), 0),
-        };
-        var players = new[] { Player(1, Vector3.Zero), Player(2, new Vector3(0f, 0f, -20f)) };
-        var random = new SeededRandom(1);
-        for (var i = 0; i < 100; i++)
+            counts[SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, random)]++;
+        }
+
+        foreach (var count in counts)
         {
-            Assert.That(SpawnPicker.Pick(spawns, players, 3, SpawnPicker.NoSpawn, random), Is.EqualTo(2));
+            Assert.That(count, Is.InRange(850, 1150), "as likely next to an enemy as far from one");
         }
     }
 
     [Test]
-    public void DeadPlayersAndTheSpawnerDoNotCount()
+    public void TheDeadAndTheSpawnerBlockNoSpawn()
     {
-        var dead = Player(1, new Vector3(10f, 0f, 0f));
+        var dead = Player(1, Spawns[0].Feet);
         dead.LifeState = LifeState.Dead;
-        var players = new[] { dead, Player(2, new Vector3(-10f, 0f, 0f)), Player(3, new Vector3(9f, 0f, 0f)) };
+        var players = new[] { dead, Player(2, Spawns[1].Feet), Player(3, Spawns[2].Feet) };
+        var random = new SeededRandom(1);
+        var seen = new bool[Spawns.Length];
+        for (var i = 0; i < 100; i++)
+        {
+            seen[SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, random)] = true;
+        }
 
-        Assert.That(SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, new SeededRandom(1)), Is.EqualTo(2));
+        Assert.That(seen, Is.EqualTo(new[] { true, false, true }), "only the living other on spawn 1 blocks it");
     }
 
     [Test]
     public void ASpawnBlockedByAHullIsSkipped()
     {
-        // Spawn 0 is farthest from the enemy at +10 but someone stands on it.
-        var players = new[] { Player(1, new Vector3(10f, 0f, 0f)), Player(2, new Vector3(-10.3f, 0f, 0f)) };
-        players[1].LifeState = LifeState.Alive;
-
-        var picked = SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, new SeededRandom(1));
-
-        Assert.That(picked, Is.Not.EqualTo(0));
+        var players = new[] { Player(1, new Vector3(-10.3f, 0f, 0f)) };
+        var random = new SeededRandom(1);
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.That(SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, random), Is.Not.Zero);
+        }
     }
 
     [Test]
@@ -79,8 +75,8 @@ public class SpawnPickerTests
     [Test]
     public void TheLastSpawnIsNeverPickedAgain()
     {
-        // Spawn 2 is farthest from the enemy, but the player just came in there.
-        var players = new[] { Player(1, new Vector3(-10f, 0f, 0f)) };
+        // Spawn 0 is blocked and the player just came in at 2: only 1 is left.
+        var players = new[] { Player(1, Spawns[0].Feet) };
         var random = new SeededRandom(1);
         for (var i = 0; i < 100; i++)
         {
@@ -98,7 +94,7 @@ public class SpawnPickerTests
     }
 
     [Test]
-    public void TiesAreBrokenByTheMatchRandomEvenly()
+    public void EveryAllowedSpawnIsAsLikely()
     {
         var counts = new int[Spawns.Length];
         var random = new SeededRandom(42);

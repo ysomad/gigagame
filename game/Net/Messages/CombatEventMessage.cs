@@ -14,7 +14,7 @@ public static class CombatEventMessage
     private const int MaxDamage = 255;
 
     private const int LastKind = (int)CombatEventKind.Attacked;
-    private const AttackKind LastAttack = AttackKind.Skill;
+    private const AttackKind LastAttack = AttackKind.Strike;
 
     public static void Write(ref BitWriter writer, in CombatEvent combatEvent)
     {

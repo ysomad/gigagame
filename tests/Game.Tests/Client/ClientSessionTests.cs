@@ -51,6 +51,34 @@ public class ClientSessionTests
     }
 
     [Test]
+    public void GivesUpOnAServerThatNeverWelcomes()
+    {
+        var transport = new MemoryTransport();
+        MemoryTransport.Link(new MemoryTransport(), transport);
+        var time = new ManualTimeSource();
+        var client = new ClientSession(transport, time, TestMaps.Arena(), "waiting");
+
+        time.NowSeconds = ClientSession.ConnectTimeoutSeconds - 0.1;
+        client.Update(SimulationRate.TickDt, default);
+        Assert.That(client.State, Is.EqualTo(ClientState.Connecting));
+
+        time.NowSeconds = ClientSession.ConnectTimeoutSeconds + 0.1;
+        client.Update(SimulationRate.TickDt, default);
+        Assert.That(client.State, Is.EqualTo(ClientState.Disconnected));
+        Assert.That(client.TimedOut, Is.True);
+    }
+
+    [Test]
+    public void JoinsOverABadNetworkWithoutTimingOut()
+    {
+        var match = new MatchHarness(1, LinkConditions.FromPing(100, 0, 2));
+        match.RunSeconds(3);
+
+        Assert.That(match.Client(0).State, Is.EqualTo(ClientState.Playing));
+        Assert.That(match.Client(0).TimedOut, Is.False);
+    }
+
+    [Test]
     public void PerfectNetworkNeedsNoCorrectionsAfterJoining()
     {
         var match = new MatchHarness(1, null);

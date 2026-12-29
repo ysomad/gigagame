@@ -12,10 +12,10 @@ namespace Game.Client;
 /// <summary>
 /// Turns keyboard and mouse into the simulation's input: WASD moves, space jumps, Shift sprints (let go and
 /// pressed again quickly, slides), C or Ctrl crouches, left mouse fires, right mouse held scopes, R reloads,
-/// E picks up a weapon in reach, F uses the weapon's skill, 1 and 2 take the primary and the pistol, the wheel swaps them, the mouse turns yaw and
-/// pitch; on macOS Ctrl changes the mouse (<see cref="MouseButtons"/>). The
-/// camera reads the angles from here, so looking never waits for a tick. While the mouse is free (a menu
-/// is open) the player stands still.
+/// E picks up a weapon in reach, F uses the weapon's skill, Q strikes, 1 and 2 take the primary and the pistol,
+/// the wheel swaps them, the mouse turns yaw and pitch; on macOS Ctrl changes the mouse
+/// (<see cref="MouseButtons"/>). The camera reads the angles from here, so looking never waits for a tick. While
+/// the mouse is free (a menu is open) the player stands still.
 /// </summary>
 public partial class InputReader : Node
 {
@@ -52,11 +52,6 @@ public partial class InputReader : Node
 
     /// <summary>The slot of the weapon in hand as predicted, which a wheel turn swaps away from.</summary>
     public WeaponSlot HeldSlot { get; set; } = WeaponSlot.Secondary;
-
-    public override void _Ready()
-    {
-        Input.MouseMode = Input.MouseModeEnum.Captured;
-    }
 
     /// <summary>Looks where the player spawned.</summary>
     public void FaceYaw(float yawRadians)
@@ -121,6 +116,7 @@ public partial class InputReader : Node
         buttons |= Input.IsPhysicalKeyPressed(Key.R) ? InputButtons.Reload : InputButtons.None;
         buttons |= Input.IsPhysicalKeyPressed(Key.F) ? InputButtons.Skill : InputButtons.None;
         buttons |= Input.IsPhysicalKeyPressed(Key.E) ? InputButtons.Use : InputButtons.None;
+        buttons |= Input.IsPhysicalKeyPressed(Key.Q) ? InputButtons.Strike : InputButtons.None;
         buttons |= SlotButtons();
         return new PlayerInput(0, Axis(Key.W, Key.S), Axis(Key.D, Key.A), yaw, pitch, buttons);
     }

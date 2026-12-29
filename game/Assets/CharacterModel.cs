@@ -173,6 +173,7 @@ public partial class CharacterModel : Node3D
             PoseClip.SlideExit => ModelPaths.SlideExitClip,
             PoseClip.Death => ModelPaths.DeathClip,
             PoseClip.GetUp => ModelPaths.GetUpClip,
+            PoseClip.Strike => ModelPaths.StrikeClip,
             _ => type.IdleClip,
         };
     }

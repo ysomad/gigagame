@@ -103,6 +103,32 @@ public class DamageRulesTests
         Assert.That(victim.Pose.FromClip, Is.EqualTo(PoseClip.Sprint));
     }
 
+    [Test]
+    public void AStrikeHurtsTheSameWhereverItLandsWhateverIsInHand()
+    {
+        foreach (var part in new[] { BodyPart.Head, BodyPart.Chest, BodyPart.Hands, BodyPart.Legs })
+        {
+            var damage = DamageRules.Damage(WeaponId.Shotgun1, AttackKind.Strike, part);
+            Assert.That(damage, Is.EqualTo(WeaponSettings.StrikeDamage));
+        }
+    }
+
+    [Test]
+    public void HealingStopsAtFullAndSkipsTheDead()
+    {
+        var player = Alive();
+        DamageRules.Apply(ref player, 90, 10);
+
+        DamageRules.Heal(ref player, 25);
+        Assert.That(player.Health, Is.EqualTo(35));
+        DamageRules.Heal(ref player, 500);
+        Assert.That(player.Health, Is.EqualTo(WeaponSettings.MaxHealth));
+
+        DamageRules.Apply(ref player, 500, 11);
+        DamageRules.Heal(ref player, 25);
+        Assert.That(player.Health, Is.Zero);
+    }
+
     private static PlayerState Alive()
     {
         var player = new PlayerState();

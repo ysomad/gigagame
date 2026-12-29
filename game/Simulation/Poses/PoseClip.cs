@@ -21,4 +21,7 @@ public enum PoseClip : byte
     JumpLand,
     Death,
     GetUp,
+
+    /// <summary>A strike, played once over the whole body, moving or not.</summary>
+    Strike,
 }

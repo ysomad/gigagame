@@ -20,7 +20,7 @@ public static class AssaultRifle1
         reloadSound: SoundId.AssaultRifle1Reload,
         new WeaponStats(
             magazine: 30,
-            shotTime: 0.1,
+            shotTime: 0.085,
             reloadTime: 2.2,
             range: 200f,
             scopeZoom: 1.6f,

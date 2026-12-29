@@ -15,13 +15,17 @@ namespace Game.Tools;
 /// <summary>
 /// Checks every gun's hold (<see cref="WeaponHold"/>): its scene is there with the nodes the game reads (missing
 /// third-person ones throw), a gun with a stock has a left hand in both views, the hands are drawn where it puts them
-/// in first person and on other players, and the gun is drawn at real size in both.
+/// in first person and on other players, the gun is drawn at real size in both, and scoped its sights sit on the
+/// screen's center.
 /// Run with <c>godot-mono --headless --path game -- --hold-check</c>; exits 1 on failure.
 /// </summary>
 public partial class HoldCheck : Node3D
 {
     /// <summary>Hands farther than this from where the hold puts them, in meters, fail.</summary>
     private const float Tolerance = 0.01f;
+
+    /// <summary>Scoped sights farther than this from the view axis, in meters, fail.</summary>
+    private const float SightTolerance = 0.0005f;
 
     /// <summary>Frames per gun for it to be drawn and settle: longer than any draw at 60 frames a second.</summary>
     private const int SettleFrames = 90;
@@ -61,6 +65,7 @@ public partial class HoldCheck : Node3D
             }
 
             Expect(viewmodel.GripError, id + ": first-person hands");
+            ExpectSightsCentered(camera, viewmodel, state, id);
             Expect(character.GripError, id + ": other players' hands");
             ExpectRealSize(viewmodel.WeaponModel, id + ": first-person gun");
             ExpectRealSize(character.HeldWeapon, id + ": other players' gun");
@@ -73,6 +78,25 @@ public partial class HoldCheck : Node3D
 
         GD.Print(_failures.Count == 0 ? "hold check passed" : "hold check FAILED: " + _failures.Count + " problems");
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
+    }
+
+    /// <summary>Scoped and settled, the rear and front sights sit on the screen's center.</summary>
+    private void ExpectSightsCentered(Camera3D camera, Viewmodel viewmodel, PlayerState state, WeaponId id)
+    {
+        viewmodel.Show(state, 0, true, Vector2.Zero, 1f, Colors.White, FrameSeconds);
+        var weapon = Weapon.Of(id);
+        var toView = camera.GlobalTransform.AffineInverse() * viewmodel.WeaponModel.GlobalTransform;
+        ExpectOnAxis(toView * weapon.RearSight, id + ": scoped rear sight");
+        ExpectOnAxis(toView * weapon.FrontSight, id + ": scoped front sight");
+    }
+
+    private void ExpectOnAxis(Vector3 point, string what)
+    {
+        var off = new Vector2(point.X, point.Y).Length();
+        if (off > SightTolerance)
+        {
+            _failures.Add(what + " is off the screen's center by " + off.ToString("0.0000") + " m");
+        }
     }
 
     private bool CheckScene(WeaponId id)

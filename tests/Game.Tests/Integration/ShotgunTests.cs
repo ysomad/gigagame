@@ -70,6 +70,7 @@ public class ShotgunTests
     {
         var match = Joined();
         var holderId = match.Client(Holder).OwnEntityId;
+        WalkApart(match);
 
         var explodedAt = FireUntilDead(match, aimAway: true);
 
@@ -185,6 +186,17 @@ public class ShotgunTests
             match.Server.TryGetPlayer(match.Client(Other).OwnEntityId, out other);
         }
 
+        match.SetInput(Other, default);
+        match.RunSeconds(0.5);
+    }
+
+    /// <summary>Spawns are random: the other walks off until well out of the blast.</summary>
+    private static void WalkApart(MatchHarness match)
+    {
+        match.Server.TryGetPlayer(match.Client(Holder).OwnEntityId, out var holder);
+        match.Server.TryGetPlayer(match.Client(Other).OwnEntityId, out var other);
+        match.SetInput(Other, new PlayerInput(0, PlayerInput.AxisMax, 0, YawTo(holder.Position, other.Position)));
+        match.RunSeconds(1.5);
         match.SetInput(Other, default);
         match.RunSeconds(0.5);
     }

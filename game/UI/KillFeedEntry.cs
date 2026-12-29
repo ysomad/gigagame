@@ -16,6 +16,7 @@ public readonly record struct KillFeedEntry(
     bool IsHeadshot,
     bool IsNoScope,
     bool IsSelfKill,
+    bool IsStrike,
     KillInvolvement Involvement,
     int OwnId)
 {
@@ -24,6 +25,7 @@ public readonly record struct KillFeedEntry(
     public static KillFeedEntry From(in CombatEvent killed, int ownId)
     {
         var isSelfKill = killed.AttackerId == killed.VictimId;
+        var isStrike = killed.Attack == AttackKind.Strike;
         var involvement = killed.VictimId == ownId ? KillInvolvement.OwnDeath
             : killed.AttackerId == ownId ? KillInvolvement.OwnKill
             : KillInvolvement.None;
@@ -31,9 +33,10 @@ public readonly record struct KillFeedEntry(
             killed.AttackerId,
             killed.VictimId,
             killed.Weapon,
-            !isSelfKill && killed.Part == BodyPart.Head,
+            !isSelfKill && !isStrike && killed.Part == BodyPart.Head,
             !isSelfKill && killed.NoScope,
             isSelfKill,
+            isStrike,
             involvement,
             ownId);
     }

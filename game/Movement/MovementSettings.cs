@@ -130,7 +130,7 @@ public static class MovementSettings
     public static int SlideTapWindowTicks { get; private set; } = SimulationRate.ToTicks(0.25);
 
     /// <summary>After a slide ends, this long before the next can start; crouching meanwhile only crouches.</summary>
-    public static int SlideCooldownTicks { get; private set; } = SimulationRate.ToTicks(1.0);
+    public static int SlideCooldownTicks { get; private set; } = SimulationRate.ToTicks(3.0);
 
     /// <summary>
     /// Crouch spam, as in CS: each drop from standing into a crouch or slide costs this much time, and at most

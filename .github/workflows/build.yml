@@ -65,8 +65,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: game/.godot/imported
+          # Exact key only: Godot keeps an old import when only a .import file's settings change.
           key: godot-import-${{ hashFiles('game/**/*.import') }}
-          restore-keys: godot-import-
 
       - name: Import assets
         run: |
@@ -112,11 +112,17 @@ jobs:
           $client = Start-Process client/gigagame.exe -PassThru -ArgumentList '--headless', '--log-file', `
             "$PWD/client.log", '--', '--connect', '127.0.0.1', '--name', 'Smoke', '--sim-ping', '100', `
             '--sim-loss', '2'
-          Start-Sleep 25
+          # The client warms up every model before it plays; the runner is slow. Then the link must hold.
+          for ($i = 0; $i -lt 45 -and -not (Select-String -Path client.log -Pattern 'client Playing' -Quiet `
+              -ErrorAction SilentlyContinue)); $i++) {
+            Start-Sleep 2
+          }
+          Start-Sleep 10
           Stop-Process -Id $client.Id, $server.Id -Force -ErrorAction SilentlyContinue
           Start-Sleep 2
           "--- server"; Get-Content server.log -Tail 20
-          "--- client"; Get-Content client.log -Tail 20
+          "--- client"; Select-String -Path client.log -Pattern '^client ' | ForEach-Object Line
+          Get-Content client.log -Tail 20
           if (Select-String -Path server.log, client.log -Pattern 'Unhandled exception' -Quiet) {
             "::error::unhandled exception in an export"; exit 1
           }

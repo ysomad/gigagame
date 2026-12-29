@@ -1,0 +1,293 @@
+[gd_scene format=3 uid="uid://6fn4ox1j88x4"]
+
+[ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="1_character"]
+[ext_resource type="Script" uid="uid://diyesu1ykt3yq" path="res://Assets/Hitbox.cs" id="2_hitbox"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_Head"]
+radius = 0.1615
+height = 0.4525
+
+[sub_resource type="CapsuleShape3D" id="Capsule_UpperChest"]
+radius = 0.2421
+height = 0.6101
+
+[sub_resource type="CapsuleShape3D" id="Capsule_Chest"]
+radius = 0.1761
+height = 0.4559
+
+[sub_resource type="CapsuleShape3D" id="Capsule_Spine"]
+radius = 0.1697
+height = 0.3639
+
+[sub_resource type="CapsuleShape3D" id="Capsule_Hips"]
+radius = 0.1895
+height = 0.4393
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftUpperArm"]
+radius = 0.1207
+height = 0.5065
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftLowerArm"]
+radius = 0.1053
+height = 0.4143
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftHand"]
+radius = 0.1219
+height = 0.2869
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightUpperArm"]
+radius = 0.1208
+height = 0.5061
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightLowerArm"]
+radius = 0.1053
+height = 0.4134
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightHand"]
+radius = 0.1137
+height = 0.2884
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftUpperLeg"]
+radius = 0.142
+height = 0.6552
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftLowerLeg"]
+radius = 0.1216
+height = 0.6515
+
+[sub_resource type="CapsuleShape3D" id="Capsule_LeftFoot"]
+radius = 0.1394
+height = 0.4971
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightUpperLeg"]
+radius = 0.1435
+height = 0.6549
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightLowerLeg"]
+radius = 0.1208
+height = 0.6519
+
+[sub_resource type="CapsuleShape3D" id="Capsule_RightFoot"]
+radius = 0.1446
+height = 0.4797
+
+[node name="HitboxRigMale" type="Node3D" unique_id=2110691088]
+
+[node name="Character" parent="." unique_id=758609348 instance=ExtResource("1_character")]
+
+[node name="Head" type="BoneAttachment3D" parent="." unique_id=777372880]
+bone_name = "Head"
+bone_idx = 6
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="Head" unique_id=1396219368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.450581e-09, 0.13443443, -0.0007428117)
+shape = SubResource("Capsule_Head")
+debug_color = Color(1, 0.2, 0.2, 0.3)
+script = ExtResource("2_hitbox")
+Part = 1
+
+[node name="UpperChest" type="BoneAttachment3D" parent="." unique_id=955947772]
+bone_name = "UpperChest"
+bone_idx = 4
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="UpperChest" unique_id=863242065]
+transform = Transform3D(-4.371139e-08, 1, 0, -0.9994753, -4.3688452e-08, 0.032390613, 0.032390613, 1.4158387e-09, 0.9994753, -0.0026373095, 0.13228257, -0.017033841)
+shape = SubResource("Capsule_UpperChest")
+debug_color = Color(1, 1, 0.2, 0.3)
+script = ExtResource("2_hitbox")
+
+[node name="Chest" type="BoneAttachment3D" parent="." unique_id=1077088433]
+bone_name = "Chest"
+bone_idx = 3
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="Chest" unique_id=1114038116]
+transform = Transform3D(-4.371139e-08, 1, 0, -0.9994925, -4.3689205e-08, 0.03185367, 0.031853665, 1.3923679e-09, 0.9994926, -0.0010230049, 0.07114763, 0.00178529)
+shape = SubResource("Capsule_Chest")
+debug_color = Color(1, 1, 0.2, 0.3)
+script = ExtResource("2_hitbox")
+
+[node name="Spine" type="BoneAttachment3D" parent="." unique_id=550886852]
+bone_name = "Spine"
+bone_idx = 2
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="Spine" unique_id=1837018158]
+transform = Transform3D(-4.371139e-08, 1, 0, -0.9924628, -4.3381927e-08, -0.122546084, -0.122546084, -5.3566596e-09, 0.9924628, -0.00014368986, 0.088568196, 0.03666437)
+shape = SubResource("Capsule_Spine")
+debug_color = Color(1, 1, 0.2, 0.3)
+script = ExtResource("2_hitbox")
+
+[node name="Hips" type="BoneAttachment3D" parent="." unique_id=735907892]
+bone_name = "Hips"
+bone_idx = 1
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="Hips" unique_id=469779268]
+transform = Transform3D(1, 0, 0, 0, 0.9683283, -0.24968067, 0, 0.24968067, 0.9683283, -0.0010640025, 0.101996616, 0.06616381)
+shape = SubResource("Capsule_Hips")
+debug_color = Color(1, 1, 0.2, 0.3)
+script = ExtResource("2_hitbox")
+
+[node name="LeftUpperArm" type="BoneAttachment3D" parent="." unique_id=3452916]
+bone_name = "LeftUpperArm"
+bone_idx = 8
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftUpperArm" unique_id=346123376]
+transform = Transform3D(0.9998534, 0.017125638, 0, -0.017125638, 0.9998534, 0, 0, 0, 1, 0.00044109812, 0.12952586, -0.0067067146)
+shape = SubResource("Capsule_LeftUpperArm")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="LeftLowerArm" type="BoneAttachment3D" parent="." unique_id=1712324495]
+bone_name = "LeftLowerArm"
+bone_idx = 9
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftLowerArm" unique_id=1746149805]
+transform = Transform3D(1, 0, 0, 0, 0.9998514, -0.01723894, 0, 0.01723894, 0.9998514, 0.009784251, 0.15811303, -0.0015939358)
+shape = SubResource("Capsule_LeftLowerArm")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="LeftHand" type="BoneAttachment3D" parent="." unique_id=2135982052]
+bone_name = "LeftHand"
+bone_idx = 10
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftHand" unique_id=1930908222]
+transform = Transform3D(0.9990869, -0.042724106, -0.00014047768, 0.042724337, 0.9990815, 0.0032849992, 0, -0.003288001, 0.99999464, -0.0067156265, 0.13683769, 0.04442867)
+shape = SubResource("Capsule_LeftHand")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="RightUpperArm" type="BoneAttachment3D" parent="." unique_id=1933207373]
+bone_name = "RightUpperArm"
+bone_idx = 32
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightUpperArm" unique_id=1548609240]
+transform = Transform3D(0.9998534, -0.017125662, 0, 0.017125662, 0.9998534, 0, 0, 0, 1, -0.00044412958, 0.12949625, -0.0069298446)
+shape = SubResource("Capsule_RightUpperArm")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="RightLowerArm" type="BoneAttachment3D" parent="." unique_id=785601515]
+bone_name = "RightLowerArm"
+bone_idx = 33
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightLowerArm" unique_id=1339692969]
+transform = Transform3D(1, 0, 0, 0, 0.9998514, -0.017238988, 0, 0.017238988, 0.9998514, -0.009784043, 0.15685797, -0.0016155676)
+shape = SubResource("Capsule_RightLowerArm")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="RightHand" type="BoneAttachment3D" parent="." unique_id=2055587697]
+bone_name = "RightHand"
+bone_idx = 34
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightHand" unique_id=2144513432]
+transform = Transform3D(0.9990869, 0.042724174, 0.00014047795, -0.042724404, 0.9990815, 0.0032850003, 0, -0.0032880025, 0.99999464, 0.0024835686, 0.13652062, 0.03853768)
+shape = SubResource("Capsule_RightHand")
+debug_color = Color(0.2, 0.6, 1, 0.3)
+script = ExtResource("2_hitbox")
+Part = 2
+
+[node name="LeftUpperLeg" type="BoneAttachment3D" parent="." unique_id=250010350]
+bone_name = "LeftUpperLeg"
+bone_idx = 55
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftUpperLeg" unique_id=26276954]
+transform = Transform3D(1, 0, 0, 0, 0.99997556, 0.0069943075, 0, -0.0069943075, 0.99997556, -0.003004752, 0.20530266, 0.004462814)
+shape = SubResource("Capsule_LeftUpperLeg")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3
+
+[node name="LeftLowerLeg" type="BoneAttachment3D" parent="." unique_id=359654263]
+bone_name = "LeftLowerLeg"
+bone_idx = 56
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftLowerLeg" unique_id=2133650523]
+transform = Transform3D(1, 0, 0, 0, 0.9967871, -0.080096625, 0, 0.08009662, 0.99678713, 0.0045880172, 0.22484891, 0.045934267)
+shape = SubResource("Capsule_LeftLowerLeg")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3
+
+[node name="LeftFoot" type="BoneAttachment3D" parent="." unique_id=1545941968]
+bone_name = "LeftFoot"
+bone_idx = 57
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="LeftFoot" unique_id=819575472]
+transform = Transform3D(1, 0, 0, 0, 0.8597757, 0.5106719, 0, -0.5106719, 0.8597757, -0.0122752115, 0.09659313, -0.081977256)
+shape = SubResource("Capsule_LeftFoot")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3
+
+[node name="RightUpperLeg" type="BoneAttachment3D" parent="." unique_id=1928143331]
+bone_name = "RightUpperLeg"
+bone_idx = 60
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightUpperLeg" unique_id=2026248759]
+transform = Transform3D(1, 0, 0, 0, 0.99997556, 0.0069943075, 0, -0.0069943075, 0.99997556, 0.0024144389, 0.20504627, 0.004490178)
+shape = SubResource("Capsule_RightUpperLeg")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3
+
+[node name="RightLowerLeg" type="BoneAttachment3D" parent="." unique_id=1708000637]
+bone_name = "RightLowerLeg"
+bone_idx = 61
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightLowerLeg" unique_id=327913050]
+transform = Transform3D(1, 0, 0, 0, 0.9967871, -0.080096625, 0, 0.08009662, 0.99678713, -0.004588008, 0.22707343, 0.046905205)
+shape = SubResource("Capsule_RightLowerLeg")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3
+
+[node name="RightFoot" type="BoneAttachment3D" parent="." unique_id=502902884]
+bone_name = "RightFoot"
+bone_idx = 62
+use_external_skeleton = true
+external_skeleton = NodePath("../Character/Armature/GeneralSkeleton")
+
+[node name="Hitbox" type="CollisionShape3D" parent="RightFoot" unique_id=2042796095]
+transform = Transform3D(1, 0, 0, 0, 0.8597757, 0.51067185, 0, -0.51067185, 0.8597757, 0.012359191, 0.10108527, -0.08675693)
+shape = SubResource("Capsule_RightFoot")
+debug_color = Color(0.3, 1, 0.3, 0.3)
+script = ExtResource("2_hitbox")
+Part = 3

@@ -1,0 +1,25 @@
+# Godot
+.godot/
+*.translation
+export/
+export_presets.cfg.bak
+*.tmp
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# IDE
+.idea/
+.vscode/
+.vs/
+*.swp
+.DS_Store
+
+# Secrets
+.env
+
+# AI
+.claude/

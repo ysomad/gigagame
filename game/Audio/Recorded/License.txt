@@ -1,0 +1,11 @@
+Recorded sounds, cut and leveled from CC0 (public domain) packs. No attribution required.
+
+footstep_1..6   Fantozzi's Footsteps (Grass/Sand & Stone), stone steps, by Fantozzi
+                https://opengameart.org/content/fantozzis-footsteps-grasssand-stone  (CC0)
+land_1          Different steps on wood, stone, leaves, gravel and mud (stone01), by kddekadenz
+                https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud  (CC0)
+land_2..3       Fantozzi stone steps above, pitched down and low-passed
+jump_1..4       Footsteps Leather, Cloth, Armor (leather steps), used under its CC0 option
+                https://opengameart.org/content/footsteps-leather-cloth-armor  (CC0 / OGA-BY 3.0)
+pistol_shot_1..3  The Free Firearm Sound Library, Walther PPQ near shots (X_39P.wav)
+                https://opengameart.org/content/the-free-firearm-sound-library  (CC0)

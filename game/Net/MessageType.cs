@@ -1,0 +1,13 @@
+namespace Game.Net;
+
+/// <summary>First field of every packet. Hello must stay first and keep its layout across versions.</summary>
+public enum MessageType : byte
+{
+    Hello,
+    Welcome,
+    Rejected,
+    Input,
+    Snapshot,
+    PlayerInfo,
+    CombatEvent,
+}

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://5hnvy8phbivd" path="res://Client/Viewmodel.cs" id="1_viewmodel"]
+
+[node name="Viewmodel" type="Node3D"]
+script = ExtResource("1_viewmodel")
+
+[node name="Shoulder" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.51, 0.14)
+
+[node name="ElbowPole" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
+
+[node name="Pistol" type="Node3D" parent="."]
+
+[node name="Rest" type="Marker3D" parent="Pistol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, -0.2, -0.45)
+
+[node name="Scoped" type="Marker3D" parent="Pistol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
+
+[node name="PreviewCamera" type="Camera3D" parent="."]
+keep_aspect = 0
+fov = 90.0
+near = 0.02

@@ -1,0 +1,214 @@
+using Game.Combat;
+using Game.Movement;
+using Game.Physics;
+using Game.Simulation;
+using Game.Tests.Fakes;
+
+using System;
+
+using Godot;
+using NUnit.Framework;
+
+namespace Game.Tests.Combat;
+
+/// <summary>Against <see cref="PoseBank.CreateDefault"/>: a still body from the hull, lowered per stance.</summary>
+public class AttackResolverTests
+{
+    private static readonly Vector3 Eye = new(0f, MovementSettings.EyeHeight, 0f);
+    private static readonly Vector3 Forward = Aim.Direction(0, 0);
+    private static readonly float Range = WeaponCatalog.Stats(WeaponId.Pistol1).Range;
+
+    /// <summary>Chest height of a standing player.</summary>
+    public static readonly float Chest = 0.7f * MovementSettings.HullHeight;
+
+    /// <summary>Beside the chest, where a standing player's arm hangs.</summary>
+    private static readonly float ArmSide = 0.25f * MovementSettings.PlayerScale;
+
+    private AnalyticPhysicsWorld _world = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _world = TestMaps.Floor();
+    }
+
+    [Test]
+    public void ShotAtTheBodyHitsTheChest()
+    {
+        var targets = new[] { Target(-10f) };
+        var down = Aim.Direction(0, PitchAngle.FromRadians(-0.05f));
+
+        Assert.That(Find(down, targets, out var part), Is.Zero);
+        Assert.That(part, Is.EqualTo(BodyPart.Chest));
+    }
+
+    [Test]
+    public void ShotAtEyeLevelOfAStandingTargetIsAHeadshot()
+    {
+        var targets = new[] { Target(-10f) };
+
+        Find(Forward, targets, out var part);
+
+        Assert.That(part, Is.EqualTo(BodyPart.Head));
+    }
+
+    [TestCase(Stance.Standing)]
+    [TestCase(Stance.Crouching)]
+    [TestCase(Stance.Sliding)]
+    public void TheTopOfEveryStanceIsTheHead(Stance stance)
+    {
+        var targets = new[] { Target(-10f, pose: StillPose(stance)) };
+        var top = new Vector3(0f, MovementSettings.HullHeightOf(stance) - 0.05f, 0f);
+
+        Assert.That(PartAt(targets, top, Forward), Is.EqualTo(BodyPart.Head));
+    }
+
+    [Test]
+    public void EachHeightOfAStandingBodyIsItsPart()
+    {
+        var targets = new[] { Target(-10f) };
+
+        var leg = new Vector3(0.09f * MovementSettings.PlayerScale, 0.3f * MovementSettings.HullHeight, 0f);
+
+        Assert.That(PartAt(targets, new Vector3(0f, Chest, 0f), Forward), Is.EqualTo(BodyPart.Chest));
+        Assert.That(PartAt(targets, leg, Forward), Is.EqualTo(BodyPart.Legs));
+    }
+
+    [Test]
+    public void AShotBesideTheChestHitsTheArm()
+    {
+        var targets = new[] { Target(-10f) };
+
+        Assert.That(PartAt(targets, new Vector3(ArmSide, Chest, 0f), Forward), Is.EqualTo(BodyPart.Hands));
+        Assert.That(PartAt(targets, new Vector3(-ArmSide, Chest, 0f), Forward), Is.EqualTo(BodyPart.Hands));
+    }
+
+    [Test]
+    public void TheBodyTurnsWithThePlayer()
+    {
+        var sideOn = new[] { Target(-10f, yaw: YawAngle.FromRadians(MathF.PI / 2f)) };
+        var from = new Vector3(ArmSide, Chest, 0f);
+
+        Assert.That(
+            AttackResolver.FindTarget(from, Forward, Range, _world, sideOn, out _, out _),
+            Is.EqualTo(-1),
+            "seen side-on, the arms are in front and behind");
+    }
+
+    [Test]
+    public void AShotFromTheSideHitsTheArmBeforeTheChest()
+    {
+        var targets = new[] { Target(0f, x: -10f) };
+        var west = Aim.Direction(YawAngle.FromRadians(MathF.PI / 2f), 0);
+
+        Assert.That(PartAt(targets, new Vector3(0f, Chest, 0f), west), Is.EqualTo(BodyPart.Hands));
+    }
+
+    [Test]
+    public void ShotThatMissesHitsNothing()
+    {
+        var targets = new[] { Target(-10f) };
+        var aside = Aim.Direction(YawAngle.FromRadians(0.3f), 0);
+
+        Assert.That(Find(aside, targets, out _), Is.EqualTo(-1));
+    }
+
+    [Test]
+    public void AShotPastTheHeadMissesThoughTheHullWouldBeHit()
+    {
+        var head = PoseBank.For(BodyId.Male).Radius(0);
+        var pastTheHead = new[] { Target(-10f, x: head + 0.02f) };
+        var onTheHead = new[] { Target(-10f, x: head - 0.02f) };
+
+        Assert.That(head + 0.02f, Is.LessThan(MovementSettings.HullHalfWidth));
+        Assert.That(Find(Forward, pastTheHead, out _), Is.EqualTo(-1));
+        Assert.That(Find(Forward, onTheHead, out _), Is.Zero);
+    }
+
+    [Test]
+    public void TheHitboxFollowsThePose()
+    {
+        var crouched = new[] { Target(-10f, pose: StillPose(Stance.Crouching)) };
+        var blending = new[]
+        {
+            Target(-10f, pose: new PlayerPose
+            {
+                Clip = PoseClip.CrouchIdle,
+                FromClip = PoseClip.Idle,
+                BlendTicks = (byte)PlayerAnimation.BlendTicks,
+            }),
+        };
+
+        Assert.That(Find(Forward, crouched, out _), Is.EqualTo(-1), "a level shot passes over a crouch");
+        Assert.That(Find(Forward, blending, out _), Is.Zero, "just starting to crouch, the head is still up");
+    }
+
+    [Test]
+    public void AWallBetweenStopsTheShot()
+    {
+        _world.AddBox(new Vector3(0f, 1f, -5f), new Vector3(2f, 1f, 0.1f));
+        var targets = new[] { Target(-10f) };
+
+        Assert.That(Find(Forward, targets, out _), Is.EqualTo(-1));
+    }
+
+    [Test]
+    public void TheShotEndsWhereItStops()
+    {
+        var targets = new[] { Target(-10f) };
+        var aside = Aim.Direction(YawAngle.FromRadians(0.3f), 0);
+
+        AttackResolver.FindTarget(Eye, Forward, Range, _world, targets, out _, out var onTarget);
+        AttackResolver.FindTarget(Eye, aside, Range, _world, targets, out _, out var nothing);
+        _world.AddBox(new Vector3(0f, 1f, -5f), new Vector3(2f, 1f, 0.1f));
+        AttackResolver.FindTarget(Eye, Forward, Range, _world, targets, out _, out var onWall);
+
+        Assert.That(onTarget.Z, Is.EqualTo(-10f + PoseBank.For(BodyId.Male).Radius(0)).Within(1e-3f), "on the face");
+        Assert.That(nothing.DistanceTo(Eye), Is.EqualTo(Range).Within(1e-3f));
+        Assert.That(onWall.Z, Is.EqualTo(-4.9f).Within(1e-3f));
+    }
+
+    [Test]
+    public void ThePlayerInFrontTakesTheShot()
+    {
+        var targets = new[] { Target(-10f), Target(-4f) };
+
+        Assert.That(Find(Forward, targets, out _), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AnEyeInsideATargetHitsIt()
+    {
+        var targets = new[] { Target(0f) };
+
+        Assert.That(Find(Forward, targets, out _), Is.Zero);
+    }
+
+    private int Find(Vector3 direction, PlayerState[] targets, out BodyPart part) =>
+        AttackResolver.FindTarget(Eye, direction, Range, _world, targets, out part, out _);
+
+    private BodyPart PartAt(PlayerState[] targets, Vector3 from, Vector3 direction)
+    {
+        Assert.That(AttackResolver.FindTarget(from, direction, Range, _world, targets, out var part, out _), Is.Zero);
+        return part;
+    }
+
+    private static PlayerPose StillPose(Stance stance) => new()
+    {
+        Clip = stance switch
+        {
+            Stance.Crouching => PoseClip.CrouchIdle,
+            Stance.Sliding => PoseClip.Slide,
+            _ => PoseClip.Idle,
+        },
+    };
+
+    private static PlayerState Target(float z, float x = 0f, ushort yaw = 0, PlayerPose pose = default) => new()
+    {
+        EntityId = 2,
+        Position = new Vector3(x, 0f, z),
+        Yaw = yaw,
+        LifeState = LifeState.Alive,
+        Pose = pose,
+    };
+}

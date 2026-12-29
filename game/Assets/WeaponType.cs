@@ -8,34 +8,62 @@ using Godot;
 namespace Game.Assets;
 
 /// <summary>
-/// A family of weapons held and animated alike: every pistol uses the pistol's hold in the hand (its scene,
-/// see <see cref="WeaponHold"/>), the character's pistol clips and the pistol's first-person poses (its
-/// marker group in the viewmodel scene). A <see cref="Weapon"/> adds only its own model; which family a
-/// weapon is comes from <see cref="WeaponCatalog"/>.
+/// A family of weapons animated alike: the character's clips and the first-person motion. Where the hands sit on each
+/// gun is the gun's own (<see cref="WeaponHold"/>). A <see cref="Weapon"/> adds its own model; which family a weapon
+/// is comes from <see cref="WeaponCatalog"/>.
 /// </summary>
 public sealed class WeaponType
 {
     public static readonly WeaponType Pistol = new(
         WeaponFamily.Pistol,
         "Pistol",
-        ModelPaths.PistolHold,
         ModelPaths.PistolIdleClip,
         ModelPaths.PistolAimClip,
         ModelPaths.PistolReloadClip);
 
-    private static readonly WeaponType[] All = { Pistol };
+    /// <summary>
+    /// Assault rifles and the bullpup. The animation library has pistol clips only, so they are held with those: every
+    /// type plays the same clips, which the hitbox poses (<see cref="Simulation.Poses.PoseBank"/>) are baked from.
+    /// </summary>
+    public static readonly WeaponType Rifle = new(
+        WeaponFamily.Rifle,
+        "Rifle",
+        ModelPaths.PistolIdleClip,
+        ModelPaths.PistolAimClip,
+        ModelPaths.PistolReloadClip);
+
+    public static readonly WeaponType Smg = new(
+        WeaponFamily.Smg,
+        "Smg",
+        ModelPaths.PistolIdleClip,
+        ModelPaths.PistolAimClip,
+        ModelPaths.PistolReloadClip);
+
+    public static readonly WeaponType Shotgun = new(
+        WeaponFamily.Shotgun,
+        "Shotgun",
+        ModelPaths.PistolIdleClip,
+        ModelPaths.PistolAimClip,
+        ModelPaths.PistolReloadClip);
+
+    public static readonly WeaponType Sniper = new(
+        WeaponFamily.Sniper,
+        "Sniper",
+        ModelPaths.PistolIdleClip,
+        ModelPaths.PistolAimClip,
+        ModelPaths.PistolReloadClip);
+
+    private static readonly WeaponType[] All = { Pistol, Smg, Rifle, Shotgun, Sniper };
 
     private WeaponType(
         WeaponFamily family,
         string name,
-        string holdScene,
         string idleClip,
         string aimClip,
         string reloadClip)
     {
         Family = family;
         Name = name;
-        HoldScene = holdScene;
         IdleClip = idleClip;
         AimClip = aimClip;
         ReloadClip = reloadClip;
@@ -43,11 +71,8 @@ public sealed class WeaponType
 
     public WeaponFamily Family { get; }
 
-    /// <summary>Its name, and the name of its marker group in the viewmodel scene.</summary>
+    /// <summary>Its name, as written in scenes.</summary>
     public string Name { get; }
-
-    /// <summary>The scene that places this type in the character's hand, edited by eye.</summary>
-    public string HoldScene { get; }
 
     /// <summary>Held at rest; its first frame also shapes the fingers around the grip.</summary>
     public StringName IdleClip { get; }
@@ -68,19 +93,5 @@ public sealed class WeaponType
         }
 
         throw new ArgumentOutOfRangeException(nameof(family), family, "No weapon type for this family.");
-    }
-
-    /// <summary>The type called <paramref name="name"/>, or null.</summary>
-    public static WeaponType? Find(string name)
-    {
-        foreach (var type in All)
-        {
-            if (type.Name == name)
-            {
-                return type;
-            }
-        }
-
-        return null;
     }
 }

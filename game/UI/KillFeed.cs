@@ -9,9 +9,9 @@ namespace Game.UI;
 
 /// <summary>
 /// Recent kills, newest on top, right-aligned under its anchor: each a dark pill with the killer, the weapon's
-/// silhouette, a headshot mark and the victim. Others' names are drawn in their model colors; the own name and the
-/// border of a row the own player is in are white, a color no other player has. A new row slides in, every row fades
-/// out before it goes. Rows are made once and reused; a frame only moves and fades them.
+/// silhouette, no-scope and headshot marks and the victim. Others' names are drawn in their model colors; the own name
+/// and the border of a row the own player is in are white, a color no other player has. A new row slides in, every row
+/// fades out before it goes. Rows are made once and reused; a frame only moves and fades them.
 /// </summary>
 public partial class KillFeed : Control
 {
@@ -35,28 +35,28 @@ public partial class KillFeed : Control
         "<path d='M8 0v4M8 12v4M0 8h4M12 8h4' stroke='#fff' stroke-width='1.5'/>" +
         "<circle cx='8' cy='8' r='1.5' fill='#fff'/>";
 
+    /// <summary>A scope's lens struck through: the kill was made without looking through it.</summary>
+    private const string NoScopeIcon =
+        "<circle cx='8' cy='8' r='5.5' fill='none' stroke='#fff' stroke-width='1.5'/>" +
+        "<path d='M8 4v8M4 8h8' stroke='#fff' stroke-width='1'/>" +
+        "<path d='M2 14L14 2' stroke='#fff' stroke-width='2'/>";
+
     private const string SkullIcon =
         "<path fill-rule='evenodd' fill='#fff' d='M8 1a6.5 6.5 0 0 0-6.5 6.5c0 2.2 1.1 3.6 2.5 4.4V15h8v-3.1" +
         "c1.4-.8 2.5-2.2 2.5-4.4A6.5 6.5 0 0 0 8 1zM5.5 6.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z" +
         "M10.5 6.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z'/>";
 
     private readonly Row[] _rows = new Row[Lines];
-    private Texture2D[] _weaponIcons = Array.Empty<Texture2D>();
     private Texture2D? _headshot;
+    private Texture2D? _noScope;
     private Texture2D? _skull;
 
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
         _headshot = Ui.Icon(HeadshotIcon, IconSize, IconSize);
+        _noScope = Ui.Icon(NoScopeIcon, IconSize, IconSize);
         _skull = Ui.Icon(SkullIcon, IconSize, IconSize);
-        var weapons = WeaponCatalog.Definitions;
-        _weaponIcons = new Texture2D[weapons.Length];
-        for (var i = 0; i < weapons.Length; i++)
-        {
-            _weaponIcons[i] = Ui.Icon(
-                weapons[i].KillIcon, WeaponDefinition.KillIconWidth, WeaponDefinition.KillIconHeight);
-        }
 
         for (var i = 0; i < _rows.Length; i++)
         {
@@ -104,7 +104,8 @@ public partial class KillFeed : Control
         row.Killer.Visible = !entry.IsSelfKill;
         row.Killer.Text = killer;
         row.Killer.AddThemeColorOverride("font_color", entry.KillerId == entry.OwnId ? OwnColor : killerColor);
-        row.Weapon.Texture = entry.IsSelfKill ? _skull : _weaponIcons[(int)entry.Weapon];
+        row.Weapon.Texture = entry.IsSelfKill ? _skull : WeaponIcons.Of(entry.Weapon);
+        row.NoScope.Visible = entry.IsNoScope;
         row.Headshot.Visible = entry.IsHeadshot;
         row.Victim.Text = victim;
         row.Victim.AddThemeColorOverride("font_color", entry.VictimId == entry.OwnId ? OwnColor : victimColor);
@@ -153,9 +154,11 @@ public partial class KillFeed : Control
             line.AddThemeConstantOverride("separation", Separation);
             line.AddChild(Killer);
             line.AddChild(Weapon);
+            line.AddChild(NoScope);
             line.AddChild(Headshot);
             line.AddChild(Victim);
             Headshot.Texture = feed._headshot;
+            NoScope.Texture = feed._noScope;
             Panel.AddChild(line);
             feed.AddChild(Panel);
         }
@@ -168,6 +171,8 @@ public partial class KillFeed : Control
         public Label Killer { get; } = NameLabel();
 
         public TextureRect Weapon { get; } = IconRect();
+
+        public TextureRect NoScope { get; } = IconRect();
 
         public TextureRect Headshot { get; } = IconRect();
 

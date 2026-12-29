@@ -1,18 +1,24 @@
 using Game.Combat;
+using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation;
 using Game.Simulation.Poses;
+
+using System;
 
 using Godot;
 
 namespace Game.Assets;
 
 /// <summary>
-/// A player's character with its clips and the held pistol, a separate model that follows the hand
-/// bone. Feet at the origin, facing -Z. Drawn at the size the file has: never scaled in code. A model far
-/// from the hull's size is warned about at load, and is fixed in the file or its import settings. Its body
-/// takes the pose the simulation gives (<see cref="PlayerPose"/>), the one the hitboxes have: two clips at
-/// their phases, blended, through an <see cref="AnimationTree"/> that only seeks.
+/// A player's character with its clips and the held weapon, a separate model that follows the hand
+/// bone and changes with the weapon in the state. Feet at the origin, facing -Z. Drawn at the size the file
+/// has: never scaled in code. A model far from the hull's size is warned about at load, and is fixed in the
+/// file or its import settings. Its body takes the pose the simulation gives (<see cref="PlayerPose"/>), the
+/// one the hitboxes have: two clips at their phases, blended, through an <see cref="AnimationTree"/> that only
+/// seeks. A long gun is carried on the chest instead, the stock at the shoulder, both hands put on it by
+/// <see cref="ArmReach"/>: drawn only, the hitboxes keep the clip's arms. The fingers bend on the gun as its hold says
+/// (<see cref="FingerCurl"/>).
 /// </summary>
 public partial class CharacterModel : Node3D
 {
@@ -20,17 +26,52 @@ public partial class CharacterModel : Node3D
     private static readonly StringName SeekFrom = "parameters/seek_from/seek_request";
     private static readonly StringName BlendAmount = "parameters/blend/blend_amount";
 
-    private readonly Color _color;
+    private Color _color;
+    private Node3D? _model;
     private readonly BodyId _body;
     private readonly CharacterView _view;
     private Node3D? _weapon;
-    private Transform3D _weaponHold;
+
+    /// <summary>Each weapon's model, made the first time it is held and kept, hidden, when another is.</summary>
+    private readonly Node3D?[] _held = new Node3D?[(int)WeaponCatalog.LastId + 1];
+    private WeaponHold _hold = WeaponHold.Of(WeaponCatalog.Loadout);
+    private WeaponId _weaponId = WeaponCatalog.Loadout;
+    private bool _weaponShown = true;
     private int _hand = -1;
     private int _hips = -1;
+    private readonly ArmReach _rightReach = new()
+    {
+        RestBody = false, Pole = RightElbowPole, PoleWeight = ElbowPoleWeight,
+    };
+
+    private readonly ArmReach _leftReach = new()
+    {
+        RestBody = false, Pole = LeftElbowPole, PoleWeight = ElbowPoleWeight,
+    };
+
+    private readonly FingerCurl _rightFingers = new();
+    private readonly FingerCurl _leftFingers = new();
+
+    /// <summary>Where the elbows bend toward holding a long gun, in this node's space: out and down.</summary>
+    public static readonly Vector3 RightElbowPole = new(0.9f, 1.55f, 0.35f);
+
+    public static readonly Vector3 LeftElbowPole = new(-0.5f, 0.9f, 0f);
+
+    /// <summary>How much the elbows follow their poles (<see cref="ArmReach.PoleWeight"/>).</summary>
+    public const float ElbowPoleWeight = 0.75f;
     private AnimationTree? _tree;
     private AnimationNodeAnimation? _clip;
     private AnimationNodeAnimation? _from;
     private PlayerPose _lastPose;
+
+    /// <summary>The next pose is another player's: no step between it and the last one drawn.</summary>
+    private bool _forgetPose;
+
+    /// <summary>Per <see cref="PoseClip"/>: the clip played (idle when missing) and its length, found once.</summary>
+    private readonly StringName[] _playable = new StringName[ClipCount];
+    private readonly float[] _lengths = new float[ClipCount];
+    private PoseClip _shownClip;
+    private PoseClip _shownFrom;
 
     /// <summary><paramref name="color"/> colors the body material, telling players apart.</summary>
     public CharacterModel(Color color, BodyId body, CharacterView view = CharacterView.Other)
@@ -60,8 +101,11 @@ public partial class CharacterModel : Node3D
         }
     }
 
-    /// <summary>Where shots leave the pistol, in world space.</summary>
-    public Vector3 Muzzle => _weapon != null ? _weapon.GlobalTransform * Weapon.Held.Muzzle : GlobalPosition;
+    /// <summary>Where shots leave the held weapon, in world space.</summary>
+    public Vector3 Muzzle => _weapon != null ? _weapon.GlobalTransform * Weapon.Of(_weaponId).Muzzle : GlobalPosition;
+
+    /// <summary>The held weapon's model as drawn, or null without a hand to hold it.</summary>
+    public Node3D? HeldWeapon => _weapon;
 
     public override void _Ready()
     {
@@ -75,6 +119,7 @@ public partial class CharacterModel : Node3D
         IsLoaded = true;
         ModelLoader.WarnIfSizeOff(path, ModelLoader.Bounds(model).Size.Y, MovementSettings.HullHeight);
         ModelLoader.PaintBody(model, _color);
+        _model = model;
         AddChild(ModelLoader.Turned(model, new Vector3(0f, Mathf.Pi, 0f)));
         Skeleton = ModelLoader.FindSkeleton(model);
         AddTree(model);
@@ -92,7 +137,7 @@ public partial class CharacterModel : Node3D
             return;
         }
 
-        AddPistol(Skeleton);
+        AddWeapon(Skeleton);
         if (_view == CharacterView.OwnShadow)
         {
             ModelLoader.SetShadowCasting(this, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
@@ -109,10 +154,31 @@ public partial class CharacterModel : Node3D
         MeshCut.Keep(model, skeleton, dropped, keepInside: false);
     }
 
-    /// <summary>The file clip a <see cref="PoseClip"/> plays; the held weapon's type gives the weapon clips.</summary>
-    public static StringName ClipName(PoseClip clip)
+    /// <summary>
+    /// The file clip a <see cref="PoseClip"/> plays. Every weapon type plays the pistol's clips (the only ones in the
+    /// library), so one pose bank serves them all.
+    /// </summary>
+    public static StringName ClipName(PoseClip clip) => ClipNames[(int)clip];
+
+    private static readonly int ClipCount = Enum.GetValues<PoseClip>().Length;
+
+    /// <summary>Made once: a <see cref="StringName"/> from a string each frame would be garbage each frame.</summary>
+    private static readonly StringName[] ClipNames = MakeClipNames();
+
+    private static StringName[] MakeClipNames()
     {
-        var type = Weapon.Held.Type;
+        var names = new StringName[ClipCount];
+        for (var i = 0; i < names.Length; i++)
+        {
+            names[i] = ClipFile((PoseClip)i);
+        }
+
+        return names;
+    }
+
+    private static string ClipFile(PoseClip clip)
+    {
+        var type = WeaponType.Pistol;
         return clip switch
         {
             PoseClip.Aim => type.AimClip,
@@ -141,11 +207,22 @@ public partial class CharacterModel : Node3D
             return;
         }
 
-        _clip.Animation = Playable(pose.Clip);
-        _tree.Set(SeekClip, pose.PhaseFraction * Length(_clip.Animation));
+        if (pose.Clip != _shownClip)
+        {
+            _shownClip = pose.Clip;
+            _clip.Animation = _playable[(int)pose.Clip];
+        }
+
+        _tree.Set(SeekClip, pose.PhaseFraction * _lengths[(int)pose.Clip]);
         var blending = pose.BlendTicks > 0;
-        _from.Animation = blending ? Playable(pose.FromClip) : _clip.Animation;
-        _tree.Set(SeekFrom, (blending ? pose.FromPhaseFraction : pose.PhaseFraction) * Length(_from.Animation));
+        var from = blending ? pose.FromClip : pose.Clip;
+        if (from != _shownFrom)
+        {
+            _shownFrom = from;
+            _from.Animation = _playable[(int)from];
+        }
+
+        _tree.Set(SeekFrom, (blending ? pose.FromPhaseFraction : pose.PhaseFraction) * _lengths[(int)from]);
         _tree.Set(BlendAmount, blending ? pose.FromWeight : 0f);
         _tree.Advance(0);
     }
@@ -156,6 +233,13 @@ public partial class CharacterModel : Node3D
     /// </summary>
     public bool TookStep(in PlayerPose pose)
     {
+        if (_forgetPose)
+        {
+            _forgetPose = false;
+            _lastPose = pose;
+            return false;
+        }
+
         var last = _lastPose;
         _lastPose = pose;
         var stride = PoseBank.For(_body).Stride(pose.Clip);
@@ -200,46 +284,152 @@ public partial class CharacterModel : Node3D
         };
         _tree.AddAnimationLibrary(string.Empty, library);
         model.AddChild(_tree);
-        _clip.Animation = Playable(PoseClip.Idle);
+        for (var i = 0; i < ClipCount; i++)
+        {
+            var name = ClipName((PoseClip)i);
+            _playable[i] = _tree.HasAnimation(name) ? name : ClipName(PoseClip.Idle);
+            _lengths[i] = _tree.HasAnimation(_playable[i]) ? (float)_tree.GetAnimation(_playable[i]).Length : 0f;
+        }
+
+        _shownClip = PoseClip.Idle;
+        _shownFrom = PoseClip.Idle;
+        _clip.Animation = _playable[(int)PoseClip.Idle];
         _from.Animation = _clip.Animation;
     }
 
-    private StringName Playable(PoseClip clip)
+    /// <summary>
+    /// Draws another player from now on, on the same body: painted <paramref name="color"/>, with no step taken
+    /// from the last player's pose. Cheaper than a new character.
+    /// </summary>
+    public void Reuse(Color color)
     {
-        var name = ClipName(clip);
-        return _tree!.HasAnimation(name) ? name : ClipName(PoseClip.Idle);
+        _forgetPose = true;
+        if (color != _color && _model != null)
+        {
+            _color = color;
+            ModelLoader.PaintBody(_model, color);
+        }
     }
 
-    private float Length(StringName clip) => _tree!.HasAnimation(clip) ? (float)_tree.GetAnimation(clip).Length : 0f;
+    /// <summary>
+    /// Holds <paramref name="weapon"/> from now on, drawn unless <paramref name="shown"/> is false (a gun that
+    /// blew up). Cheap when nothing changed: call it each frame.
+    /// </summary>
+    public void ShowWeapon(WeaponId weapon, bool shown)
+    {
+        if (weapon != _weaponId && Skeleton != null && _hand >= 0)
+        {
+            _weaponId = weapon;
+            if (_weapon != null)
+            {
+                _weapon.Visible = false;
+            }
+
+            _hold = WeaponHold.Of(weapon);
+            _weapon = _hold.Found ? Held() : null;
+            CarryOnChest();
+            if (_weapon != null)
+            {
+                _weapon.Visible = shown;
+            }
+
+            _weaponShown = shown;
+        }
+
+        _weaponId = weapon;
+        if (_weapon != null && shown != _weaponShown)
+        {
+            _weapon.Visible = shown;
+        }
+
+        _weaponShown = shown;
+    }
 
     /// <summary>
-    /// The pistol follows the hand bone each time the skeleton poses, but is not its child: it keeps
+    /// The weapon follows the hand bone each time the skeleton poses, but is not its child: it keeps
     /// its real size whatever scale the character was imported at.
     /// </summary>
-    private void AddPistol(Skeleton3D skeleton)
+    private void AddWeapon(Skeleton3D skeleton)
     {
         _hand = skeleton.FindBone(ModelPaths.HandBone);
-        if (_hand < 0 || !WeaponHold.TryGet(Weapon.Held.Type, out _weaponHold))
+        _hold = WeaponHold.Of(_weaponId);
+        if (_hand < 0 || !_hold.Found)
         {
-            GD.PushWarning("No hand bone or no weapon hold: " + Weapon.Held.Type.HoldScene);
+            GD.PushWarning("No hand bone or no weapon hold: " + ModelPaths.Hold(_weaponId));
             return;
         }
 
         _weapon = Held();
+        AddReach(skeleton, _rightReach, ArmSide.Right);
+        AddReach(skeleton, _leftReach, ArmSide.Left);
+        if (_rightFingers.Bind(skeleton, ArmSide.Right) && _leftFingers.Bind(skeleton, ArmSide.Left))
+        {
+            skeleton.AddChild(_rightFingers);
+            skeleton.AddChild(_leftFingers);
+        }
+
+        CarryOnChest();
         skeleton.SkeletonUpdated += FollowHand;
+    }
+
+    private void AddReach(Skeleton3D skeleton, ArmReach reach, ArmSide side)
+    {
+        reach.Space = this;
+        reach.Active = false;
+        if (reach.Bind(skeleton, side))
+        {
+            reach.Anchor(skeleton, ModelPaths.UpperChestBone);
+            skeleton.AddChild(reach);
+        }
+    }
+
+    /// <summary>
+    /// A long gun on the chest, the back of its stock where its hold carries it, both hands on it as its hold places
+    /// them; any other weapon in the hand, where the clip puts it.
+    /// </summary>
+    private void CarryOnChest()
+    {
+        var weapon = Weapon.Of(_weaponId);
+        var carried = _hold.Carry != null && weapon.Stock != null && _hold.LeftHand != null;
+        _rightReach.Active = carried;
+        _leftReach.Active = carried;
+        _rightFingers.Curl = _hold.RightFingers;
+        _leftFingers.Curl = carried ? _hold.LeftFingers : default;
+        if (carried)
+        {
+            var onChest = _hold.Carry!.Value * new Transform3D(Basis.Identity, -weapon.Stock!.Value);
+            _rightReach.Target = onChest * _hold.RightHand;
+            _leftReach.Target = onChest * _hold.LeftHand!.Value;
+        }
     }
 
     private void FollowHand()
     {
-        var hand = WeaponHold.Unscaled(Skeleton!.GlobalTransform * Skeleton.GetBoneGlobalPose(_hand));
-        _weapon!.GlobalTransform = hand * _weaponHold;
+        if (_weapon != null)
+        {
+            var hand = WeaponHold.Unscaled(Skeleton!.GlobalTransform * Skeleton.GetBoneGlobalPose(_hand));
+            _weapon.GlobalTransform = hand * _hold.HandGrip;
+        }
     }
 
+    /// <summary>The held weapon's model: the one kept from before, or made now.</summary>
     private Node3D Held()
     {
-        var holder = new Node3D { TopLevel = true };
-        holder.AddChild(Weapon.Held.CreateModel());
+        if (_held[(int)_weaponId] is { } kept)
+        {
+            return kept;
+        }
+
+        var holder = new Node3D { TopLevel = true, Visible = _weaponShown };
+        holder.AddChild(Weapon.Of(_weaponId).CreateModel());
+        if (_view == CharacterView.OwnShadow)
+        {
+            // Made after _Ready on every weapon change: the shadow's gun must stay unseen like its body.
+            ModelLoader.SetShadowCasting(holder, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
+        }
+
         AddChild(holder);
+        _held[(int)_weaponId] = holder;
         return holder;
     }
 }

@@ -37,8 +37,12 @@ deploy/export.sh                                       # release packages; CI do
     `GodotPhysicsWorld`, `EnetTransport`; `UI/`, `Audio/`, `Assets/`, `Settings/`, `Debug/`.
   - Subfolders by concern, namespace `Game.<Folder>.<Sub>`; never name one like a type in it.
     `Net/`: `Transport/`, `LinkSim/` (bad-network simulator), `Protocol/` (bits, header, version, limits),
-    `Messages/`, `Players/`. `Combat/`: `Weapons/`, `Hits/` (hitboxes, lag compensation), `Scores/`,
-    `Spawning/`. `Simulation/`: `Poses/`, `Packing/` (quantization). `Client/FirstPerson/` (viewmodel).
+    `Messages/`, `Players/`. `Combat/`: `Weapons/` (`Guns/`: one class per gun with all of it — stats,
+    model, sounds; its icon is baked from the model by the build; `Skills/`: weapon skills (F),
+    `SkillCatalog`), `Hits/` (hitboxes, lag compensation, pellets, spread), `Scores/`, `Spawning/`,
+    `Pickups/` (weapons on the map, taken with E),
+    `Explosions/` (the shotgun blowing up). `Simulation/`: `Poses/`, `Packing/` (quantization).
+    `Client/FirstPerson/` (viewmodel, `ViewmodelMotion` per family).
   - `Maps/`: every `*.tscn` is a map (`MapList`); `MapHost` holds the loaded one.
   - Tuning: `Movement/MovementTuning.tres`, `Combat/Weapons/WeaponTuning.tres`, edited in the inspector.
 - `backend/` — ASP.NET Core + PostgreSQL: accounts, unlocks, server browser, match tickets.
@@ -76,10 +80,14 @@ deploy/export.sh                                       # release packages; CI do
 
 ## Hard constraints
 - **C# only.** No GDScript.
-- **No `.tscn` for UI** — build UI in code. Scenes only for maps plus art layouts tuned by eye: a hold scene
-  per `WeaponType` (`Assets/PistolHold.tscn`, `WeaponSocket`/`WeaponHold`), `Client/FirstPerson/Viewmodel.tscn`
-  (`[Tool]` preview), a hitbox rig per `BodyId` (`Assets/HitboxRigMale.tscn`, `HitboxRigFemale.tscn`, baked
-  into its `PoseBank`). Code reads their transforms, never logic.
+- **No `.tscn` for UI** — build UI in code. Scenes only for maps plus art layouts tuned by eye: a scene per gun
+  (`Assets/Weapons/*.tscn`: model, sight, muzzle and stock markers), a hold bench per gun
+  (`Assets/Holds/<WeaponId>.tscn`, `HoldBench`/`WeaponHold`: `RightHand`/`LeftHand` markers shared by first person
+  and other players, finger curl sliders per hand on its root (`FingerCurl`), `FirstPerson` eye at the hip with
+  `Scoped`, `Side/Chest/Carry` for long guns; draws both views live), `Client/FirstPerson/Viewmodel.tscn`
+  (`[Tool]` preview; shoulders and elbow poles for every gun), a hitbox
+  rig per `BodyId` (`Assets/HitboxRigMale.tscn`, `HitboxRigFemale.tscn`, baked into its `PoseBank`). Editor
+  previews: `GameLook`, `WorldFov`, `WeaponFov` (`ViewmodelPreview`). Code reads their transforms, never logic.
 - **`backend/` stays engine-free.**
 - **Hot path allocates nothing** (tick, snapshot encode/decode, input): no LINQ, closures, boxing, per-tick
   `new`; reuse buffers and pools.

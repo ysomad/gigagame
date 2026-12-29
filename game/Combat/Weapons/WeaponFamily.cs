@@ -4,4 +4,8 @@ namespace Game.Combat.Weapons;
 public enum WeaponFamily : byte
 {
     Pistol,
+    Smg,
+    Rifle,
+    Shotgun,
+    Sniper,
 }

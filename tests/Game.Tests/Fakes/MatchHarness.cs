@@ -1,4 +1,5 @@
 using Game.Client;
+using Game.Combat.Pickups;
 using Game.Net.LinkSim;
 using Game.Net.Messages;
 using Game.Net.Transport;
@@ -19,11 +20,12 @@ public sealed class MatchHarness
     private readonly ClientSession[] _clients;
     private readonly PlayerInput[] _inputs;
 
-    public MatchHarness(int clientCount, LinkConditions? conditions)
+    /// <param name="pickups">Weapons lying on the map; none by default.</param>
+    public MatchHarness(int clientCount, LinkConditions? conditions, WeaponPickup[]? pickups = null)
     {
         var world = TestMaps.Arena();
         Server = new ServerSession(
-            _serverTransport, Time, world, TestMaps.ArenaName, MatchSeed, TestMaps.ArenaSpawns());
+            _serverTransport, Time, world, TestMaps.ArenaName, MatchSeed, TestMaps.ArenaSpawns(), pickups);
         _clients = new ClientSession[clientCount];
         _inputs = new PlayerInput[clientCount];
         Switches = new SwitchableTransport[clientCount];
@@ -95,4 +97,24 @@ public sealed class MatchHarness
             Step();
         }
     }
+
+    /// <summary>Every client presses the use key a moment, then lets go: takes a weapon lying in reach.</summary>
+    public void PressUseAll()
+    {
+        for (var i = 0; i < _inputs.Length; i++)
+        {
+            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons | InputButtons.Use);
+        }
+
+        RunSeconds(0.1);
+        for (var i = 0; i < _inputs.Length; i++)
+        {
+            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons & ~InputButtons.Use);
+        }
+
+        RunSeconds(0.4);
+    }
+
+    private static PlayerInput WithButtons(in PlayerInput input, InputButtons buttons) =>
+        new(input.Tick, input.Forward, input.Right, input.Yaw, input.Pitch, buttons, input.ViewDelay);
 }

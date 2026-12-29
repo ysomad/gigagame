@@ -5,10 +5,10 @@ using Godot;
 namespace Game.UI;
 
 /// <summary>
-/// A white dot in the middle of the screen, a hit marker over it when the server confirms a hit (four thin
-/// diagonal ticks around a gap that show at once and fade: white, red for a kill), and a mark on a ring
-/// pointing where damage came from. The marker and the mark are drawn unseen in the
-/// first frames, so the GPU builds their pipelines before a fight: built on the first hit, they froze it.
+/// A white dot in the middle of the screen in a faint ring as wide as the shot may stray, a hit marker over it when the
+/// server confirms a hit (four thin diagonal ticks around a gap that show at once and fade: white, red for a kill), and
+/// a mark on a ring pointing where damage came from. The marker and the mark are drawn unseen in the first frames, so
+/// the GPU builds their pipelines before a fight: built on the first hit, they froze it.
 /// </summary>
 public partial class Crosshair : Control
 {
@@ -22,6 +22,11 @@ public partial class Crosshair : Control
     private const float HitMarkerSeconds = 0.25f;
     private const float DamageSeconds = 0.8f;
     private const float DamageRingRadius = 80f;
+    private const float MinSpreadRadius = 4f;
+    private const float SpreadRedrawPixels = 0.5f;
+    private const float SpreadWidth = 1f;
+    private const int SpreadSegments = 48;
+    private static readonly Color SpreadColor = new(1f, 1f, 1f, 0.45f);
     private static readonly Color KillColor = Ui.Danger;
     private static readonly Color OutlineColor = new(0f, 0f, 0f, 0.6f);
     private static readonly Color MarkerOutlineColor = new(0f, 0f, 0f, 0.35f);
@@ -30,6 +35,9 @@ public partial class Crosshair : Control
     private int _warmUpFrames = 3;
 
     private bool _dotHidden;
+
+    /// <summary>Pixels from the centre a shot may land now; a faint ring shows it from the hip.</summary>
+    private float _spreadRadius;
 
     private float _hitMarkerLeft;
     private Color _hitMarkerColor = Colors.White;
@@ -63,6 +71,18 @@ public partial class Crosshair : Control
         if (_dotHidden == visible)
         {
             _dotHidden = !visible;
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>
+    /// The ring at <paramref name="radius"/> pixels; under <see cref="MinSpreadRadius"/> it is not drawn.
+    /// </summary>
+    public void ShowSpread(float radius)
+    {
+        if (Mathf.Abs(radius - _spreadRadius) > SpreadRedrawPixels)
+        {
+            _spreadRadius = radius;
             QueueRedraw();
         }
     }
@@ -102,6 +122,11 @@ public partial class Crosshair : Control
         {
             DrawCircle(center, DotRadius + OutlineWidth, OutlineColor);
             DrawCircle(center, DotRadius, Colors.White);
+            if (_spreadRadius >= MinSpreadRadius)
+            {
+                DrawArc(center, _spreadRadius, 0f, Mathf.Tau, SpreadSegments, OutlineColor, SpreadWidth + 1f, true);
+                DrawArc(center, _spreadRadius, 0f, Mathf.Tau, SpreadSegments, SpreadColor, SpreadWidth, true);
+            }
         }
 
         var warmingUp = _warmUpFrames > 0;

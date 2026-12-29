@@ -39,6 +39,18 @@ public partial class Main : Node
             return;
         }
 
+        if (!string.IsNullOrEmpty(OS.GetEnvironment("GIGA_VM_SHOTS")))
+        {
+            AddChild(new ViewmodelShots());
+            return;
+        }
+
+        if (options.IsWeaponIconBake)
+        {
+            AddChild(new WeaponIconBaker());
+            return;
+        }
+
         // Before any session: the hitbox poses go into the tuning hash.
         foreach (var body in Enum.GetValues<BodyId>())
         {
@@ -51,6 +63,12 @@ public partial class Main : Node
         if (options.IsPoseCheck)
         {
             AddChild(new PoseCheck());
+            return;
+        }
+
+        if (options.IsHoldCheck)
+        {
+            AddChild(new HoldCheck());
             return;
         }
 
@@ -143,7 +161,8 @@ public partial class Main : Node
     {
         var map = maps.Current!;
         var session = new ServerSession(
-            transport, new GodotTimeSource(), world, maps.CurrentName!, NewMatchSeed(), MapSpawns.Read(map));
+            transport, new GodotTimeSource(), world, maps.CurrentName!, NewMatchSeed(), MapSpawns.Read(map),
+            MapPickups.Read(map));
         var host = new ServerHost(session);
         AddChild(host);
         if (OS.IsDebugBuild())

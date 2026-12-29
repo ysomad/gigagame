@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bubamn8h3oqt1" path="res://Assets/Holds/HoldBench.cs" id="1_bench"]
+[ext_resource type="PackedScene" path="res://Assets/Weapons/Pistol1.tscn" id="2_gun"]
+[ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="3_character"]
+
+[node name="Pistol1Hold" type="Node3D"]
+script = ExtResource("1_bench")
+
+[node name="Gun" parent="." instance=ExtResource("2_gun")]
+
+[node name="RightHand" type="Marker3D" parent="."]
+transform = Transform3D(0.00297507, -0.01401064, -0.9998984, 0.979332, 0.2022591, 7.980407e-05, 0.2022371, -0.9792317, 0.01432281, 0.03887646, -0.03684928, 0.1092404)
+
+[node name="FirstPerson" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.1725, 0.45)
+
+[node name="Scoped" type="Marker3D" parent="FirstPerson"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
+
+[node name="Camera" type="Camera3D" parent="FirstPerson"]
+near = 0.02
+
+[node name="Side" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1.45, 0)
+
+[node name="Character" parent="Side" instance=ExtResource("3_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)

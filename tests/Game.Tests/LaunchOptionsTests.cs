@@ -29,7 +29,7 @@ public class LaunchOptionsTests
     [Test]
     public void MapIsNoLongerAnOption()
     {
-        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(new[] { "--map", "DevArena" }, false, false));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(new[] { "--map", "Boxyard" }, false, false));
     }
 
     [Test]
@@ -42,5 +42,14 @@ public class LaunchOptionsTests
         Assert.That(options.Host, Is.EqualTo("10.0.0.2"));
         Assert.That(options.Port, Is.EqualTo(27016));
         Assert.That(options.SimulatedNetwork, Is.EqualTo(new SimulatedNetwork(100, 0, 2f)));
+    }
+
+    [Test]
+    public void IconBakeStartsNoLocalServer()
+    {
+        var options = LaunchOptions.Parse(new[] { "--bake-weapon-icons" }, false, true);
+
+        Assert.That(options.IsWeaponIconBake, Is.True);
+        Assert.That(options.StartsLocalServer, Is.False);
     }
 }

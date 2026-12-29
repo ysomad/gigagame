@@ -7,9 +7,10 @@ using Godot;
 namespace Game.UI;
 
 /// <summary>
-/// Health, the slide cooldown bar, weapon and ammo, the respawn countdown, the kill feed, and frames per second and
-/// ping when the player turns them on. Text changes only when a value does, so a steady frame allocates nothing; the
-/// counters change at most a few times a second, so they stay readable.
+/// Health, the slide cooldown bar, the weapons carried and the skill (<see cref="WeaponPanel"/>), ammo, the respawn
+/// countdown, the kill feed, and frames per second and ping when the player turns them on. Text changes only when a
+/// value does, so a steady frame allocates nothing; the counters change at most a few times a second, so they stay
+/// readable.
 /// </summary>
 public partial class Hud : Control
 {
@@ -21,17 +22,19 @@ public partial class Hud : Control
     private static readonly Color SlideBarFill = new(1f, 1f, 1f, 0.85f);
 
     private readonly Label _health = Ui.Label(string.Empty, 28);
-    private readonly Label _weapon = Ui.Label(string.Empty, 22);
     private readonly Label _ammo = Ui.Label(string.Empty, 28);
     private readonly Label _respawn = Ui.Label(string.Empty, 36);
+    private readonly PickUpPrompt _pickUp = new();
     private const int StatsFontSize = 10;
     private const float Margin = 24f;
+    private const float WeaponsBottom = -60f;
 
     private readonly Label _fps = Ui.Label(string.Empty, StatsFontSize);
     private readonly Label _network = Ui.Label(string.Empty, StatsFontSize);
     private readonly ColorRect _slideBar = new() { Color = SlideBarBack, Size = SlideBarSize, Visible = false };
     private readonly ColorRect _slideFill = new() { Color = SlideBarFill, Size = SlideBarSize };
     private readonly KillFeed _killFeed = new();
+    private readonly WeaponPanel _weapons = new();
     private int _shownHealth = -1;
     private int _shownAmmo = -1;
     private bool _shownReloading;
@@ -49,21 +52,26 @@ public partial class Hud : Control
         MouseFilter = MouseFilterEnum.Ignore;
         Place(_health, LayoutPreset.BottomLeft, new Vector2(Margin, -56));
         PlaceSlideBar();
-        PlaceRight(_weapon, LayoutPreset.BottomRight, -92);
+        PlaceWeapons();
         PlaceRight(_ammo, LayoutPreset.BottomRight, -56);
         Place(_respawn, LayoutPreset.Center, new Vector2(-120, 60));
+        AddChild(_pickUp);
         Place(_fps, LayoutPreset.TopLeft, new Vector2(6, 4));
         Place(_network, LayoutPreset.TopLeft, new Vector2(6, 16));
         PlaceKillFeed();
     }
 
+    /// <summary>The prompt to pick up <paramref name="weapon"/>; none when null.</summary>
+    public void ShowPickUp(WeaponId? weapon) => _pickUp.Offer(weapon);
+
     /// <summary>
     /// <paramref name="respawnSeconds"/> is 0 while alive; <paramref name="slideCooldownLeft"/> is the share of the
     /// slide cooldown still to wait, 0 when a slide can start.
     /// </summary>
-    public void Show(in PlayerState own, int respawnSeconds, float slideCooldownLeft)
+    public void Show(in PlayerState own, long tick, int respawnSeconds, float slideCooldownLeft)
     {
         ShowSlideCooldown(own.IsAlive ? slideCooldownLeft : 0f);
+        _weapons.Show(own, tick);
         if (own.Health != _shownHealth)
         {
             _shownHealth = own.Health;
@@ -73,7 +81,6 @@ public partial class Hud : Control
         if (own.Weapon != _shownWeapon)
         {
             _shownWeapon = own.Weapon;
-            _weapon.Text = WeaponCatalog.Of(own.Weapon).Name;
             _shownAmmo = -1;
         }
 
@@ -151,6 +158,19 @@ public partial class Hud : Control
         _killFeed.OffsetTop = KillFeedTop;
         _killFeed.OffsetBottom = KillFeedTop;
         AddChild(_killFeed);
+    }
+
+    /// <summary>Right edge <see cref="Margin"/> from the screen's right side, its bottom just above the ammo.</summary>
+    private void PlaceWeapons()
+    {
+        _weapons.SetAnchorsPreset(LayoutPreset.BottomRight);
+        _weapons.GrowHorizontal = GrowDirection.Begin;
+        _weapons.GrowVertical = GrowDirection.Begin;
+        _weapons.OffsetLeft = -Margin;
+        _weapons.OffsetRight = -Margin;
+        _weapons.OffsetTop = WeaponsBottom;
+        _weapons.OffsetBottom = WeaponsBottom;
+        AddChild(_weapons);
     }
 
     private void PlaceSlideBar()

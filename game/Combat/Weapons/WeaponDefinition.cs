@@ -1,4 +1,5 @@
 using Game.Audio;
+using Game.Combat.Weapons.Skills;
 
 using Godot;
 
@@ -10,9 +11,6 @@ namespace Game.Combat.Weapons;
 /// </summary>
 public sealed class WeaponDefinition
 {
-    public const int KillIconWidth = 36;
-    public const int KillIconHeight = 16;
-
     public WeaponDefinition(
         WeaponId id,
         string name,
@@ -22,8 +20,10 @@ public sealed class WeaponDefinition
         Color standInColor,
         SoundId shotSound,
         SoundId reloadSound,
-        string killIcon,
-        WeaponStats stats)
+        WeaponStats stats,
+        WeaponOptic optic = WeaponOptic.IronSights,
+        WeaponSkill skill = WeaponSkill.None,
+        SoundId? cycleSound = null)
     {
         Id = id;
         Name = name;
@@ -33,8 +33,10 @@ public sealed class WeaponDefinition
         StandInColor = standInColor;
         ShotSound = shotSound;
         ReloadSound = reloadSound;
-        KillIcon = killIcon;
         Stats = stats;
+        Optic = optic;
+        Skill = skill;
+        CycleSound = cycleSound;
     }
 
     public WeaponId Id { get; }
@@ -57,11 +59,17 @@ public sealed class WeaponDefinition
 
     public SoundId ReloadSound { get; }
 
-    /// <summary>
-    /// The kill feed's silhouette: white SVG shapes in a <see cref="KillIconWidth"/> by
-    /// <see cref="KillIconHeight"/> box, side view, muzzle to the right (toward the victim's name).
-    /// </summary>
-    public string KillIcon { get; }
-
     public WeaponStats Stats { get; }
+
+    /// <summary>Pistols go in the secondary slot, everything else in the primary.</summary>
+    public WeaponSlot Slot => Family == WeaponFamily.Pistol ? WeaponSlot.Secondary : WeaponSlot.Primary;
+
+    public WeaponOptic Optic { get; }
+
+    /// <summary>What the skill key does with this weapon in hand; its cooldown is in <see cref="Stats"/>.</summary>
+    public WeaponSkill Skill { get; }
+
+
+    /// <summary>Played as the weapon is worked between shots (a pump, a bolt), if it is.</summary>
+    public SoundId? CycleSound { get; }
 }

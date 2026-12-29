@@ -2,6 +2,7 @@ using Game.Assets;
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Hits;
+using Game.Combat.Pickups;
 using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
@@ -30,7 +31,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(21));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(24));
     }
 
     [Test]
@@ -72,7 +73,7 @@ public class MessageRoundTripTests
     public void Welcome()
     {
         var writer = new BitWriter(_buffer);
-        WelcomeMessage.Write(ref writer, 42, 1234567, 0xDEADBEEF, "DevArena");
+        WelcomeMessage.Write(ref writer, 42, 1234567, 0xDEADBEEF, "Boxyard");
 
         var reader = Read(writer, MessageType.Welcome);
         Assert.That(
@@ -81,7 +82,7 @@ public class MessageRoundTripTests
         Assert.That(entityId, Is.EqualTo(42));
         Assert.That(tick, Is.EqualTo(1234567));
         Assert.That(seed, Is.EqualTo(0xDEADBEEF));
-        Assert.That(map, Is.EqualTo("DevArena"));
+        Assert.That(map, Is.EqualTo("Boxyard"));
     }
 
     [TestCase("")]
@@ -195,7 +196,6 @@ public class MessageRoundTripTests
             EntityId = other.EntityId,
             Body = other.Body,
             Position = other.Position,
-            Velocity = other.Velocity,
             Yaw = other.Yaw,
             Stance = other.Stance,
             LifeState = other.LifeState,
@@ -229,6 +229,17 @@ public class MessageRoundTripTests
         owner.SlideEasyUntilTick = 0;
         owner.SlideTapUntilTick = 0;
         owner.CrouchOwedUntilTick = 0;
+        owner.SkillReadyTick = 0;
+        owner.HolsteredSkillReadyTick = 0;
+
+        Assert.That(RoundTripSnapshot(owner, 3), Is.EqualTo(owner));
+    }
+
+    [Test]
+    public void SnapshotWithAnEmptyHolsterRoundTrips()
+    {
+        var owner = FullState(3);
+        PlayerCombat.Rearm(ref owner);
 
         Assert.That(RoundTripSnapshot(owner, 3), Is.EqualTo(owner));
     }
@@ -240,7 +251,7 @@ public class MessageRoundTripTests
         {
             WeaponSettings.RespawnTicks, Pistol.ReloadTicks, Pistol.ShotTicks,
             MovementSettings.SlideCooldownTicks, MovementSettings.SlideTapWindowTicks, MovementSettings.SlideEasyTicks,
-            MovementSettings.CrouchCostLimitTicks,
+            MovementSettings.CrouchCostLimitTicks, MaxSkillCooldownTicks(), MaxDrawTicks(),
         };
         foreach (var ticks in timers)
         {
@@ -299,12 +310,36 @@ public class MessageRoundTripTests
         Assert.That(ReadSnapshotCount(bytes, roster), Is.EqualTo(1));
     }
 
+    [TestCase(0, 0u)]
+    [TestCase(1, 1u)]
+    [TestCase(5, 0b10110u)]
+    [TestCase(PickupRules.MaxPickups, 0xF00F_0FF1u)]
+    public void SnapshotCarriesPickupsOnMap(int pickupCount, uint pickupsOnMap)
+    {
+        var player = FullState(9);
+        var writer = new BitWriter(_buffer);
+        SnapshotMessage.Write(
+            ref writer, SnapshotTick, -3, 0, new[] { player }, new[] { 4 }, ownerEntityId: 1, pickupsOnMap,
+            pickupCount);
+
+        var reader = Read(writer, MessageType.Snapshot);
+        var read = new PlayerState[MatchLimits.MaxPlayers];
+        var roster = new PlayerRoster();
+        roster.Set(4, new PlayerInfo(9, "Bob", player.Body, 0, 0));
+        Assert.That(
+            SnapshotMessage.TryRead(ref reader, roster, out _, out _, out _, read, out var count, out var pickups),
+            Is.True);
+        Assert.That(pickups, Is.EqualTo(pickupsOnMap));
+        Assert.That(count, Is.EqualTo(1));
+    }
+
     private int ReadSnapshotCount(int bytes, PlayerRoster roster)
     {
         var reader = new BitReader(_buffer.AsSpan(0, bytes));
         MessageHeader.TryRead(ref reader, out _);
         var read = new PlayerState[MatchLimits.MaxPlayers];
-        Assert.That(SnapshotMessage.TryRead(ref reader, roster, out _, out _, out _, read, out var count), Is.True);
+        Assert.That(
+            SnapshotMessage.TryRead(ref reader, roster, out _, out _, out _, read, out var count, out _), Is.True);
         return count;
     }
 
@@ -360,7 +395,8 @@ public class MessageRoundTripTests
         StateQuantization.Snap(ref state);
         position = state.Position;
         var sent = new CombatEvent(
-            CombatEventKind.Hit, 4, 5, WeaponId.Pistol1, AttackKind.Shot, 50, BodyPart.Legs, position);
+            CombatEventKind.Killed, 4, 5, WeaponCatalog.LastId, AttackKind.Skill, 50, BodyPart.Legs, position,
+            NoScope: true);
         var writer = new BitWriter(_buffer);
         CombatEventMessage.Write(ref writer, sent);
 
@@ -388,7 +424,7 @@ public class MessageRoundTripTests
     public void TruncatedPacketIsRejected()
     {
         var writer = new BitWriter(_buffer);
-        WelcomeMessage.Write(ref writer, 1, 2, 3, "DevArena");
+        WelcomeMessage.Write(ref writer, 1, 2, 3, "Boxyard");
 
         var reader = new BitReader(_buffer.AsSpan(0, writer.BytesWritten - 2));
         MessageHeader.TryRead(ref reader, out _);
@@ -403,6 +439,28 @@ public class MessageRoundTripTests
         Assert.That(MessageHeader.TryRead(ref reader, out _), Is.False);
     }
 
+    private static int MaxSkillCooldownTicks()
+    {
+        var most = 0;
+        foreach (var weapon in WeaponCatalog.Definitions)
+        {
+            most = Math.Max(most, weapon.Stats.SkillCooldownTicks);
+        }
+
+        return most;
+    }
+
+    private static int MaxDrawTicks()
+    {
+        var most = 0;
+        foreach (var weapon in WeaponCatalog.Definitions)
+        {
+            most = Math.Max(most, weapon.Stats.DrawTicks);
+        }
+
+        return most;
+    }
+
     /// <summary>Every field set, snapped and with tick fields as a step leaves them.</summary>
     private static PlayerState FullState(int entityId)
     {
@@ -413,7 +471,8 @@ public class MessageRoundTripTests
             Position = new Vector3(1.23f, 0f, -31.5f),
             Velocity = new Vector3(-7.9f, 0f, 0.01f),
             Yaw = 4321,
-            HeldButtons = InputButtons.Jump | InputButtons.Reload | InputButtons.Scope | InputButtons.Sprint,
+            HeldButtons = InputButtons.Jump | InputButtons.Reload | InputButtons.Scope | InputButtons.Sprint
+                | InputButtons.SecondarySlot,
             Stance = Stance.Crawling,
             SlideReadyTick = SnapshotTick + 200,
             SlideEasyUntilTick = SnapshotTick + MovementSettings.SlideEasyTicks,
@@ -427,6 +486,14 @@ public class MessageRoundTripTests
             NextAttackTick = SnapshotTick + 1,
             ReloadEndTick = SnapshotTick + Pistol.ReloadTicks,
             Scoped = true,
+            ScopeTicks = PlayerCombat.MaxScopeInTicks,
+            BloomMilliDegrees = PlayerCombat.MaxBloomMilliDegrees,
+            OnGround = true,
+            SkillReadyTick = SnapshotTick + 40,
+            HasHolstered = true,
+            HolsteredWeapon = WeaponCatalog.LastId,
+            HolsteredAmmo = WeaponCatalog.MaxMagazine,
+            HolsteredSkillReadyTick = SnapshotTick + 2,
             Pose = new PlayerPose
             {
                 Clip = PoseClip.GetUp,
@@ -457,7 +524,8 @@ public class MessageRoundTripTests
         var roster = new PlayerRoster();
         roster.Set(2, new PlayerInfo(player.EntityId, "Bob", player.Body, 0, 0));
         Assert.That(
-            SnapshotMessage.TryRead(ref reader, roster, out var tick, out var slack, out var held, read, out var count),
+            SnapshotMessage.TryRead(ref reader, roster, out var tick, out var slack, out var held, read, out var count,
+                out _),
             Is.True);
         Assert.That(tick, Is.EqualTo(SnapshotTick));
         Assert.That(slack, Is.EqualTo(-3));

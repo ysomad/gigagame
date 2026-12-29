@@ -33,6 +33,9 @@ export_preset() {
     fi
 }
 
+# A Debug build bakes the weapon icons from the models (game/gigagame.csproj); the exports pack them.
+dotnet build "$root/game/gigagame.csproj" -p:GodotBin="$godot"
+
 export_preset "Windows Client" "$out/windows/gigagame.exe"
 export_preset "macOS Client" "$out/macos/gigagame.zip"
 export_preset "Linux Client" "$out/linux/gigagame.x86_64"

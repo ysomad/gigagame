@@ -75,7 +75,7 @@ public static class MovementSettings
 
     public static float Gravity { get; private set; } = 800f / UnitsPerMeter;
 
-    /// <summary>Above classic 270: the apex (about 1.64 m) clears DevArena's 1.5 m tunnel roof.</summary>
+    /// <summary>Above classic 270: the apex (about 1.64 m) clears Boxyard's 1.5 m tunnel roof.</summary>
     public static float JumpSpeed { get; private set; } = 290f / UnitsPerMeter;
 
     public static float GroundAcceleration { get; private set; } = 10f;

@@ -17,6 +17,7 @@ public static class PlayerSimulation
         var wasReloading = state.IsReloading;
         var attack = PlayerCombat.Step(ref state, input);
         var onGround = PlayerMovement.Step(ref state, input, scene);
+        state.OnGround = onGround;
         PlayerAnimation.Step(
             ref state, onGround, previousStance, wasReloading, PlayerMovement.IsMoving(input));
         return attack;

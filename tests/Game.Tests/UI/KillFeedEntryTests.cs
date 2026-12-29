@@ -71,6 +71,16 @@ public class KillFeedEntryTests
     }
 
     [Test]
+    public void ANoScopeKillIsMarkedButNeverASelfKill()
+    {
+        var noScope = Killed(Other, Third, BodyPart.Chest) with { NoScope = true };
+
+        Assert.That(KillFeedEntry.From(noScope, Own).IsNoScope, Is.True);
+        Assert.That(KillFeedEntry.From(noScope with { VictimId = Other }, Own).IsNoScope, Is.False);
+        Assert.That(KillFeedEntry.From(Killed(Other, Third, BodyPart.Chest), Own).IsNoScope, Is.False);
+    }
+
+    [Test]
     public void OwnSelfKillIsADeath()
     {
         var entry = KillFeedEntry.From(Killed(Own, Own, BodyPart.Chest), Own);

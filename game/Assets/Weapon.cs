@@ -9,8 +9,9 @@ namespace Game.Assets;
 /// <summary>
 /// One weapon's look, as its <see cref="WeaponDefinition"/> describes it: its scene, placed by eye in the
 /// editor, with the model turned to point its barrel at -Z, up +Y, its grip at the origin, at the size its
-/// import gives it, and markers for the rear and front sights and the muzzle. How it is held and animated
-/// comes from its <see cref="WeaponType"/>. A missing scene becomes a glowing box of the same length.
+/// import gives it, and markers for the rear and front sights, the muzzle and, on long guns, the back of the stock.
+/// Where the hands sit on it is its <see cref="WeaponHold"/>; how it is animated comes from its
+/// <see cref="WeaponType"/>. A missing scene becomes a glowing box of the same length.
 /// </summary>
 public sealed class Weapon
 {
@@ -19,6 +20,7 @@ public sealed class Weapon
     private const string RearSightMarker = "RearSight";
     private const string FrontSightMarker = "FrontSight";
     private const string MuzzleMarker = "Muzzle";
+    private const string StockMarker = "Stock";
 
     private const float StandInWidth = 0.04f;
     private const float StandInHeight = 0.06f;
@@ -29,6 +31,7 @@ public sealed class Weapon
     private Vector3 _rearSight;
     private Vector3 _frontSight;
     private Vector3 _muzzle;
+    private Vector3? _stock;
 
     private Weapon(WeaponDefinition definition)
     {
@@ -41,8 +44,8 @@ public sealed class Weapon
         _muzzle = _frontSight;
     }
 
-    /// <summary>What every player carries: weapons are not switched yet.</summary>
-    public static Weapon Held => Of(WeaponCatalog.Loadout);
+    /// <summary>What every player spawns with.</summary>
+    public static Weapon Loadout => Of(WeaponCatalog.Loadout);
 
     public WeaponType Type { get; }
 
@@ -79,7 +82,20 @@ public sealed class Weapon
         }
     }
 
-    private static Weapon Of(WeaponId id) => Loaded[(int)id] ??= new Weapon(WeaponCatalog.Of(id));
+    /// <summary>
+    /// The back of a long gun, in the weapon's space, the point put against the shoulder; null for a weapon held in
+    /// one hand.
+    /// </summary>
+    public Vector3? Stock
+    {
+        get
+        {
+            ReadMarkers();
+            return _stock;
+        }
+    }
+
+    public static Weapon Of(WeaponId id) => Loaded[(int)id] ??= new Weapon(WeaponCatalog.Of(id));
 
     public Node3D CreateModel()
     {
@@ -111,6 +127,7 @@ public sealed class Weapon
         _rearSight = MarkerOr(weapon, RearSightMarker, _rearSight);
         _frontSight = MarkerOr(weapon, FrontSightMarker, _frontSight);
         _muzzle = MarkerOr(weapon, MuzzleMarker, _muzzle);
+        _stock = weapon.GetNodeOrNull<Node3D>(StockMarker)?.Position;
         weapon.Free();
     }
 

@@ -1,3 +1,4 @@
+using Game.Combat.Weapons;
 using Game.Settings;
 using Game.Simulation;
 using Game.Simulation.Packing;
@@ -11,7 +12,8 @@ namespace Game.Client;
 /// <summary>
 /// Turns keyboard and mouse into the simulation's input: WASD moves, space jumps, Shift sprints (let go and
 /// pressed again quickly, slides), C or Ctrl crouches, left mouse fires, right mouse held scopes, R reloads,
-/// the mouse turns yaw and pitch; on macOS Ctrl changes the mouse (<see cref="MouseButtons"/>). The
+/// E picks up a weapon in reach, F uses the weapon's skill, 1 and 2 take the primary and the pistol, the wheel swaps them, the mouse turns yaw and
+/// pitch; on macOS Ctrl changes the mouse (<see cref="MouseButtons"/>). The
 /// camera reads the angles from here, so looking never waits for a tick. While the mouse is free (a menu
 /// is open) the player stands still.
 /// </summary>
@@ -24,6 +26,15 @@ public partial class InputReader : Node
 
     private readonly GameSettings _settings;
     private readonly bool _macOS = OS.GetName() == "macOS";
+
+    /// <summary>
+    /// A wheel turn presses the other slot's key for two ticks of real time: a frame may run no tick, and the key
+    /// must come up again for the next turn to be a new press.
+    /// </summary>
+    private static readonly ulong WheelPressMsec = (ulong)Math.Ceiling(SimulationRate.TickDt * 2000.0);
+
+    private ulong _wheelUpAtMsec;
+    private InputButtons _wheelButton;
 
     public InputReader(GameSettings settings)
     {
@@ -38,6 +49,9 @@ public partial class InputReader : Node
 
     /// <summary>Scales mouse turning, so a zoomed view turns as far on screen per inch as an unzoomed one.</summary>
     public float LookScale { get; set; } = 1f;
+
+    /// <summary>The slot of the weapon in hand as predicted, which a wheel turn swaps away from.</summary>
+    public WeaponSlot HeldSlot { get; set; } = WeaponSlot.Secondary;
 
     public override void _Ready()
     {
@@ -61,6 +75,18 @@ public partial class InputReader : Node
     {
         if (!IsCaptured)
         {
+            return;
+        }
+
+        if (inputEvent is InputEventMouseButton { Pressed: true } wheel
+            && wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+        {
+            if (Time.GetTicksMsec() >= _wheelUpAtMsec)
+            {
+                _wheelButton = HeldSlot == WeaponSlot.Primary ? InputButtons.SecondarySlot : InputButtons.PrimarySlot;
+                _wheelUpAtMsec = Time.GetTicksMsec() + WheelPressMsec;
+            }
+
             return;
         }
 
@@ -93,7 +119,18 @@ public partial class InputReader : Node
         var right = Input.IsMouseButtonPressed(MouseButton.Right);
         buttons |= MouseButtons.Of(left, right, ctrl, _macOS);
         buttons |= Input.IsPhysicalKeyPressed(Key.R) ? InputButtons.Reload : InputButtons.None;
+        buttons |= Input.IsPhysicalKeyPressed(Key.F) ? InputButtons.Skill : InputButtons.None;
+        buttons |= Input.IsPhysicalKeyPressed(Key.E) ? InputButtons.Use : InputButtons.None;
+        buttons |= SlotButtons();
         return new PlayerInput(0, Axis(Key.W, Key.S), Axis(Key.D, Key.A), yaw, pitch, buttons);
+    }
+
+    /// <summary>1 and 2 held, or the other slot's key just after a wheel turn.</summary>
+    private InputButtons SlotButtons()
+    {
+        var buttons = Input.IsPhysicalKeyPressed(Key.Key1) ? InputButtons.PrimarySlot : InputButtons.None;
+        buttons |= Input.IsPhysicalKeyPressed(Key.Key2) ? InputButtons.SecondarySlot : InputButtons.None;
+        return Time.GetTicksMsec() < _wheelUpAtMsec ? buttons | _wheelButton : buttons;
     }
 
     private static sbyte Axis(Key positive, Key negative)

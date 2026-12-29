@@ -5,5 +5,32 @@
     <RootNamespace>Game</RootNamespace>
     <!-- Exports need no libicu on the player's system or the server; texts go through Godot translations. -->
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Godot for the build's own steps: GODOT_BIN, else godot-mono on the PATH. -->
+    <GodotBin Condition="'$(GodotBin)' == ''">$(GODOT_BIN)</GodotBin>
+    <GodotBin Condition="'$(GodotBin)' == ''">godot-mono</GodotBin>
   </PropertyGroup>
+
+  <!-- What the weapon icons are baked from: a change to any of them bakes them again. -->
+  <ItemGroup>
+    <WeaponIconInput Include="Assets/Weapons/*.tscn;Models/Quaternius/UltimateGunPack/*.import" />
+    <WeaponIconInput Include="Tools/WeaponIconBaker.cs;Tools/Silhouette.cs;UI/WeaponIcons.cs" />
+  </ItemGroup>
+
+  <!--
+    Bakes each weapon's icon from its model (Tools/WeaponIconBaker.cs) into UI/Baked/, gitignored, after a Debug build:
+    the game run from the project folder loads that build. Needs the assets imported. Without Godot the icons stay
+    unbaked and the game shows a plain bar for them; set BakeWeaponIcons=false to skip.
+  -->
+  <Target Name="BakeWeaponIcons" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Debug' And '$(BakeWeaponIcons)' != 'false'"
+          Inputs="@(WeaponIconInput)" Outputs="UI/Baked/stamp.txt">
+    <Exec Command="&quot;$(GodotBin)&quot; --headless --path &quot;$(MSBuildProjectDirectory)&quot; -- --bake-weapon-icons"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="WeaponIconBakeExit" />
+    </Exec>
+    <Message Importance="high" Condition="'$(WeaponIconBakeExit)' == '0'" Text="Weapon icons baked into UI/Baked/" />
+    <Message Importance="high" Condition="'$(WeaponIconBakeExit)' != '0'"
+             Text="Weapon icons not baked ($(GodotBin) exit $(WeaponIconBakeExit)): plain bars until a build with Godot" />
+  </Target>
 </Project>

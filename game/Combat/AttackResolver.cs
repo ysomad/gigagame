@@ -26,6 +26,23 @@ public static class AttackResolver
         IPhysicsWorld world,
         ReadOnlySpan<PlayerState> targets,
         out BodyPart part,
+        out Vector3 end) =>
+        FindTarget(eye, direction, range, world, targets, null, true, out part, out end);
+
+    /// <summary>
+    /// The same, posing targets through <paramref name="hitboxes"/> (reset for <paramref name="targets"/>) when
+    /// given. Without <paramref name="needsEnd"/> a shot that hits no one casts no ray against the map and its
+    /// <paramref name="end"/> is only its full range; a ray that hits someone goes only as far as them.
+    /// </summary>
+    public static int FindTarget(
+        Vector3 eye,
+        Vector3 direction,
+        float range,
+        IPhysicsWorld world,
+        ReadOnlySpan<PlayerState> targets,
+        HitboxCache? hitboxes,
+        bool needsEnd,
+        out BodyPart part,
         out Vector3 end)
     {
         part = BodyPart.Chest;
@@ -34,7 +51,10 @@ public static class AttackResolver
         var bestFraction = float.MaxValue;
         for (var i = 0; i < targets.Length; i++)
         {
-            if (Hitboxes.TryHit(targets[i], eye, motion, out var hitPart, out var fraction) && fraction < bestFraction)
+            var hit = hitboxes != null
+                ? hitboxes.TryHit(i, targets[i], eye, motion, out var hitPart, out var fraction)
+                : Hitboxes.TryHit(targets[i], eye, motion, out hitPart, out fraction);
+            if (hit && fraction < bestFraction)
             {
                 best = i;
                 bestFraction = fraction;
@@ -42,7 +62,16 @@ public static class AttackResolver
             }
         }
 
-        var wallFraction = world.RayCast(eye, eye + motion, CollisionLayers.World, out var wall) ? wall.Fraction : 1f;
+        if (best < 0 && !needsEnd)
+        {
+            end = eye + motion;
+            return -1;
+        }
+
+        var reach = best >= 0 ? bestFraction : 1f;
+        var wallFraction = world.RayCast(eye, eye + motion * reach, CollisionLayers.World, out var wall)
+            ? wall.Fraction * reach
+            : 1f;
         if (best < 0 || wallFraction < bestFraction)
         {
             part = BodyPart.Chest;

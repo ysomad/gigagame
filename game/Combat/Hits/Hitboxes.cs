@@ -22,11 +22,29 @@ public static class Hitboxes
     public static bool TryHit(
         in PlayerState target, Vector3 from, Vector3 motion, out BodyPart part, out float fraction)
     {
+        Span<Vector3> ends = stackalloc Vector3[PoseBank.For(target.Body).CapsuleCount * 2];
+        var posed = false;
+        return TryHit(target, from, motion, ends, ref posed, out part, out fraction);
+    }
+
+    /// <summary>
+    /// The same, with the capsules' ends in the body's own space kept in <paramref name="ends"/>: worked out only
+    /// once the shot comes within the pose's box, unless <paramref name="posed"/> says they already are.
+    /// </summary>
+    public static bool TryHit(
+        in PlayerState target,
+        Vector3 from,
+        Vector3 motion,
+        Span<Vector3> ends,
+        ref bool posed,
+        out BodyPart part,
+        out float fraction)
+    {
         var bank = PoseBank.For(target.Body);
         var pose = target.Pose;
-        var yaw = YawAngle.ToRadians(target.Yaw);
-        var localFrom = (from - target.Position).Rotated(Vector3.Up, -yaw);
-        var localMotion = motion.Rotated(Vector3.Up, -yaw);
+        var (sin, cos) = MathF.SinCos(-YawAngle.ToRadians(target.Yaw));
+        var localFrom = TurnAboutUp(from - target.Position, sin, cos);
+        var localMotion = TurnAboutUp(motion, sin, cos);
         part = BodyPart.Chest;
         fraction = float.MaxValue;
         bank.Bounds(pose, out var min, out var max);
@@ -35,8 +53,12 @@ public static class Hitboxes
             return false;
         }
 
-        Span<Vector3> ends = stackalloc Vector3[bank.CapsuleCount * 2];
-        bank.Ends(pose, ends);
+        if (!posed)
+        {
+            bank.Ends(pose, ends);
+            posed = true;
+        }
+
         for (var i = 0; i < bank.CapsuleCount; i++)
         {
             if (TryEnterCapsule(ends[i * 2], ends[i * 2 + 1], bank.Radius(i), localFrom, localMotion, out var enter)
@@ -49,6 +71,10 @@ public static class Hitboxes
 
         return fraction <= 1f;
     }
+
+    /// <summary><paramref name="vector"/> turned about +Y by the angle whose sine and cosine are given.</summary>
+    private static Vector3 TurnAboutUp(Vector3 vector, float sin, float cos) =>
+        new(vector.X * cos + vector.Z * sin, vector.Y, vector.Z * cos - vector.X * sin);
 
     /// <summary>
     /// Both ends of every capsule of <paramref name="player"/> in world space, as <see cref="PoseBank.Ends"/>

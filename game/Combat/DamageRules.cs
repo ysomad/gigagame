@@ -11,7 +11,10 @@ namespace Game.Combat;
 /// <summary>How much an attack hurts, death and respawn.</summary>
 public static class DamageRules
 {
-    /// <summary>What <paramref name="weapon"/>'s <paramref name="attack"/> does to <paramref name="part"/>.</summary>
+    /// <summary>
+    /// What <paramref name="weapon"/>'s <paramref name="attack"/> does to <paramref name="part"/>; a skill hurts
+    /// through what it sets off, not by itself.
+    /// </summary>
     public static int Damage(WeaponId weapon, AttackKind attack, BodyPart part) =>
         attack == AttackKind.Shot ? WeaponCatalog.Stats(weapon).Damage(part) : 0;
 

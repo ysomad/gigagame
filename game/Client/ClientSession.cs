@@ -92,6 +92,9 @@ public sealed class ClientSession
 
     public uint MatchSeed { get; private set; }
 
+    /// <summary>The map's weapon pickups lying there as of the newest snapshot: bit i for pickup i.</summary>
+    public uint PickupsOnMap { get; private set; }
+
     /// <summary>The map the server plays, from the welcome; empty before it.</summary>
     public string MapName { get; private set; } = string.Empty;
 
@@ -119,7 +122,7 @@ public sealed class ClientSession
     public EventQueue<CombatEvent> Events { get; } = new(EventCapacity);
 
     /// <summary>Attacks the own player made in predicted ticks, for effects drawn at once. Never replayed.</summary>
-    public EventQueue<AttackKind> OwnAttacks { get; } = new(EventCapacity);
+    public EventQueue<OwnAttack> OwnAttacks { get; } = new(EventCapacity);
 
     /// <summary>Whether the predicted own player stands on walkable ground. Runs a physics query.</summary>
     public bool IsOwnPlayerOnGround() =>
@@ -207,7 +210,7 @@ public sealed class ClientSession
         var attack = PlayerSimulation.Step(ref _predicted, input, Scene());
         if (attack != AttackKind.None)
         {
-            OwnAttacks.Enqueue(attack);
+            OwnAttacks.Enqueue(new OwnAttack(attack, CurrentTick, _predicted.ShotSpread, _predicted.Scoped));
         }
 
         _states.Set(CurrentTick, _predicted);
@@ -353,11 +356,13 @@ public sealed class ClientSession
     {
         if (!SnapshotMessage.TryRead(
                 ref reader, _roster, out var serverTick, out var slack, out var inputHeld, _receivedPlayers,
-                out var count)
+                out var count, out var pickupsOnMap)
             || serverTick <= _snapshots.NewestTick)
         {
             return;
         }
+
+        PickupsOnMap = pickupsOnMap;
 
         _snapshots.Add(serverTick, _receivedPlayers.AsSpan(0, count));
         LastInputSlack = slack;
@@ -437,8 +442,17 @@ public sealed class ClientSession
             && a.CrouchOwedUntilTick == b.CrouchOwedUntilTick
             && a.LifeState == b.LifeState
             && a.SpawnSerial == b.SpawnSerial
+            && a.Weapon == b.Weapon
             && a.Ammo == b.Ammo
             && a.NextAttackTick == b.NextAttackTick
-            && a.ReloadEndTick == b.ReloadEndTick;
+            && a.ReloadEndTick == b.ReloadEndTick
+            && a.ScopeTicks == b.ScopeTicks
+            && a.BloomMilliDegrees == b.BloomMilliDegrees
+            && a.OnGround == b.OnGround
+            && a.SkillReadyTick == b.SkillReadyTick
+            && a.HasHolstered == b.HasHolstered
+            && a.HolsteredWeapon == b.HolsteredWeapon
+            && a.HolsteredAmmo == b.HolsteredAmmo
+            && a.HolsteredSkillReadyTick == b.HolsteredSkillReadyTick;
     }
 }

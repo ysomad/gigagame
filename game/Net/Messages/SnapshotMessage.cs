@@ -1,4 +1,5 @@
 using Game.Combat;
+using Game.Combat.Pickups;
 using Game.Combat.Weapons;
 using Game.Net.Players;
 using Game.Net.Protocol;
@@ -36,12 +37,15 @@ public static class SnapshotMessage
         double inputHeldSeconds,
         ReadOnlySpan<PlayerState> players,
         ReadOnlySpan<int> slots,
-        int ownerEntityId)
+        int ownerEntityId,
+        uint pickupsOnMap = 0,
+        int pickupCount = 0)
     {
         MessageHeader.Write(ref writer, MessageType.Snapshot);
         writer.WriteTick(serverTick);
         writer.WriteRanged(inputSlack, UnknownSlack, MaxSlack);
         HoldTime.Write(ref writer, inputHeldSeconds);
+        WritePickups(ref writer, pickupsOnMap, pickupCount);
         writer.WriteRanged(players.Length, 0, MatchLimits.MaxPlayers);
         for (var i = 0; i < players.Length; i++)
         {
@@ -68,11 +72,13 @@ public static class SnapshotMessage
         out int inputSlack,
         out double inputHeldSeconds,
         Span<PlayerState> players,
-        out int count)
+        out int count,
+        out uint pickupsOnMap)
     {
         serverTick = reader.ReadTick();
         inputSlack = reader.ReadRanged(UnknownSlack, MaxSlack);
         inputHeldSeconds = HoldTime.Read(ref reader);
+        pickupsOnMap = ReadPickups(ref reader);
         var sent = reader.ReadRanged(0, MatchLimits.MaxPlayers);
         count = 0;
         for (var i = 0; i < sent; i++)
@@ -96,10 +102,25 @@ public static class SnapshotMessage
         return !reader.HasError;
     }
 
+    /// <summary>The map's pickups, one bit each in the map's order: set when the weapon lies there.</summary>
+    private static void WritePickups(ref BitWriter writer, uint pickupsOnMap, int pickupCount)
+    {
+        writer.WriteRanged(pickupCount, 0, PickupRules.MaxPickups);
+        if (pickupCount > 0)
+        {
+            writer.WriteBits(pickupsOnMap, pickupCount);
+        }
+    }
+
+    private static uint ReadPickups(ref BitReader reader)
+    {
+        var pickupCount = reader.ReadRanged(0, PickupRules.MaxPickups);
+        return pickupCount > 0 ? reader.ReadBits(pickupCount) : 0u;
+    }
+
     private static void WritePublic(ref BitWriter writer, in PlayerState player, long serverTick)
     {
         writer.WriteVector(player.Position, StateQuantization.PositionLimit, StateQuantization.PositionBits);
-        writer.WriteVector(player.Velocity, StateQuantization.VelocityLimit, StateQuantization.VelocityBits);
         writer.WriteBits(player.Yaw, 16);
         writer.WriteRanged((int)player.Stance, 0, (int)Stance.Crawling);
         writer.WriteRanged((int)player.LifeState, 0, (int)LifeState.Dead);
@@ -141,7 +162,6 @@ public static class SnapshotMessage
     {
         var player = new PlayerState();
         player.Position = reader.ReadVector(StateQuantization.PositionLimit, StateQuantization.PositionBits);
-        player.Velocity = reader.ReadVector(StateQuantization.VelocityLimit, StateQuantization.VelocityBits);
         player.Yaw = (ushort)reader.ReadBits(16);
         player.Stance = (Stance)reader.ReadRanged(0, (int)Stance.Crawling);
         player.LifeState = (LifeState)reader.ReadRanged(0, (int)LifeState.Dead);
@@ -153,8 +173,13 @@ public static class SnapshotMessage
         return player;
     }
 
+    /// <summary>
+    /// What only the player's own client needs to predict: velocity among it, as others are drawn from their pose
+    /// and position alone.
+    /// </summary>
     private static void WriteOwner(ref BitWriter writer, in PlayerState player, long serverTick)
     {
+        writer.WriteVector(player.Velocity, StateQuantization.VelocityLimit, StateQuantization.VelocityBits);
         writer.WriteRanged((int)player.HeldButtons, 0, (int)InputButtons.All);
         writer.WriteRanged(player.Health, 0, WeaponSettings.MaxHealth);
         writer.WriteRanged(player.Ammo, 0, WeaponCatalog.MaxMagazine);
@@ -164,10 +189,22 @@ public static class SnapshotMessage
         WriteTimer(ref writer, player.CrouchOwedUntilTick, serverTick);
         WriteTimer(ref writer, player.NextAttackTick, serverTick);
         WriteTimer(ref writer, player.RespawnTick, serverTick);
+        writer.WriteRanged(player.ScopeTicks, 0, PlayerCombat.MaxScopeInTicks);
+        writer.WriteRanged(player.BloomMilliDegrees, 0, PlayerCombat.MaxBloomMilliDegrees);
+        writer.WriteBool(player.OnGround);
+        WriteTimer(ref writer, player.SkillReadyTick, serverTick);
+        writer.WriteBool(player.HasHolstered);
+        if (player.HasHolstered)
+        {
+            writer.WriteRanged((int)player.HolsteredWeapon, 0, (int)WeaponCatalog.LastId);
+            writer.WriteRanged(player.HolsteredAmmo, 0, WeaponCatalog.MaxMagazine);
+            WriteTimer(ref writer, player.HolsteredSkillReadyTick, serverTick);
+        }
     }
 
     private static void ReadOwner(ref BitReader reader, ref PlayerState player, long serverTick)
     {
+        player.Velocity = reader.ReadVector(StateQuantization.VelocityLimit, StateQuantization.VelocityBits);
         player.HeldButtons = (InputButtons)reader.ReadRanged(0, (int)InputButtons.All);
         player.Health = reader.ReadRanged(0, WeaponSettings.MaxHealth);
         player.Ammo = reader.ReadRanged(0, WeaponCatalog.MaxMagazine);
@@ -177,6 +214,17 @@ public static class SnapshotMessage
         player.CrouchOwedUntilTick = ReadTimer(ref reader, serverTick);
         player.NextAttackTick = ReadTimer(ref reader, serverTick);
         player.RespawnTick = ReadTimer(ref reader, serverTick);
+        player.ScopeTicks = reader.ReadRanged(0, PlayerCombat.MaxScopeInTicks);
+        player.BloomMilliDegrees = reader.ReadRanged(0, PlayerCombat.MaxBloomMilliDegrees);
+        player.OnGround = reader.ReadBool();
+        player.SkillReadyTick = ReadTimer(ref reader, serverTick);
+        player.HasHolstered = reader.ReadBool();
+        if (player.HasHolstered)
+        {
+            player.HolsteredWeapon = (WeaponId)reader.ReadRanged(0, (int)WeaponCatalog.LastId);
+            player.HolsteredAmmo = reader.ReadRanged(0, WeaponCatalog.MaxMagazine);
+            player.HolsteredSkillReadyTick = ReadTimer(ref reader, serverTick);
+        }
     }
 
     /// <summary>0 stays 0 (not set); a set tick goes as 1 or more ticks after the snapshot.</summary>

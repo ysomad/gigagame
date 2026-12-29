@@ -14,6 +14,7 @@ public readonly record struct KillFeedEntry(
     int VictimId,
     WeaponId Weapon,
     bool IsHeadshot,
+    bool IsNoScope,
     bool IsSelfKill,
     KillInvolvement Involvement,
     int OwnId)
@@ -31,6 +32,7 @@ public readonly record struct KillFeedEntry(
             killed.VictimId,
             killed.Weapon,
             !isSelfKill && killed.Part == BodyPart.Head,
+            !isSelfKill && killed.NoScope,
             isSelfKill,
             involvement,
             ownId);

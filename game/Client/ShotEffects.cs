@@ -15,7 +15,8 @@ namespace Game.Client;
 /// </summary>
 public partial class ShotEffects : Node3D
 {
-    private const int Tracers = 16;
+    /// <summary>Enough for a shotgun blast or two at once.</summary>
+    private const int Tracers = 32;
     private const float TracerLength = 1.5f;
     private const float TracerWidth = 0.012f;
 

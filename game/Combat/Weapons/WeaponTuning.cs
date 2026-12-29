@@ -16,6 +16,15 @@ public partial class WeaponTuning : Resource
     [Export(PropertyHint.Range, "0,30,0.05,suffix:s")]
     public float RespawnTime { get; set; } = SimulationRate.ToSeconds(WeaponSettings.RespawnTicks);
 
+    [Export(PropertyHint.Range, "0,120,0.5,suffix:s")]
+    public float PickupRespawnTime { get; set; } = SimulationRate.ToSeconds(WeaponSettings.PickupRespawnTicks);
+
+    [Export(PropertyHint.Range, "5,60,0.5,suffix:m/s")]
+    public float SafeFallSpeed { get; set; } = WeaponSettings.SafeFallSpeed;
+
+    [Export(PropertyHint.Range, "0,50,0.5")]
+    public float FallDamagePerSpeed { get; set; } = WeaponSettings.FallDamagePerSpeed;
+
     /// <summary>A weapon without an entry plays with its catalog values.</summary>
     [ExportGroup("Weapons")]
     [Export]

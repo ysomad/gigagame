@@ -312,7 +312,8 @@ public static class PlayerMovement
     /// hull inside a solid ignores it. Then snap towards where the tick started instead, back along
     /// the path just moved; if even that overlaps, stay at the start, which was clear. Only the map:
     /// player hulls are exact boxes and the skin is wider than half a snap step, so snapping never
-    /// enters one, and a player who starts inside another must be free to walk out.
+    /// enters one, and a player who starts inside another must be free to walk out. Not moved at all (standing
+    /// still), the start is where it ends up anyway: no query.
     /// </summary>
     private static Vector3 KeepOutOfGeometry(
         in CollisionScene scene,
@@ -321,6 +322,11 @@ public static class PlayerMovement
         Vector3 exact,
         Vector3 start)
     {
+        if (snapped == start)
+        {
+            return start;
+        }
+
         if (!scene.OverlapsMap(hull, HullCenter(hull, snapped)))
         {
             return snapped;

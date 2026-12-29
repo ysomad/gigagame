@@ -30,6 +30,27 @@ public partial class WeaponStatsTuning : Resource
         ChestDamage = stats.ChestDamage;
         HandsDamage = stats.HandsDamage;
         LegsDamage = stats.LegsDamage;
+        Pellets = stats.Pellets;
+        PelletSpread = stats.PelletSpread;
+        MishapChance = stats.MishapChance;
+        MishapSafeShots = stats.MishapSafeShots;
+        FragmentCount = stats.FragmentCount;
+        FragmentRange = stats.FragmentRange;
+        FragmentDamage = stats.FragmentDamage;
+        BlastRadius = stats.BlastRadius;
+        HipSpread = stats.HipSpread;
+        ScopedSpread = stats.ScopedSpread;
+        ScopeInTime = SimulationRate.ToSeconds(stats.ScopeInTicks);
+        MoveSpread = stats.MoveSpread;
+        AirSpread = stats.AirSpread;
+        CrouchSpreadScale = stats.CrouchSpreadScale;
+        BloomPerShot = stats.BloomPerShot;
+        BloomMax = stats.BloomMax;
+        BloomRecoveryTime = SimulationRate.ToSeconds(stats.BloomRecoveryTicks);
+        ScopedPelletSpread = stats.ScopedPelletSpread;
+        ScopedRange = stats.ScopedRange;
+        SkillCooldown = SimulationRate.ToSeconds(stats.SkillCooldownTicks);
+        DrawTime = SimulationRate.ToSeconds(stats.DrawTicks);
     }
 
     /// <summary>Which weapon this tunes.</summary>
@@ -46,8 +67,48 @@ public partial class WeaponStatsTuning : Resource
     [Export(PropertyHint.Range, "1,500,1,suffix:m")]
     public float Range { get; set; } = Defaults.Range;
 
-    [Export(PropertyHint.Range, "1,4,0.05,suffix:x")]
+    [Export(PropertyHint.Range, "1,500,1,suffix:m")]
+    public float ScopedRange { get; set; } = Defaults.ScopedRange;
+
+    [Export(PropertyHint.Range, "1,8,0.05,suffix:x")]
     public float ScopeZoom { get; set; } = Defaults.ScopeZoom;
+
+    [Export(PropertyHint.Range, "0,2,0.01,suffix:s")]
+    public float DrawTime { get; set; } = SimulationRate.ToSeconds(Defaults.DrawTicks);
+
+    /// <summary>At most a snapshot timer's reach.</summary>
+    [Export(PropertyHint.Range, "0,8,0.1,suffix:s")]
+    public float SkillCooldown { get; set; } = SimulationRate.ToSeconds(Defaults.SkillCooldownTicks);
+
+    [ExportGroup("Spread")]
+    [Export(PropertyHint.Range, "0,15,0.05,suffix:°")]
+    public float HipSpread { get; set; } = Defaults.HipSpread;
+
+    [Export(PropertyHint.Range, "0,15,0.05,suffix:°")]
+    public float ScopedSpread { get; set; } = Defaults.ScopedSpread;
+
+    /// <summary>At most <see cref="PlayerCombat.MaxScopeInTicks"/>.</summary>
+    [Export(PropertyHint.Range, "0,1.5,0.01,suffix:s")]
+    public float ScopeInTime { get; set; } = SimulationRate.ToSeconds(Defaults.ScopeInTicks);
+
+    [Export(PropertyHint.Range, "0,15,0.05,suffix:°")]
+    public float MoveSpread { get; set; } = Defaults.MoveSpread;
+
+    [Export(PropertyHint.Range, "0,15,0.05,suffix:°")]
+    public float AirSpread { get; set; } = Defaults.AirSpread;
+
+    [Export(PropertyHint.Range, "0.1,1,0.01,suffix:x")]
+    public float CrouchSpreadScale { get; set; } = Defaults.CrouchSpreadScale;
+
+    [Export(PropertyHint.Range, "0,5,0.05,suffix:°")]
+    public float BloomPerShot { get; set; } = Defaults.BloomPerShot;
+
+    /// <summary>At most <see cref="PlayerCombat.MaxBloomMilliDegrees"/>.</summary>
+    [Export(PropertyHint.Range, "0,15,0.05,suffix:°")]
+    public float BloomMax { get; set; } = Defaults.BloomMax;
+
+    [Export(PropertyHint.Range, "0.05,3,0.05,suffix:s")]
+    public float BloomRecoveryTime { get; set; } = SimulationRate.ToSeconds(Defaults.BloomRecoveryTicks);
 
     [ExportGroup("Damage")]
     [Export(PropertyHint.Range, "0,200,1")]
@@ -61,4 +122,33 @@ public partial class WeaponStatsTuning : Resource
 
     [Export(PropertyHint.Range, "0,200,1")]
     public int LegsDamage { get; set; } = Defaults.LegsDamage;
+
+    [ExportGroup("Pellets")]
+    [Export(PropertyHint.Range, "1,16,1")]
+    public int Pellets { get; set; } = Defaults.Pellets;
+
+    [Export(PropertyHint.Range, "0,15,0.1,suffix:°")]
+    public float PelletSpread { get; set; } = Defaults.PelletSpread;
+
+    [Export(PropertyHint.Range, "0,15,0.1,suffix:°")]
+    public float ScopedPelletSpread { get; set; } = Defaults.ScopedPelletSpread;
+
+    [ExportGroup("Mishap")]
+    [Export(PropertyHint.Range, "0,1,0.01")]
+    public float MishapChance { get; set; } = Defaults.MishapChance;
+
+    [Export(PropertyHint.Range, "0,20,1")]
+    public int MishapSafeShots { get; set; } = Defaults.MishapSafeShots;
+
+    [Export(PropertyHint.Range, "0,32,1")]
+    public int FragmentCount { get; set; } = Defaults.FragmentCount;
+
+    [Export(PropertyHint.Range, "0,20,0.5,suffix:m")]
+    public float FragmentRange { get; set; } = Defaults.FragmentRange;
+
+    [Export(PropertyHint.Range, "0,200,1")]
+    public int FragmentDamage { get; set; } = Defaults.FragmentDamage;
+
+    [Export(PropertyHint.Range, "0,10,0.25,suffix:m")]
+    public float BlastRadius { get; set; } = Defaults.BlastRadius;
 }

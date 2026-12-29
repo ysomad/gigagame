@@ -201,7 +201,8 @@ public class ServerSessionTests
                 if (type == MessageType.Snapshot)
                 {
                     var players = new PlayerState[MatchLimits.MaxPlayers];
-                    SnapshotMessage.TryRead(ref reader, new PlayerRoster(), out _, out lastSlack, out _, players, out _);
+                    SnapshotMessage.TryRead(ref reader, new PlayerRoster(), out _, out lastSlack, out _, players, out _,
+                        out _);
                     snapshots++;
                 }
             }

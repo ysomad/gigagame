@@ -188,6 +188,78 @@ public class AttackResolverTests
         Assert.That(Find(Forward, targets, out _), Is.Zero);
     }
 
+    [Test]
+    public void PosedOnceTheTargetsAreHitAsUnposed()
+    {
+        var targets = new[] { Target(-10f), Target(-6f, x: 0.6f, yaw: YawAngle.FromRadians(1f)) };
+        var hitboxes = new HitboxCache(targets.Length);
+        hitboxes.Reset(targets);
+        for (var turn = -0.2f; turn <= 0.2f; turn += 0.01f)
+        {
+            for (var pitch = -0.3f; pitch <= 0.1f; pitch += 0.02f)
+            {
+                var direction = Aim.Direction(YawAngle.FromRadians(turn), PitchAngle.FromRadians(pitch));
+                var plain = AttackResolver.FindTarget(
+                    Eye, direction, Range, _world, targets, out var part, out var end);
+                var cached = AttackResolver.FindTarget(
+                    Eye, direction, Range, _world, targets, hitboxes, true, out var cachedPart, out var cachedEnd);
+
+                Assert.That((cached, cachedPart), Is.EqualTo((plain, part)), $"{turn} {pitch}");
+                Assert.That(cachedEnd.DistanceTo(end), Is.LessThan(1e-4f));
+            }
+        }
+    }
+
+    [Test]
+    public void AMissThatNeedsNoEndCastsNoRay()
+    {
+        var world = new CountingWorld(_world);
+        var targets = new[] { Target(-10f) };
+        var aside = Aim.Direction(YawAngle.FromRadians(0.3f), 0);
+
+        Assert.That(
+            AttackResolver.FindTarget(Eye, aside, Range, world, targets, null, false, out _, out _), Is.EqualTo(-1));
+        Assert.That(world.Rays, Is.Zero);
+        AttackResolver.FindTarget(Eye, aside, Range, world, targets, null, true, out _, out _);
+        Assert.That(world.Rays, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AWallBeforeTheTargetStillStopsAShotThatNeedsNoEnd()
+    {
+        _world.AddBox(new Vector3(0f, 1f, -5f), new Vector3(2f, 1f, 0.1f));
+        var targets = new[] { Target(-10f) };
+
+        Assert.That(
+            AttackResolver.FindTarget(Eye, Forward, Range, _world, targets, null, false, out _, out _), Is.EqualTo(-1));
+        Assert.That(
+            AttackResolver.FindTarget(Eye, Forward, 20f, _world, new[] { Target(-4f) }, null, false, out _, out _),
+            Is.Zero,
+            "the wall is behind this one");
+    }
+
+    private sealed class CountingWorld : IPhysicsWorld
+    {
+        private readonly IPhysicsWorld _inner;
+
+        public CountingWorld(IPhysicsWorld inner) => _inner = inner;
+
+        public int Rays { get; private set; }
+
+        public bool RayCast(Vector3 from, Vector3 to, uint collisionMask, out PhysicsHit hit)
+        {
+            Rays++;
+            return _inner.RayCast(from, to, collisionMask, out hit);
+        }
+
+        public bool ShapeCast(
+            in ShapeDescription shape, Vector3 from, Vector3 motion, uint collisionMask, out PhysicsHit hit) =>
+            _inner.ShapeCast(shape, from, motion, collisionMask, out hit);
+
+        public bool Overlaps(in ShapeDescription shape, Vector3 position, uint collisionMask) =>
+            _inner.Overlaps(shape, position, collisionMask);
+    }
+
     private int Find(Vector3 direction, PlayerState[] targets, out BodyPart part) =>
         AttackResolver.FindTarget(Eye, direction, Range, _world, targets, out part, out _);
 

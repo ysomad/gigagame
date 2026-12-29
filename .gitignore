@@ -27,3 +27,5 @@ TestResults/
 
 # AI
 .claude/
+# weapon icons, baked from the models by the build (game/gigagame.csproj)
+game/UI/Baked/

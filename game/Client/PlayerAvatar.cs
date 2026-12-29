@@ -12,7 +12,7 @@ namespace Game.Client;
 /// <summary>
 /// Draws a player: another one from interpolated state, or the own body under the first-person camera
 /// (<see cref="CharacterView"/>). Their character (the mannequin in <see cref="PlayerColors"/>)
-/// holding the pistol if imported, else a glowing box with a nose. Its body takes the pose of the state,
+/// holding their weapon if imported, else a glowing box with a nose. Its body takes the pose of the state,
 /// the one the hitboxes (<see cref="Game.Combat.Hitboxes"/>) have, and reports each foot of a walking clip
 /// that touches down (<see cref="TookStep"/>).
 /// </summary>
@@ -32,6 +32,10 @@ public partial class PlayerAvatar : Node3D
     private Color _color;
     private BodyId _body;
 
+    /// <summary>The life whose gun blew up, drawn without it until the next; -1 for none.</summary>
+    private int _blownSpawnSerial = -1;
+    private byte _spawnSerial;
+
     /// <summary>Where this player's shots leave the barrel as drawn, in world space; the eye without a model.</summary>
     public Vector3 Muzzle => _character is { IsLoaded: true } character
         ? character.Muzzle
@@ -39,6 +43,20 @@ public partial class PlayerAvatar : Node3D
 
     /// <summary>Where the drawn hips are, from the player's feet along the ground; zero without a model.</summary>
     public Vector3 HipsOffset => _character is { IsLoaded: true } character ? character.HipsOffset : Vector3.Zero;
+
+    /// <summary>The held weapon as drawn, in world space; false without a model holding one.</summary>
+    public bool TryGetHeldWeapon(out Transform3D weapon)
+    {
+        var held = _character is { IsLoaded: true } character ? character.HeldWeapon : null;
+        weapon = held?.GlobalTransform ?? Transform3D.Identity;
+        return held != null && held.Visible;
+    }
+
+    /// <summary>The gun blew up: drawn without it for the rest of this life.</summary>
+    public void BlowUpWeapon()
+    {
+        _blownSpawnSerial = _spawnSerial;
+    }
 
     /// <summary>A drawn foot touched down this frame.</summary>
     public bool TookStep { get; private set; }
@@ -88,13 +106,15 @@ public partial class PlayerAvatar : Node3D
         }
 
         var character = _character!;
+        _spawnSerial = state.SpawnSerial;
+        character.ShowWeapon(state.Weapon, state.SpawnSerial != _blownSpawnSerial);
         character.ShowPose(state.Pose);
         TookStep = character.TookStep(state.Pose);
     }
 
     /// <summary>
-    /// Builds the character for <paramref name="entityId"/> when this slot starts drawing another player;
-    /// a box stands in when the model is not imported.
+    /// Dresses the slot for <paramref name="entityId"/> when it starts drawing another player: the character it has
+    /// when the body is the same, repainted, or a new one; a box stands in when the model is not imported.
     /// </summary>
     private void Dress(int entityId, BodyId body, Color color)
     {
@@ -104,6 +124,14 @@ public partial class PlayerAvatar : Node3D
         }
 
         _entityId = entityId;
+        _blownSpawnSerial = -1;
+        if (body == _body && (_character != null || _box != null))
+        {
+            _character?.Reuse(color);
+            _color = color;
+            return;
+        }
+
         _body = body;
         _color = color;
         _character?.QueueFree();

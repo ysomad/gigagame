@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://b24bi1id4xh0j"]
+
+[ext_resource type="Script" uid="uid://bubamn8h3oqt1" path="res://Assets/Holds/HoldBench.cs" id="1_bench"]
+[ext_resource type="PackedScene" path="res://Assets/Weapons/AssaultRifle1.tscn" id="2_gun"]
+[ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="3_character"]
+
+[node name="AssaultRifle1Hold" type="Node3D" unique_id=303091589]
+script = ExtResource("1_bench")
+GameLook = true
+WorldFov = 120.0
+WeaponFov = 90.0
+
+[node name="Gun" parent="." unique_id=1553682916 instance=ExtResource("2_gun")]
+
+[node name="RightHand" type="Marker3D" parent="." unique_id=1207891927]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.02203441, 0.119316906)
+
+[node name="LeftHand" type="Marker3D" parent="." unique_id=1259726661]
+transform = Transform3D(0.1866, 0.9712, -0.1483, 0.028, 0.1457, 0.9889, 0.982, -0.1887, 0, -0.12300506, 0.021, -0.33)
+
+[node name="FirstPerson" type="Node3D" parent="." unique_id=1656915533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2028, 0.3796)
+
+[node name="Scoped" type="Marker3D" parent="FirstPerson" unique_id=27084769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22)
+
+[node name="Camera" type="Camera3D" parent="FirstPerson" unique_id=7973]
+keep_aspect = 0
+fov = 120.0
+near = 0.02
+
+[node name="Side" type="Node3D" parent="." unique_id=452732653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1.45, 0)
+
+[node name="Character" parent="Side" unique_id=477881761 instance=ExtResource("3_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Chest" type="Node3D" parent="Side" unique_id=767577823]
+transform = Transform3D(-0.7916316, 0.05531904, 0.6084894, -0.097509205, 0.9716906, -0.21519585, -0.60316783, -0.2296891, -0.7638269, 0.00079131126, 1.5293951, 0.06711758)
+
+[node name="Carry" type="Node3D" parent="Side/Chest" unique_id=1409075884]
+transform = Transform3D(-0.7916, -0.0975, -0.6032, 0.0553, 0.9717, -0.2297, 0.6085, -0.2152, -0.7638, -0.1286, 0.0625, 0.1051)

@@ -2,7 +2,11 @@ using Game.Assets;
 using Game.Audio;
 using Game.Client.FirstPerson;
 using Game.Combat;
+using Game.Combat.Explosions;
+using Game.Combat.Hits;
+using Game.Combat.Pickups;
 using Game.Combat.Weapons;
+using Game.Combat.Weapons.Skills;
 using Game.Maps;
 using Game.Movement;
 using Game.Net.Messages;
@@ -32,6 +36,20 @@ public partial class ClientHost : Node3D
 
     /// <summary>The dot hides once the sights are this far up.</summary>
     private const float ScopeDotHidden = 0.6f;
+
+    /// <summary>A telescopic sight starts to darken the view this far up...</summary>
+    private const float ScopeOverlayFadeFrom = 0.55f;
+
+    /// <summary>...and fills it once this far up; the weapon then hides.</summary>
+    private const float ScopeOverlayShown = 0.85f;
+
+    /// <summary>
+    /// Others' shots and blasts carry farther than their steps: as loud at twice the distance (6 dB).
+    /// </summary>
+    private const float GunfireCarryDb = 6f;
+
+    /// <summary>A gun blowing up is the loudest thing in the game, near or far.</summary>
+    private const float ExplosionVolumeDb = 12f;
 
     /// <summary>The eye drops fast, so a crouch answers at once, and rises a little slower.</summary>
     private const float EyeDropPerSecond = 20f;
@@ -88,8 +106,11 @@ public partial class ClientHost : Node3D
     private readonly PlayerAvatar _ownBody = new(CharacterView.OwnBody);
     private readonly PlayerAvatar _ownShadow = new(CharacterView.OwnShadow);
     private readonly ShotEffects _effects = new();
+    private readonly PickupViews _pickupViews = new();
+    private readonly GunBlast _gunBlast = new();
     private readonly SoundPlayer _sounds = new();
     private readonly Crosshair _crosshair = new();
+    private readonly ScopeOverlay _scopeOverlay = new();
     private readonly Hud _hud = new();
     private readonly SettingsMenu _menu;
     private readonly Scoreboard _scoreboard;
@@ -101,12 +122,18 @@ public partial class ClientHost : Node3D
 
     /// <summary>0 at the hip, 1 with the sights up; follows the own Scoped state smoothly.</summary>
     private float _scope;
+
+    /// <summary>Looking through a telescopic sight: the lens fills the view, the weapon is hidden.</summary>
+    private bool _throughScope;
     private float _slideRoll;
     private byte _faceSpawnSerial;
     private bool _wasOnGround = true;
     private bool _wasSliding;
     private float _fallSpeed;
     private bool _wasReloading;
+    private WeaponId _lastWeapon;
+    private WeaponId _lastHolstered;
+    private uint _lastPickupsOnMap;
     private int _warmUpFrames;
     private float _warmUpSeconds;
 
@@ -140,6 +167,8 @@ public partial class ClientHost : Node3D
         _camera.KeepAspect = Camera3D.KeepAspectEnum.Width;
         _camera.Current = true;
         AddChild(_effects);
+        AddChild(_pickupViews);
+        AddChild(_gunBlast);
         AddChild(_sounds);
         AddChild(_ownBody);
         AddChild(_ownShadow);
@@ -151,6 +180,7 @@ public partial class ClientHost : Node3D
 
         var ui = new CanvasLayer();
         AddChild(ui);
+        ui.AddChild(_scopeOverlay);
         ui.AddChild(_crosshair);
         ui.AddChild(_hud);
         ui.AddChild(_scoreboard);
@@ -167,6 +197,7 @@ public partial class ClientHost : Node3D
     {
         var predicted = _session.PredictedState;
         _input.LimitYaw(PlayerMovement.LimitYaw(predicted, YawAngle.FromRadians(_input.YawRadians)));
+        _input.HeldSlot = WeaponCatalog.SlotOf(predicted.Weapon);
         _session.Update(delta, _input.Read());
         if (HandleStateChange() || LoadMap() || _session.State != ClientState.Playing)
         {
@@ -183,16 +214,21 @@ public partial class ClientHost : Node3D
         var look = new Vector2(_input.PitchRadians, _input.YawRadians);
         _viewmodel.Show(
             own, _session.CurrentTick, onGround, look, _scope, _session.ColorOf(own.EntityId), (float)delta);
+        _viewmodel.Visible = own.IsAlive && !_throughScope;
         if (!WarmUp((float)delta))
         {
             DrawOthers();
         }
 
+        _pickupViews.Show(_session.PickupsOnMap, (float)delta);
+        PlayPickupsTaken(_session.PickupsOnMap);
+        _hud.ShowPickUp(PickupInReach(_session.PredictedState, _session.PickupsOnMap));
         PlayOwnAttacks();
         PlayWeaponSounds(own);
         HandleEvents();
         PlayMovementSounds(_session.PredictedState, onGround);
-        _hud.Show(own, RespawnSeconds(own), PlayerMovement.SlideCooldownLeft(own, _session.CurrentTick));
+        var tick = _session.CurrentTick;
+        _hud.Show(own, tick, RespawnSeconds(own), PlayerMovement.SlideCooldownLeft(own, tick));
         _hud.ShowStats(
             _settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds,
             _session.Stats.SnapshotLossPercent, delta);
@@ -210,11 +246,27 @@ public partial class ClientHost : Node3D
     {
         var rate = 1f - Mathf.Exp(-ScopePerSecond * delta);
         _scope = Mathf.Lerp(_scope, own.Scoped ? 1f : 0f, rate);
+        var weapon = WeaponCatalog.Of(own.Weapon);
+        var stats = weapon.Stats;
         var halfWidth = Mathf.Tan(Mathf.DegToRad(_settings.Fov) / 2f);
-        var zoom = Mathf.Lerp(1f, WeaponCatalog.Stats(own.Weapon).ScopeZoom, _scope);
+        var zoom = Mathf.Lerp(1f, stats.ScopeZoom, _scope);
         _camera.Fov = Mathf.RadToDeg(2f * Mathf.Atan(halfWidth / zoom));
         _input.LookScale = 1f / zoom;
-        _crosshair.ShowDot(_scope < ScopeDotHidden);
+        var lens = own.IsAlive && weapon.Optic == WeaponOptic.Scope
+            ? Mathf.InverseLerp(ScopeOverlayFadeFrom, ScopeOverlayShown, _scope)
+            : 0f;
+        _throughScope = lens >= 1f;
+        var steady = stats.ScopeInTicks > 0 ? own.ScopeTicks / (float)stats.ScopeInTicks : 1f;
+        _scopeOverlay.Show(Mathf.Clamp(lens, 0f, 1f), steady, delta);
+        _crosshair.ShowDot(_scope < ScopeDotHidden && !_throughScope);
+        _crosshair.ShowSpread(SpreadRadius(ShotSpread.Degrees(own, stats)));
+    }
+
+    /// <summary>Pixels on screen from the centre to a shot <paramref name="degrees"/> off the aim.</summary>
+    private float SpreadRadius(float degrees)
+    {
+        var halfHeight = GetViewport().GetVisibleRect().Size.Y / 2f;
+        return Mathf.Tan(Mathf.DegToRad(degrees)) / Mathf.Tan(Mathf.DegToRad(_camera.Fov) / 2f) * halfHeight;
     }
 
     private void ApplySettings()
@@ -265,6 +317,7 @@ public partial class ClientHost : Node3D
         _maps.Load(map);
         if (_maps.IsReady(map))
         {
+            _pickupViews.Build(MapPickups.Read(_maps.Current!));
             _session.StartPlaying();
             ApplySettings();
             // The map came after the settings were first applied: its lights and environment need them too.
@@ -411,25 +464,92 @@ public partial class ClientHost : Node3D
         ? QuietStepVolumeDb
         : 0f;
 
-    /// <summary>Predicted shots show at once: kick, flash, tracer and sound. Damage waits for the server.</summary>
+    /// <summary>
+    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound. Damage waits for the server.
+    /// </summary>
     private void PlayOwnAttacks()
     {
         while (_session.OwnAttacks.TryDequeue(out var attack))
         {
-            if (attack == AttackKind.Shot)
+            if (attack.Kind == AttackKind.Shot)
             {
                 var weapon = WeaponCatalog.Of(_session.PredictedState.Weapon);
+                var stats = weapon.Stats;
                 _viewmodel.Kick();
                 var muzzle = ViewmodelMaterial.SeenByMain(_camera, _viewmodel.Muzzle);
-                _effects.Fire(muzzle, ShotEnd(weapon.Stats.Range), weapon.Stats.Range);
+                var aim = ShotSpread.Direction(
+                    -_camera.GlobalBasis.Z, attack.Spread, _session.MatchSeed, _session.OwnEntityId, attack.Tick);
+                var spread = stats.PelletSpreadFor(attack.Scoped);
+                var range = stats.RangeFor(attack.Scoped);
+                for (var pellet = 0; pellet < stats.Pellets; pellet++)
+                {
+                    var direction = PelletPattern.Direction(aim, pellet, stats.Pellets, spread);
+                    _effects.Fire(muzzle, ShotEnd(direction, range), range);
+                }
+
                 _sounds.Play(weapon.ShotSound);
+                PlayCycle(weapon, flat: true, muzzle);
             }
         }
     }
 
-    /// <summary>A sound as a reload starts.</summary>
+    /// <summary>A pump or bolt worked after a shot, heard as the viewmodel works it.</summary>
+    private void PlayCycle(WeaponDefinition weapon, bool flat, Vector3 at)
+    {
+        if (weapon.CycleSound is not { } cycle)
+        {
+            return;
+        }
+
+        var shotSeconds = SimulationRate.ToSeconds(weapon.Stats.ShotTicks);
+        _sounds.PlayLater(cycle, ViewmodelMotion.Of(weapon.Family).CycleStart * shotSeconds, flat, at);
+    }
+
+    /// <summary>A weapon lying in the own player's reach, to offer it; null when none.</summary>
+    private WeaponId? PickupInReach(in PlayerState own, uint onMap)
+    {
+        if (!own.IsAlive)
+        {
+            return null;
+        }
+
+        var pickups = _pickupViews.Pickups;
+        for (var i = 0; i < pickups.Length; i++)
+        {
+            if ((onMap & (1u << i)) != 0 && PickupRules.IsInReach(own, pickups[i]))
+            {
+                return pickups[i].Weapon;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A weapon taken from the map, heard where it lay.</summary>
+    private void PlayPickupsTaken(uint onMap)
+    {
+        var taken = _lastPickupsOnMap & ~onMap;
+        _lastPickupsOnMap = onMap;
+        for (var i = 0; taken != 0 && i < _pickupViews.Pickups.Length; i++)
+        {
+            if ((taken & (1u << i)) != 0)
+            {
+                _sounds.PlayAt(SoundId.WeaponPickup, _pickupViews.PositionOf(i));
+            }
+        }
+    }
+
+    /// <summary>A sound as a reload starts, and as another weapon is drawn.</summary>
     private void PlayWeaponSounds(in PlayerState own)
     {
+        if (own.IsAlive && own.Weapon != _lastWeapon && own.Weapon == _lastHolstered)
+        {
+            _sounds.Play(SoundId.WeaponDraw);
+        }
+
+        _lastWeapon = own.Weapon;
+        _lastHolstered = own.HasHolstered ? own.HolsteredWeapon : own.Weapon;
+
         if (own.IsReloading && !_wasReloading)
         {
             _sounds.Play(WeaponCatalog.Of(own.Weapon).ReloadSound);
@@ -439,10 +559,9 @@ public partial class ClientHost : Node3D
     }
 
     /// <summary>Where the own shot meets the map, for the tracer; players are judged on the server.</summary>
-    private Vector3 ShotEnd(float range)
+    private Vector3 ShotEnd(Vector3 direction, float range)
     {
         var eye = _camera.GlobalPosition;
-        var direction = (-_camera.GlobalBasis.Z);
         var end = eye + direction * range;
         return _world.RayCast(eye, end, CollisionLayers.World, out var hit) ? hit.Position : end;
     }
@@ -473,6 +592,10 @@ public partial class ClientHost : Node3D
                     combatEvent.VictimId == ownId,
                     _session.DeathVoiceOf(combatEvent.VictimId),
                     combatEvent.Position);
+                if (combatEvent.AttackerId == combatEvent.VictimId && IsGunBlast(combatEvent))
+                {
+                    BlowUpGun(combatEvent, ownId);
+                }
             }
             else if (combatEvent.Kind == CombatEventKind.Attacked)
             {
@@ -480,6 +603,12 @@ public partial class ClientHost : Node3D
             }
         }
     }
+
+    /// <summary>A self kill by a gun blowing up: a shot of one that can, or its skill on purpose.</summary>
+    private static bool IsGunBlast(in CombatEvent killed) =>
+        killed.Attack == AttackKind.Skill
+            ? WeaponCatalog.Of(killed.Weapon).Skill == WeaponSkill.Explosion
+            : killed.Attack == AttackKind.Shot && GunExplosion.CanExplode(killed.Weapon);
 
     /// <summary>
     /// Another player's shot: flash, tracer and sound from their drawn pistol to where the server says it
@@ -497,12 +626,66 @@ public partial class ClientHost : Node3D
             if (_others[i].EntityId == attack.AttackerId && _avatars[i].Visible)
             {
                 var weapon = WeaponCatalog.Of(attack.Weapon);
+                var stats = weapon.Stats;
                 var muzzle = _avatars[i].Muzzle;
-                _effects.Fire(muzzle, attack.Position, weapon.Stats.Range);
-                _sounds.PlayAt(weapon.ShotSound, muzzle);
+                var toEnd = attack.Position - muzzle;
+                var distance = toEnd.Length();
+                var aim = distance > 1e-4f ? toEnd / distance : -_avatars[i].GlobalBasis.Z;
+                var spread = stats.PelletSpreadFor(_others[i].Scoped);
+                var range = stats.RangeFor(_others[i].Scoped);
+                for (var pellet = 0; pellet < stats.Pellets; pellet++)
+                {
+                    var direction = PelletPattern.Direction(aim, pellet, stats.Pellets, spread);
+                    _effects.Fire(muzzle, muzzle + direction * distance, range);
+                }
+
+                _sounds.PlayAt(weapon.ShotSound, muzzle, GunfireCarryDb);
+                PlayCycle(weapon, flat: false, muzzle);
                 return;
             }
         }
+    }
+
+    /// <summary>
+    /// A gun blew up in its holder's hands (a self kill by a shot of a gun that can; a fall has no attack): its
+    /// pieces fly from where it is drawn, the own one from where the viewmodel shows it, and the holder is drawn
+    /// without it.
+    /// </summary>
+    private void BlowUpGun(in CombatEvent killed, int ownId)
+    {
+        var at = killed.Position;
+        if (killed.VictimId == ownId)
+        {
+            var own = _session.PredictedState;
+            var gun = _viewmodel.WeaponModel.GlobalTransform;
+            gun.Origin = ViewmodelMaterial.SeenByMain(_camera, gun.Origin);
+            _gunBlast.Burst(killed.Weapon, gun, _session.MatchSeed, ownId, own.SpawnSerial);
+            _ownShadow.BlowUpWeapon();
+            _sounds.Play(SoundId.GunExplosion, ExplosionVolumeDb);
+            return;
+        }
+
+        for (var i = 0; i < _othersShown && i < _avatars.Length; i++)
+        {
+            if (_others[i].EntityId != killed.VictimId)
+            {
+                continue;
+            }
+
+            var avatar = _avatars[i];
+            if (!avatar.TryGetHeldWeapon(out var gun))
+            {
+                var eye = Aim.Eye(_others[i]);
+                gun = new Transform3D(avatar.GlobalBasis, GunExplosion.Origin(eye, -avatar.GlobalBasis.Z));
+            }
+
+            _gunBlast.Burst(killed.Weapon, gun, _session.MatchSeed, killed.VictimId, _others[i].SpawnSerial);
+            avatar.BlowUpWeapon();
+            at = gun.Origin;
+            break;
+        }
+
+        _sounds.PlayAt(SoundId.GunExplosion, at, ExplosionVolumeDb);
     }
 
     private void OnHit(in CombatEvent hit, int ownId)
@@ -585,8 +768,14 @@ public partial class ClientHost : Node3D
         return (int)Math.Max(1, Math.Ceiling(ticks / (double)SimulationRate.TicksPerSecond));
     }
 
+    /// <summary>Debug builds only: debug text never ships in release.</summary>
     private void LogStatsEverySecond(double delta)
     {
+        if (!OS.IsDebugBuild())
+        {
+            return;
+        }
+
         _secondsSinceReport += delta;
         if (_secondsSinceReport < 1.0)
         {

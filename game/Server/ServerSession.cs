@@ -1,10 +1,13 @@
 using Game.Assets;
 using Game.Audio;
 using Game.Combat;
+using Game.Combat.Explosions;
 using Game.Combat.Hits;
+using Game.Combat.Pickups;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
+using Game.Combat.Weapons.Skills;
 using Game.Movement;
 using Game.Net.Messages;
 using Game.Net.Players;
@@ -14,6 +17,8 @@ using Game.Physics;
 using Game.Simulation;
 
 using System;
+
+using Godot;
 
 namespace Game.Server;
 
@@ -33,6 +38,12 @@ public sealed class ServerSession
     /// <summary>Keeps the color draws apart from the voice draws of the same match seed.</summary>
     private const uint ColorSeedSalt = 0xC0102u;
 
+    /// <summary>Keeps the gun mishap draws apart from the other draws of the same match seed.</summary>
+    private const uint MishapSeedSalt = 0xB00Du;
+
+    /// <summary>Damage a combat event can carry; more still hurts, the event just says this much.</summary>
+    private const int MaxEventDamage = 255;
+
     /// <summary>Snapshot send times kept: longer than any round trip worth measuring.</summary>
     private const int SnapshotTimesCapacity = 1024;
 
@@ -47,6 +58,17 @@ public sealed class ServerSession
     /// <summary>Death voices only: picking one leaves the spawn sequence of <see cref="_random"/> as it was.</summary>
     private readonly SeededRandom _voiceRandom;
     private readonly SeededRandom _colorRandom;
+
+    /// <summary>Gun mishaps only, so a blown-up gun leaves the other sequences as they were.</summary>
+    private readonly SeededRandom _mishapRandom;
+    private readonly WeaponPickup[] _pickups;
+
+    /// <summary>Per pickup, the tick it is back at; at or before now it lies on the map.</summary>
+    private readonly long[] _pickupReadyTicks;
+
+    /// <summary>One attack's damage per victim slot, summed over its pellets or pieces.</summary>
+    private readonly int[] _attackDamage = new int[MatchLimits.MaxPlayers];
+    private readonly BodyPart[] _attackPart = new BodyPart[MatchLimits.MaxPlayers];
     private readonly FixedTickLoop _loop = new();
     private readonly ClientSlot[] _slots = new ClientSlot[MatchLimits.MaxPlayers];
     private readonly PlayerState[] _players = new PlayerState[MatchLimits.MaxPlayers];
@@ -56,9 +78,13 @@ public sealed class ServerSession
     private readonly PlayerHull[] _hulls = new PlayerHull[MatchLimits.MaxPlayers];
     private readonly int[] _hullIndexOfSlot = new int[MatchLimits.MaxPlayers];
     private readonly PlayerState[] _targets = new PlayerState[MatchLimits.MaxPlayers];
+    private readonly HitboxCache _hitboxes = new(MatchLimits.MaxPlayers);
     private readonly int[] _targetSlots = new int[MatchLimits.MaxPlayers];
     private readonly AttackKind[] _attacks = new AttackKind[MatchLimits.MaxPlayers];
     private readonly PlayerInput[] _attackInputs = new PlayerInput[MatchLimits.MaxPlayers];
+
+    /// <summary>Per slot: the use key was pressed this tick.</summary>
+    private readonly bool[] _usePressed = new bool[MatchLimits.MaxPlayers];
     private readonly HitboxHistory _history = new(MatchLimits.MaxPlayers);
     private readonly PlayerInput[] _receivedInputs = new PlayerInput[InputMessage.MaxInputs];
     private readonly byte[] _receiveBuffer = new byte[PacketLimits.MaxPacketBytes];
@@ -78,7 +104,8 @@ public sealed class ServerSession
         IPhysicsWorld world,
         string mapName,
         uint matchSeed,
-        ReadOnlySpan<SpawnPoint> spawns)
+        ReadOnlySpan<SpawnPoint> spawns,
+        ReadOnlySpan<WeaponPickup> pickups = default)
     {
         if (spawns.IsEmpty)
         {
@@ -94,6 +121,14 @@ public sealed class ServerSession
         _random = new SeededRandom(matchSeed);
         _voiceRandom = new SeededRandom(~(ulong)matchSeed);
         _colorRandom = new SeededRandom(((ulong)matchSeed << 32) | ColorSeedSalt);
+        _mishapRandom = new SeededRandom(((ulong)matchSeed << 32) | MishapSeedSalt);
+        if (pickups.Length > PickupRules.MaxPickups)
+        {
+            throw new ArgumentException($"At most {PickupRules.MaxPickups} pickups.", nameof(pickups));
+        }
+
+        _pickups = pickups.ToArray();
+        _pickupReadyTicks = new long[_pickups.Length];
         _nextEntityId = FirstEntityId(matchSeed);
         _tuningHash = Tuning.Hash();
         for (var i = 0; i < _slots.Length; i++)
@@ -165,6 +200,7 @@ public sealed class ServerSession
         StepPlayers();
         RecordHistory();
         ResolveAttacks();
+        PickUpWeapons();
         if (SimulationRate.IsSnapshotTick(CurrentTick))
         {
             SendSnapshots();
@@ -435,6 +471,8 @@ public sealed class ServerSession
         DamageRules.Respawn(ref _players[slotIndex], _spawns[spawnIndex]);
         _slots[slotIndex].LastSpawn = spawnIndex;
         _slots[slotIndex].DamagedBy = 0;
+        _slots[slotIndex].ShotsWithWeapon = 0;
+        _slots[slotIndex].ShotsWithHolstered = 0;
         var player = _players[slotIndex];
         Broadcast(new CombatEvent(
             CombatEventKind.Spawned, 0, player.EntityId, default, AttackKind.None, 0, default, player.Position));
@@ -448,6 +486,7 @@ public sealed class ServerSession
         {
             var slot = _slots[i];
             _attacks[i] = AttackKind.None;
+            _usePressed[i] = false;
             if (!slot.IsPlaying)
             {
                 continue;
@@ -459,7 +498,16 @@ public sealed class ServerSession
             }
 
             var scene = new CollisionScene(_world, _hulls.AsSpan(0, hullCount), _players[i].EntityId);
+            var fallingBefore = _players[i].Velocity.Y;
+            var heldBefore = _players[i].Weapon;
+            _usePressed[i] = PickupRules.IsUsePressed(_players[i], input);
             _attacks[i] = PlayerSimulation.Step(ref _players[i], input, scene);
+            if (_players[i].Weapon != heldBefore)
+            {
+                slot.SwapWeapons();
+            }
+
+            Fall(i, fallingBefore);
             _attackInputs[i] = input.WithYaw(_players[i].Yaw);
             slot.LastInput = input;
             if (_hullIndexOfSlot[i] >= 0)
@@ -467,6 +515,24 @@ public sealed class ServerSession
                 _hulls[_hullIndexOfSlot[i]] = PlayerHull.Of(_players[i]);
             }
         }
+    }
+
+    /// <summary>A hard landing hurts and falling out of the map kills: a self kill without an attack.</summary>
+    private void Fall(int slotIndex, float velocityYBefore)
+    {
+        ref var player = ref _players[slotIndex];
+        var damage = FallDamage.IsOutOfMap(player.Position)
+            ? WeaponSettings.MaxHealth
+            : FallDamage.Damage(velocityYBefore, player.Velocity.Y);
+        if (!DamageRules.Apply(ref player, damage, CurrentTick))
+        {
+            return;
+        }
+
+        Broadcast(new CombatEvent(
+            CombatEventKind.Killed, player.EntityId, player.EntityId, player.Weapon, AttackKind.None,
+            Math.Min(damage, MaxEventDamage), BodyPart.Legs, player.Position));
+        Score(slotIndex, slotIndex);
     }
 
     private int CollectHulls()
@@ -485,8 +551,14 @@ public sealed class ServerSession
         return count;
     }
 
+    /// <summary>Only snapshot ticks: rewinds blend those alone (<see cref="HitboxHistory.TrySample"/>).</summary>
     private void RecordHistory()
     {
+        if (!SimulationRate.IsSnapshotTick(CurrentTick))
+        {
+            return;
+        }
+
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_slots[i].IsPlaying)
@@ -509,11 +581,68 @@ public sealed class ServerSession
 
     /// <summary>
     /// The attacker is not rewound: the attack starts at their eye this tick. Everyone else is rewound to
-    /// what the attacker saw, but only in the same life as now.
+    /// what the attacker saw, but only in the same life as now. A gun that may blow up is checked first; a skill
+    /// does what the weapon's skill does. A shot strays as the step that fired it worked out
+    /// (<see cref="ShotSpread"/>), its pellets round that.
     /// </summary>
     private void ResolveAttack(int attackerSlot, AttackKind attack, in PlayerInput input)
     {
-        var targetTime = CurrentTick - input.ViewDelayTicks;
+        var count = CollectTargets(attackerSlot, CurrentTick - input.ViewDelayTicks);
+        var targets = _targets.AsSpan(0, count);
+        _hitboxes.Reset(targets);
+        var attacker = _players[attackerSlot];
+        var definition = WeaponCatalog.Of(attacker.Weapon);
+        var stats = definition.Stats;
+        var aim = Aim.Direction(input.Yaw, input.Pitch);
+        if (attack == AttackKind.Skill)
+        {
+            if (definition.Skill == WeaponSkill.Explosion)
+            {
+                Explode(attackerSlot, attack, Aim.Eye(attacker), aim, targets);
+            }
+
+            return;
+        }
+
+        var shot = ++_slots[attackerSlot].ShotsWithWeapon;
+        if (attacker.IsAlive && GunExplosion.MayExplode(stats, shot)
+            && GunExplosion.Explodes(stats, shot, _mishapRandom.NextFloat()))
+        {
+            Explode(attackerSlot, attack, Aim.Eye(attacker), aim, targets);
+            return;
+        }
+
+        Array.Clear(_attackDamage);
+        var eye = Aim.Eye(attacker);
+        var center = eye;
+        var direction = ShotSpread.Direction(aim, attacker.ShotSpread, _matchSeed, attacker.EntityId, input.Tick);
+        var spread = stats.PelletSpreadFor(attacker.Scoped);
+        var range = stats.RangeFor(attacker.Scoped);
+        for (var pellet = 0; pellet < stats.Pellets; pellet++)
+        {
+            var pelletDirection = PelletPattern.Direction(direction, pellet, stats.Pellets, spread);
+            var hit = AttackResolver.FindTarget(
+                eye, pelletDirection, range, _world, targets, _hitboxes, pellet == 0, out var part, out var end);
+            center = pellet == 0 ? end : center;
+            if (hit >= 0)
+            {
+                AddDamage(_targetSlots[hit], DamageRules.Damage(attacker.Weapon, attack, part), part);
+            }
+        }
+
+        BroadcastExcept(_slots[attackerSlot].PeerId, new CombatEvent(
+            CombatEventKind.Attacked, attacker.EntityId, 0, attacker.Weapon, attack, 0, BodyPart.Chest, center,
+            IsNoScope(attacker, attack)));
+        DealAttackDamage(attackerSlot, attack);
+    }
+
+    /// <summary>A shot of a weapon with a scope, fired without looking through it.</summary>
+    private static bool IsNoScope(in PlayerState attacker, AttackKind attack) =>
+        attack == AttackKind.Shot && !attacker.Scoped && WeaponCatalog.Of(attacker.Weapon).Optic == WeaponOptic.Scope;
+
+    /// <summary>Living players other than the attacker as they were at <paramref name="targetTime"/>.</summary>
+    private int CollectTargets(int attackerSlot, double targetTime)
+    {
         var count = 0;
         for (var i = 0; i < _slots.Length; i++)
         {
@@ -528,46 +657,139 @@ public sealed class ServerSession
             _targetSlots[count++] = i;
         }
 
-        var attacker = _players[attackerSlot];
-        var direction = Aim.Direction(input.Yaw, input.Pitch);
-        var targets = _targets.AsSpan(0, count);
-        var range = WeaponCatalog.Stats(attacker.Weapon).Range;
-        var hit = AttackResolver.FindTarget(
-            Aim.Eye(attacker), direction, range, _world, targets, out var part, out var end);
-        BroadcastExcept(_slots[attackerSlot].PeerId, new CombatEvent(
-            CombatEventKind.Attacked, attacker.EntityId, 0, attacker.Weapon, attack, 0, BodyPart.Chest, end));
-        if (hit >= 0)
+        return count;
+    }
+
+    /// <summary>
+    /// The gun blows up: its holder dies, a self kill everyone sees (and draws as the gun bursting), whoever stands in
+    /// its blast in sight of it dies too, and its pieces fly where every client will throw the drawn ones, hurting whom
+    /// they hit first.
+    /// </summary>
+    private void Explode(
+        int holderSlot, AttackKind attack, Vector3 eye, Vector3 aim, ReadOnlySpan<PlayerState> targets)
+    {
+        var holder = _players[holderSlot];
+        var stats = WeaponCatalog.Stats(holder.Weapon);
+        DamageRules.Apply(ref _players[holderSlot], WeaponSettings.MaxHealth, CurrentTick);
+        Broadcast(new CombatEvent(
+            CombatEventKind.Killed, holder.EntityId, holder.EntityId, holder.Weapon, attack, WeaponSettings.MaxHealth,
+            BodyPart.Chest, holder.Position));
+        Score(holderSlot, holderSlot);
+
+        Array.Clear(_attackDamage);
+        var origin = GunExplosion.Origin(eye, aim);
+        for (var i = 0; i < targets.Length; i++)
         {
-            Damage(attackerSlot, _targetSlots[hit], attack, part);
+            if (GunExplosion.IsInBlast(stats, origin, targets[i])
+                && !_world.RayCast(origin, GunExplosion.BlastPoint(targets[i]), CollisionLayers.World, out _))
+            {
+                AddDamage(_targetSlots[i], WeaponSettings.MaxHealth, BodyPart.Chest);
+            }
+        }
+
+        var pieces = Math.Min(stats.FragmentCount, GunExplosion.MaxFragments);
+        for (var i = 0; i < pieces; i++)
+        {
+            var direction = GunExplosion.FragmentDirection(_matchSeed, holder.EntityId, holder.SpawnSerial, i);
+            var hit = AttackResolver.FindTarget(
+                origin, direction, stats.FragmentRange, _world, targets, _hitboxes, false, out var part, out _);
+            if (hit >= 0)
+            {
+                AddDamage(_targetSlots[hit], stats.FragmentDamage, part);
+            }
+        }
+
+        DealAttackDamage(holderSlot, attack);
+    }
+
+    /// <summary>Adds to a victim's share of this attack; the part shown is the worst one hit.</summary>
+    private void AddDamage(int victimSlot, int damage, BodyPart part)
+    {
+        var first = _attackDamage[victimSlot] == 0;
+        _attackDamage[victimSlot] += damage;
+        _attackPart[victimSlot] = first || part == BodyPart.Head ? part : _attackPart[victimSlot];
+    }
+
+    /// <summary>One hit, and a kill if it was one, per victim of this attack.</summary>
+    private void DealAttackDamage(int attackerSlot, AttackKind attack)
+    {
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            if (_attackDamage[i] > 0)
+            {
+                Damage(attackerSlot, i, attack, _attackPart[i], _attackDamage[i]);
+            }
         }
     }
 
-    private void Damage(int attackerSlot, int victimSlot, AttackKind attack, BodyPart part)
+    private void Damage(int attackerSlot, int victimSlot, AttackKind attack, BodyPart part, int damage)
     {
         var attacker = _players[attackerSlot];
         var weapon = attacker.Weapon;
-        var damage = DamageRules.Damage(weapon, attack, part);
         var killed = DamageRules.Apply(ref _players[victimSlot], damage, CurrentTick);
         var victim = _players[victimSlot];
+        var shown = Math.Min(damage, MaxEventDamage);
         _slots[victimSlot].DamagedBy = Scoring.WithDamageFrom(_slots[victimSlot].DamagedBy, attackerSlot);
         var hit = new CombatEvent(
-            CombatEventKind.Hit, attacker.EntityId, victim.EntityId, weapon, attack, damage, part, attacker.Position);
+            CombatEventKind.Hit, attacker.EntityId, victim.EntityId, weapon, attack, shown, part, attacker.Position);
         Send(_slots[attackerSlot].PeerId, hit);
         Send(_slots[victimSlot].PeerId, hit);
         if (killed)
         {
+            var noScope = attackerSlot != victimSlot && IsNoScope(attacker, attack);
             Broadcast(new CombatEvent(
-                CombatEventKind.Killed, attacker.EntityId, victim.EntityId, weapon, attack, damage, part,
-                victim.Position));
+                CombatEventKind.Killed, attacker.EntityId, victim.EntityId, weapon, attack, shown, part,
+                victim.Position, noScope));
             Score(attackerSlot, victimSlot);
         }
+    }
+
+    /// <summary>
+    /// Living players pressing the use key with a weapon lying in reach take it, in slot order, one each. After
+    /// attacks, so this tick's shots were judged with the weapon they were fired from.
+    /// </summary>
+    private void PickUpWeapons()
+    {
+        for (var p = 0; p < _pickups.Length; p++)
+        {
+            for (var i = 0; i < _slots.Length; i++)
+            {
+                if (_slots[i].IsPlaying && _usePressed[i]
+                    && PickupRules.CanPickUp(_players[i], _pickups[p], _pickupReadyTicks[p], CurrentTick))
+                {
+                    var heldBefore = _players[i].Weapon;
+                    _pickupReadyTicks[p] = PickupRules.PickUp(ref _players[i], _pickups[p], CurrentTick);
+                    _slots[i].PickedUp(_players[i], heldBefore);
+                    _usePressed[i] = false;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>Bit i set: pickup i lies on the map now.</summary>
+    private uint PickupsOnMap()
+    {
+        var mask = 0u;
+        for (var i = 0; i < _pickups.Length; i++)
+        {
+            mask |= PickupRules.IsReady(_pickupReadyTicks[i], CurrentTick) ? 1u << i : 0u;
+        }
+
+        return mask;
     }
 
     private void Score(int killerSlot, int victimSlot)
     {
         var damagedBy = _slots[victimSlot].DamagedBy;
-        _slots[killerSlot].Kills++;
         _slots[victimSlot].Deaths++;
+        if (killerSlot == victimSlot)
+        {
+            BroadcastScoreboard();
+            return;
+        }
+
+        _slots[killerSlot].Kills++;
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_slots[i].IsPlaying && Scoring.IsAssist(damagedBy, i, killerSlot))
@@ -624,6 +846,7 @@ public sealed class ServerSession
     private void SendSnapshots()
     {
         var count = CollectPlayers(_snapshotPlayers);
+        var pickupsOnMap = PickupsOnMap();
         var now = _time.NowSeconds;
         _snapshotTimes.Record(CurrentTick, now);
         for (var i = 0; i < _slots.Length; i++)
@@ -637,7 +860,8 @@ public sealed class ServerSession
             var writer = new BitWriter(_sendBuffer);
             SnapshotMessage.Write(
                 ref writer, CurrentTick, InputSlack(slot), InputHeldSeconds(slot, now),
-                _snapshotPlayers.AsSpan(0, count), _snapshotSlots.AsSpan(0, count), _players[i].EntityId);
+                _snapshotPlayers.AsSpan(0, count), _snapshotSlots.AsSpan(0, count), _players[i].EntityId,
+                pickupsOnMap, _pickups.Length);
             _transport.Send(slot.PeerId, Channel.Unreliable, _sendBuffer.AsSpan(0, writer.BytesWritten));
         }
     }

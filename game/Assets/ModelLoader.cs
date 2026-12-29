@@ -200,6 +200,65 @@ public static class ModelLoader
         }
     }
 
+    /// <summary>
+    /// The saved transform of the node at <paramref name="path"/> from a scene's root (identity when left as is), or
+    /// null when the scene has no such node of its own: read without making the scene's nodes.
+    /// </summary>
+    public static Transform3D? SavedTransform(SceneState state, string path)
+    {
+        if (SavedNode(state, path) is not { } node)
+        {
+            return null;
+        }
+
+        return SavedProperty(state, node, Node3D.PropertyName.Transform)?.AsTransform3D() ?? Transform3D.Identity;
+    }
+
+    /// <summary>
+    /// A number saved on the scene's root, <paramref name="fallback"/> when left as is: read without making the scene's
+    /// nodes.
+    /// </summary>
+    public static float SavedRootNumber(SceneState state, StringName property, float fallback = 0f) =>
+        SavedProperty(state, 0, property)?.AsSingle() ?? fallback;
+
+    private static int? SavedNode(SceneState state, string path)
+    {
+        for (var node = 0; node < state.GetNodeCount(); node++)
+        {
+            if (state.GetNodePath(node).ToString().TrimPrefix("./") == path)
+            {
+                return node;
+            }
+        }
+
+        return null;
+    }
+
+    private static Variant? SavedProperty(SceneState state, int node, StringName name)
+    {
+        for (var property = 0; property < state.GetNodePropertyCount(node); property++)
+        {
+            if (state.GetNodePropertyName(node, property) == name)
+            {
+                return state.GetNodePropertyValue(node, property);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Editor only: drops the bone gizmo the editor draws over <paramref name="skeleton"/>; call it each frame, as the
+    /// editor puts it back. The pose the gizmo draws is the one before the IK, so it only gets in the way.
+    /// </summary>
+    public static void HideBones(Skeleton3D? skeleton)
+    {
+        if (skeleton != null && Engine.IsEditorHint() && skeleton.GetGizmos().Count > 0)
+        {
+            skeleton.ClearGizmos();
+        }
+    }
+
     /// <summary>Holds <paramref name="clip"/>'s first frame: the pose shows without playing.</summary>
     public static void FreezeAtStart(AnimationPlayer animations, StringName clip)
     {

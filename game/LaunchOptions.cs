@@ -29,7 +29,8 @@ public sealed class LaunchOptions
     /// A development run with no role or address given: the client also starts a server in the same
     /// process if none is listening yet, so F5 alone is playable. Exported games never host.
     /// </summary>
-    public bool StartsLocalServer => IsEditorRun && !IsServer && !HasHost && !IsPhysicsCheck && !IsPoseCheck;
+    public bool StartsLocalServer => IsEditorRun && !IsServer && !HasHost && !IsPhysicsCheck && !IsPoseCheck
+        && !IsHoldCheck && !IsWeaponIconBake;
 
     /// <summary>Skip the connect screen: an address was given, or this is a development run.</summary>
     public bool ConnectsAtOnce => HasHost || StartsLocalServer;
@@ -53,6 +54,12 @@ public sealed class LaunchOptions
     /// <summary>Check the drawn body against the hitbox poses, print, quit with 1 on failure.</summary>
     public bool IsPoseCheck { get; private set; }
 
+    /// <summary>Check every gun's hold bench and where it puts the hands, print, quit with 1 on failure.</summary>
+    public bool IsHoldCheck { get; private set; }
+
+    /// <summary>Bake the weapon icons from the models (the build runs it), quit with 1 on failure.</summary>
+    public bool IsWeaponIconBake { get; private set; }
+
     /// <summary>Debug builds: start with the debug overlay shown, as if F3 was pressed.</summary>
     public bool ShowsDebugOverlay { get; private set; }
 
@@ -71,7 +78,8 @@ public sealed class LaunchOptions
     private string? ClientOption { get; set; }
 
     /// <summary>
-    /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--connect HOST</c>,
+    /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--hold-check</c>,
+    /// <c>--bake-weapon-icons</c>, <c>--connect HOST</c>,
     /// <c>--port N</c>, <c>--sim-ping MS</c>, <c>--sim-jitter MS</c>, <c>--sim-loss PERCENT</c>,
     /// <c>--debug-overlay</c>, <c>--name NAME</c>, <c>--body Male|Female</c>.
     /// </summary>
@@ -103,6 +111,12 @@ public sealed class LaunchOptions
                     continue;
                 case "--pose-check":
                     IsPoseCheck = true;
+                    continue;
+                case "--hold-check":
+                    IsHoldCheck = true;
+                    continue;
+                case "--bake-weapon-icons":
+                    IsWeaponIconBake = true;
                     continue;
                 case "--debug-overlay":
                     ShowsDebugOverlay = true;

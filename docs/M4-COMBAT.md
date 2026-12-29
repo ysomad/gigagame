@@ -39,7 +39,8 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   `PlayerState.Weapon`, snapshots, combat events): `WeaponStats` (magazine, fire and reload time, range,
   scope zoom, damage per body part), family (`WeaponType`), scene, shot and reload sounds; tuned by a
   `WeaponStatsTuning` entry in `WeaponTuning.tres`. Parts: head, chest (incl. neck), hands, legs; damage is a
-  number per part, no multiplier; only head shows the headshot marker. Pistol1 only; no switching yet.
+  number per part, no multiplier; only head shows the headshot marker. Each gun is a class in
+  `Combat/Weapons/Guns/` holding all of it (stats, model, sounds); icons are baked from the models at build time.
 - **Hitboxes follow the animation.** The body's clip is simulation: `PlayerAnimation` steps a `PlayerPose`
   in `PlayerState` after movement (clip, 16-bit phase, and during a 0.15 s blend the previous clip).
   Walking clips at stride speed, backwards when walking back, slide enter/exit, reload standing still.
@@ -53,12 +54,41 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   `--pose-check` (engine test) holds them within 1 cm. Bank hash is in `Tuning.Hash`. Without model or rig,
   and in tests, `PoseBank.CreateDefault` is a still body from the hull, lowered per stance. F5 (debug) draws
   the capsules.
-- **Hold and viewmodel layout are edited in the editor.** Each type's hold scene (`Assets/PistolHold.tscn`)
-  poses the character in its idle clip; the `WeaponSocket` under `Hand` is the grip, read by `WeaponHold`
-  for the own arm and other players. `Client/FirstPerson/Viewmodel.tscn` holds markers for shoulder, elbow pole and per
-  type (`Pistol/Rest`, `Pistol/Scoped`), plus a preview camera; `[Tool]` scripts draw it live. The IK elbow
-  goes where the wrist stays straight and the forearm takes the hand's roll.
+- **Hold and viewmodel layout are edited in the editor (2026-12-29: per gun).** Each gun has a hold bench
+  (`Assets/Holds/<WeaponId>.tscn`, `HoldBench`): the gun at the origin, `RightHand`/`LeftHand` markers (hand bones in
+  the gun's space) shared by the own arms and other players, `FirstPerson` (the eye at the hip, `Scoped` distance,
+  preview camera), finger curl sliders per hand on the root (`HandCurl`, bent on top of the clip's fingers by
+  `FingerCurl`), and beside it the character holding a copy as the game does (`Side/Chest/Carry`: a long gun's
+  stock on the chest). Both views draw live while markers are dragged; the game reads the saved scene through
+  `WeaponHold`. `Client/FirstPerson/Viewmodel.tscn` keeps what the body gives every gun: shoulders, elbow poles, a
+  preview camera. Editor previews show imported materials (true 3D view); `GameLook` turns on the game's shader with
+  `WorldFov`/`WeaponFov` for the exact frame through the preview camera. `--hold-check` (engine test) checks every
+  bench and that the hands land on their markers. The IK elbow goes where the wrist stays straight and the forearm
+  takes the hand's roll.
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.
+
+- **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
+  version; launchers out, they need projectiles): Pistol1, Revolver1 (family Pistol), SubmachineGun1,
+  AssaultRifle1, AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle). The library has
+  pistol clips only, so long guns play them too: one pose bank for all. `WeaponStats.Automatic` fires while held.
+  Pellets: a fixed pattern (`PelletPattern`), no randomness; the server sums a victim's pellets into one hit.
+- **Pickups, not switching:** everyone spawns with the pistol. Map markers `Pickup<WeaponId>[_x]` (`MapPickups`,
+  read by server and client in name order); walking into one swaps the weapon in hand for it, full, and it comes
+  back after `PickupRespawnTime` (20 s). Server only (`PickupRules`); the owner is corrected by the snapshot,
+  which carries a bit per pickup (at most 32). Protocol 22.
+- **Shotgun mishap (hidden):** the shotgun is overpowered (10 pellets × 35 chest / 70 head, 30 m; three chest
+  pellets kill, scoped too) but from its third shot after a pickup (`MishapSafeShots` 2) any shot blows it up at
+  `MishapChance` 0.3, rolled by the server on its own seeded draw. The holder dies (a self kill with the shotgun,
+  attack Shot) and the pieces
+  (`FragmentCount` 32, 6 m, 45 each) fly from the gun as rays against the rewound targets; anyone within
+  `BlastRadius` (3 m) of the gun with no wall between dies outright. **No new networking:**
+  piece directions hash the match seed, the holder's id and spawn serial (`GunExplosion.FragmentDirection`), all
+  known to every client, so `Client/GunBlast` breaks the gun's own mesh (`MeshShatter`) into pieces that fly
+  where the server's went; damage comes in the usual hit and kill events.
+- **Fall damage:** a landing stopping more than `SafeFallSpeed` (22 m/s, about a 10 m drop) costs
+  `FallDamagePerSpeed` (10) per m/s; below y −50 is death. Server only; a self kill without an attack (so it is
+  never drawn as a blown-up gun). Boxyard spawns on its wall and pillar tops (8 m, safe) and one 24 m up: a
+  straight drop kills, landing on Pillar1 below does not.
 
 ## Design
 
@@ -99,7 +129,7 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - `IPhysicsWorld` has a low hull shape too, covered by the physics check.
 - Starting values: crouch hull 1.3 m, eye 1.1 m; slide/crawl hull 0.8 m, eye 0.6 m; friction ×0.1; boost
   +5 m/s; cooldown 1 s; start ≥ 8 m/s; ends below 4 m/s; crouch speed 4 m/s.
-- `DevArena` has a fence with a 1.0 m gap (slide only), a 1.35 m tunnel (crouch) and a long downhill.
+- `Boxyard` (was DevArena) has a fence with a 1.0 m gap (slide only), a 1.35 m tunnel (crouch) and a long downhill.
 
 ### Combat state
 
@@ -130,7 +160,9 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - Each sound is an `AudioStreamRandomizer` `.tres` in `game/Audio/Sounds/` (variations, random pitch and
   volume). Paths only in `SoundPaths`. Buses Master / SFX / UI, each with a slider in the Esc menu.
 - Models at real size, fixed in import settings, never scaled in code. Character faces +Z, turned 180°.
-  Weapons point -Z, grip at origin; the pistol is 1.3× real length (mannequin hands ~1.4× real).
+  Weapons point -Z, grip at origin; pistol 1.3× real length, revolver 1.6× (mannequin hands ~1.4× real), long
+  guns real length except the sniper rifle at 1.25× (each gun's `root_scale` in its `.import`, as the pack's guns
+  are not to one scale).
   Files, bones and clip names only in `ModelPaths`.
 
 ## Results (2026-12-25)

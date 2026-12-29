@@ -19,8 +19,23 @@ public sealed class WeaponStats
         int headDamage,
         int chestDamage,
         int handsDamage,
-        int legsDamage)
+        int legsDamage,
+        bool automatic = false,
+        int pellets = 1,
+        float pelletSpread = 0f,
+        float mishapChance = 0f,
+        int mishapSafeShots = 0,
+        int fragmentCount = 0,
+        float fragmentRange = 0f,
+        int fragmentDamage = 0,
+        float blastRadius = 0f,
+        WeaponSpread? spread = null,
+        float scopedPelletSpread = -1f,
+        float scopedRange = -1f,
+        double skillCooldown = 0,
+        double drawTime = 0.5)
     {
+        spread ??= new WeaponSpread();
         Magazine = magazine;
         ShotTicks = SimulationRate.ToTicks(shotTime);
         ReloadTicks = SimulationRate.ToTicks(reloadTime);
@@ -30,6 +45,28 @@ public sealed class WeaponStats
         ChestDamage = chestDamage;
         HandsDamage = handsDamage;
         LegsDamage = legsDamage;
+        Automatic = automatic;
+        Pellets = pellets;
+        PelletSpread = pelletSpread;
+        MishapChance = mishapChance;
+        MishapSafeShots = mishapSafeShots;
+        FragmentCount = fragmentCount;
+        FragmentRange = fragmentRange;
+        FragmentDamage = fragmentDamage;
+        BlastRadius = blastRadius;
+        HipSpread = spread.Hip;
+        ScopedSpread = spread.Scoped;
+        ScopeInTicks = SimulationRate.ToTicks(spread.ScopeInTime);
+        MoveSpread = spread.Move;
+        AirSpread = spread.Air;
+        CrouchSpreadScale = spread.CrouchScale;
+        BloomPerShot = spread.BloomPerShot;
+        BloomMax = spread.BloomMax;
+        BloomRecoveryTicks = SimulationRate.ToTicks(spread.BloomRecoveryTime);
+        ScopedPelletSpread = scopedPelletSpread < 0f ? pelletSpread : scopedPelletSpread;
+        ScopedRange = scopedRange < 0f ? range : scopedRange;
+        SkillCooldownTicks = SimulationRate.ToTicks(skillCooldown);
+        DrawTicks = SimulationRate.ToTicks(drawTime);
     }
 
     /// <summary>Sent in snapshots: at most <see cref="WeaponCatalog.MaxMagazine"/>.</summary>
@@ -53,6 +90,78 @@ public sealed class WeaponStats
 
     public int LegsDamage { get; private set; }
 
+    /// <summary>Fires while the trigger is held; otherwise once per press.</summary>
+    public bool Automatic { get; }
+
+    /// <summary>Rays one shot fires, each doing its body part's damage; see <see cref="PelletPattern"/>.</summary>
+    public int Pellets { get; private set; }
+
+    /// <summary>Degrees from the aim to the outer pellets.</summary>
+    public float PelletSpread { get; private set; }
+
+    /// <summary>
+    /// Chance, 0 to 1, that a shot blows the gun up in the hands; see <see cref="Explosions.GunExplosion"/>.
+    /// </summary>
+    public float MishapChance { get; private set; }
+
+    /// <summary>Shots after picking the gun up that never blow it up.</summary>
+    public int MishapSafeShots { get; private set; }
+
+    /// <summary>Pieces a blown-up gun throws.</summary>
+    public int FragmentCount { get; private set; }
+
+    public float FragmentRange { get; private set; }
+
+    /// <summary>What one piece does to whoever it hits, wherever it hits.</summary>
+    public int FragmentDamage { get; private set; }
+
+    /// <summary>Anyone this close to a blown-up gun, with nothing in between, dies whatever the pieces do.</summary>
+    public float BlastRadius { get; private set; }
+
+    /// <summary>
+    /// Degrees from the aim a shot may stray from the hip, standing still; see <see cref="ShotSpread"/>.
+    /// </summary>
+    public float HipSpread { get; private set; }
+
+    /// <summary>The same once scoped in fully (<see cref="ScopeInTicks"/>).</summary>
+    public float ScopedSpread { get; private set; }
+
+    /// <summary>From raising the sights to <see cref="ScopedSpread"/>; the spread narrows on the way.</summary>
+    public int ScopeInTicks { get; private set; }
+
+    /// <summary>Degrees added moving at walking speed, in step with speed.</summary>
+    public float MoveSpread { get; private set; }
+
+    /// <summary>Degrees added off the ground.</summary>
+    public float AirSpread { get; private set; }
+
+    /// <summary>The spread is multiplied by this crouched or crawling.</summary>
+    public float CrouchSpreadScale { get; private set; }
+
+    /// <summary>Degrees each shot adds to the next, up to <see cref="BloomMax"/>.</summary>
+    public float BloomPerShot { get; private set; }
+
+    public float BloomMax { get; private set; }
+
+    /// <summary>From <see cref="BloomMax"/> back to none without shooting.</summary>
+    public int BloomRecoveryTicks { get; private set; }
+
+    /// <summary><see cref="PelletSpread"/> while scoped.</summary>
+    public float ScopedPelletSpread { get; private set; }
+
+    /// <summary><see cref="Range"/> while scoped.</summary>
+    public float ScopedRange { get; private set; }
+
+    /// <summary>From one use of the weapon's skill to the next; see <see cref="WeaponDefinition.Skill"/>.</summary>
+    public int SkillCooldownTicks { get; private set; }
+
+    /// <summary>From taking the weapon in hand to its first shot.</summary>
+    public int DrawTicks { get; private set; }
+
+    public float PelletSpreadFor(bool scoped) => scoped ? ScopedPelletSpread : PelletSpread;
+
+    public float RangeFor(bool scoped) => scoped ? ScopedRange : Range;
+
     public int Damage(BodyPart part) => part switch
     {
         BodyPart.Head => HeadDamage,
@@ -72,5 +181,26 @@ public sealed class WeaponStats
         ChestDamage = tuning.ChestDamage;
         HandsDamage = tuning.HandsDamage;
         LegsDamage = tuning.LegsDamage;
+        Pellets = tuning.Pellets;
+        PelletSpread = tuning.PelletSpread;
+        MishapChance = tuning.MishapChance;
+        MishapSafeShots = tuning.MishapSafeShots;
+        FragmentCount = tuning.FragmentCount;
+        FragmentRange = tuning.FragmentRange;
+        FragmentDamage = tuning.FragmentDamage;
+        BlastRadius = tuning.BlastRadius;
+        HipSpread = tuning.HipSpread;
+        ScopedSpread = tuning.ScopedSpread;
+        ScopeInTicks = SimulationRate.ToTicks(tuning.ScopeInTime);
+        MoveSpread = tuning.MoveSpread;
+        AirSpread = tuning.AirSpread;
+        CrouchSpreadScale = tuning.CrouchSpreadScale;
+        BloomPerShot = tuning.BloomPerShot;
+        BloomMax = tuning.BloomMax;
+        BloomRecoveryTicks = SimulationRate.ToTicks(tuning.BloomRecoveryTime);
+        ScopedPelletSpread = tuning.ScopedPelletSpread;
+        ScopedRange = tuning.ScopedRange;
+        SkillCooldownTicks = SimulationRate.ToTicks(tuning.SkillCooldown);
+        DrawTicks = SimulationRate.ToTicks(tuning.DrawTime);
     }
 }

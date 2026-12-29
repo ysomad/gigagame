@@ -48,7 +48,7 @@ public static class ServerConfigFile
         var error = file.Load(path);
         if (error != Error.Ok)
         {
-            return "cannot read " + path + ": " + error + " (strings need quotes: map=\"DevArena\")";
+            return "cannot read " + path + ": " + error + " (strings need quotes: map=\"Boxyard\")";
         }
 
         if (WhyUnknownKey(file) is { } unknown)

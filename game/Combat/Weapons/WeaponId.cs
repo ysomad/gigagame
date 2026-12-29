@@ -7,4 +7,11 @@ namespace Game.Combat.Weapons;
 public enum WeaponId : byte
 {
     Pistol1,
+    Revolver1,
+    SubmachineGun1,
+    AssaultRifle1,
+    AssaultRifle2,
+    Bullpup1,
+    Shotgun1,
+    SniperRifle1,
 }

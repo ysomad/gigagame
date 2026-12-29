@@ -12,7 +12,7 @@ namespace Game.Maps;
 public static class MapList
 {
     public const string Folder = "res://Maps/";
-    public const string Default = "DevArena";
+    public const string Default = "Boxyard";
     private const string SceneExtension = ".tscn";
 
     /// <summary>Map names in name order.</summary>

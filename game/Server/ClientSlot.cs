@@ -3,6 +3,7 @@ using Game.Audio;
 using Game.Combat;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
+using Game.Combat.Weapons;
 using Game.Net.Players;
 using Game.Simulation;
 
@@ -65,6 +66,33 @@ public sealed class ClientSlot
 
     public int PingMilliseconds => (int)Math.Round(Ping.Value);
 
+    /// <summary>
+    /// Shots fired since the weapon in hand was picked up or spawned with: the server's own count, never sent,
+    /// for <see cref="Combat.Explosions.GunExplosion.MayExplode"/>.
+    /// </summary>
+    public int ShotsWithWeapon { get; set; }
+
+    /// <summary>The same for the holstered weapon, swapped in with it.</summary>
+    public int ShotsWithHolstered { get; set; }
+
+    /// <summary>The holstered weapon was taken in hand: the counts go with their weapons.</summary>
+    public void SwapWeapons()
+    {
+        (ShotsWithWeapon, ShotsWithHolstered) = (ShotsWithHolstered, ShotsWithWeapon);
+    }
+
+    /// <summary>
+    /// <paramref name="player"/> picked a weapon up, holding <paramref name="heldBefore"/> before: the new one starts
+    /// from none, the one sent to the holster keeps its count, a holster emptied forgets it.
+    /// </summary>
+    public void PickedUp(in PlayerState player, WeaponId heldBefore)
+    {
+        ShotsWithHolstered = !player.HasHolstered ? 0
+            : player.HolsteredWeapon == heldBefore ? ShotsWithWeapon
+            : ShotsWithHolstered;
+        ShotsWithWeapon = 0;
+    }
+
     public void Start(int peerId, string name, int deathVoice, int color)
     {
         IsPlaying = true;
@@ -81,6 +109,8 @@ public sealed class ClientSlot
         Deaths = 0;
         Assists = 0;
         DamagedBy = 0;
+        ShotsWithWeapon = 0;
+        ShotsWithHolstered = 0;
         Ping.Clear();
         SentPingMilliseconds = 0;
     }

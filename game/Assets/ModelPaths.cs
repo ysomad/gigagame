@@ -1,3 +1,4 @@
+using Game.Combat.Weapons;
 using Game.Simulation;
 
 namespace Game.Assets;
@@ -32,10 +33,20 @@ public static class ModelPaths
     /// </summary>
     public const string Pistol1 = "res://Assets/Weapons/Pistol1.tscn";
 
+    // The other weapons' scenes, made the same way; long guns are imported at real size.
+    public const string Revolver1 = "res://Assets/Weapons/Revolver1.tscn";
+    public const string SubmachineGun1 = "res://Assets/Weapons/SubmachineGun1.tscn";
+    public const string AssaultRifle1 = "res://Assets/Weapons/AssaultRifle1.tscn";
+    public const string AssaultRifle2 = "res://Assets/Weapons/AssaultRifle2.tscn";
+    public const string Bullpup1 = "res://Assets/Weapons/Bullpup1.tscn";
+    public const string Shotgun1 = "res://Assets/Weapons/Shotgun1.tscn";
+    public const string SniperRifle1 = "res://Assets/Weapons/SniperRifle1.tscn";
+
     /// <summary>
-    /// The pistol placed in the character's hand by eye in the editor; see <see cref="WeaponHold"/>.
+    /// Each gun's hold bench, named as its id: the hands on it, where the eye sees it and where the chest carries it,
+    /// placed by eye in the editor; see <see cref="WeaponHold"/>.
     /// </summary>
-    public const string PistolHold = "res://Assets/PistolHold.tscn";
+    public static string Hold(WeaponId id) => "res://Assets/Holds/" + id + ".tscn";
 
     /// <summary>
     /// A player's model: the mannequin the clips were made on or the female one on the same rig, imported at
@@ -59,11 +70,29 @@ public static class ModelPaths
 
     public const string HipsBone = "Hips";
     public const string SpineBone = "Spine";
+    public const string UpperChestBone = "UpperChest";
     public const string UpperArmBone = "RightUpperArm";
     public const string LowerArmBone = "RightLowerArm";
     public const string HandBone = "RightHand";
+    public const string LeftUpperArmBone = "LeftUpperArm";
+    public const string LeftLowerArmBone = "LeftLowerArm";
+    public const string LeftHandBone = "LeftHand";
     public const string LeftFootBone = "LeftFoot";
+
+    /// <summary>The fingers of each hand, thumb to little finger, each joint from the knuckle out.</summary>
+    public static readonly string[][] RightFingerBones = FingerBones("Right");
+
+    public static readonly string[][] LeftFingerBones = FingerBones("Left");
     public const string RightFootBone = "RightFoot";
+
+    private static string[][] FingerBones(string side) => new[]
+    {
+        new[] { side + "ThumbMetacarpal", side + "ThumbProximal", side + "ThumbDistal" },
+        new[] { side + "IndexProximal", side + "IndexIntermediate", side + "IndexDistal" },
+        new[] { side + "MiddleProximal", side + "MiddleIntermediate", side + "MiddleDistal" },
+        new[] { side + "RingProximal", side + "RingIntermediate", side + "RingDistal" },
+        new[] { side + "LittleProximal", side + "LittleIntermediate", side + "LittleDistal" },
+    };
 
     public const string RunClip = "Jog_Fwd";
     public const string SprintClip = "Sprint";

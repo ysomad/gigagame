@@ -14,15 +14,25 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
 {
     private readonly ShapeDescription[] _shapes;
     private readonly ShapeCast3D[] _casts;
-    private readonly RayCast3D _ray = new() { Enabled = false, TopLevel = true };
+    private readonly RayCast3D _ray = new() { Enabled = false, TopLevel = true, CollisionMask = CollisionLayers.World };
+
+    /// <summary>Each query node's mask as last set: setting it is an engine call, so only a change sets it.</summary>
+    private readonly uint[] _castMasks;
+    private uint _rayMask = CollisionLayers.World;
 
     public GodotPhysicsWorld(params ShapeDescription[] shapes)
     {
         _shapes = shapes;
         _casts = new ShapeCast3D[shapes.Length];
+        _castMasks = new uint[shapes.Length];
         for (var i = 0; i < shapes.Length; i++)
         {
-            _casts[i] = new ShapeCast3D { Enabled = false, TopLevel = true, Shape = ToGodot(shapes[i]) };
+            _casts[i] = new ShapeCast3D
+            {
+                Enabled = false, TopLevel = true, Shape = ToGodot(shapes[i]), MaxResults = 1,
+                CollisionMask = CollisionLayers.World,
+            };
+            _castMasks[i] = CollisionLayers.World;
         }
     }
 
@@ -37,9 +47,15 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
 
     public bool RayCast(Vector3 from, Vector3 to, uint collisionMask, out PhysicsHit hit)
     {
-        _ray.CollisionMask = collisionMask;
+        var motion = to - from;
+        if (collisionMask != _rayMask)
+        {
+            _rayMask = collisionMask;
+            _ray.CollisionMask = collisionMask;
+        }
+
         _ray.Position = from;
-        _ray.TargetPosition = (to - from);
+        _ray.TargetPosition = motion;
         _ray.ForceRaycastUpdate();
         if (!_ray.IsColliding())
         {
@@ -48,7 +64,7 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
         }
 
         var point = _ray.GetCollisionPoint();
-        var length = (to - from).Length();
+        var length = motion.Length();
         var fraction = length > 0f ? from.DistanceTo(point) / length : 0f;
         var normal = _ray.GetCollisionNormal();
         hit = new PhysicsHit(point, normal, fraction, PhysicsHit.WorldEntityId);
@@ -90,9 +106,14 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
         Vector3 motion,
         uint collisionMask)
     {
-        var cast = _casts[IndexOf(shape)];
-        cast.CollisionMask = collisionMask;
-        cast.MaxResults = 1;
+        var index = IndexOf(shape);
+        var cast = _casts[index];
+        if (collisionMask != _castMasks[index])
+        {
+            _castMasks[index] = collisionMask;
+            cast.CollisionMask = collisionMask;
+        }
+
         cast.Position = from;
         cast.TargetPosition = motion;
         cast.ForceShapecastUpdate();
@@ -113,4 +134,5 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
     }
 
     private static Shape3D ToGodot(in ShapeDescription shape) => new BoxShape3D { Size = shape.HalfExtents * 2f };
+
 }

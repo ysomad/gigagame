@@ -59,7 +59,7 @@ case it joins that one. So F5 alone is playable, and with Debug > Customize Run 
 the first instance hosts and the others join. Exported games never host.
 
 UI is built in code, so `Main.tscn` is an empty node. Maps are scenes in `game/Maps/`; open
-`DevArena.tscn` to see the grey-box arena that client and server load.
+`Boxyard.tscn` to see the grey-box arena that client and server load.
 
 Controls: WASD move, space jump, Shift (held) sprint, Shift let go and pressed again while sprinting slide,
 C or Ctrl crouch, mouse look, left mouse fire, right mouse (held) scope (on macOS, while Ctrl is held, any click
@@ -83,3 +83,10 @@ PostgreSQL 18.7 (alpine) listens on `127.0.0.1:5433`. To run the backend outside
 `POSTGRES_PASSWORD=gigagame` in `deploy/.env` (the password in `appsettings.Development.json`), start
 only the database with `docker compose -f deploy/docker-compose.yml up postgres`, then
 `dotnet run --project backend`.
+
+## TODO
+- [ ] виды оружий новые
+- [ ] спаунпоинты
+- [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
+- [ ] play timer + gamemode (server config)
+- [ ] shooting range

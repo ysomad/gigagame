@@ -287,11 +287,22 @@ public class NetworkedCombatTests
         match.RunSeconds(seconds);
     }
 
-    /// <summary>Aims at the target as last drawn, presses fire for one tick, then releases.</summary>
+    /// <summary>
+    /// Scopes in fully (the pistol is then exact standing still: no spread to miss by), aims at the target as last
+    /// drawn, presses fire for one tick, then releases.
+    /// </summary>
     private static int FireAtDrawnTarget(MatchHarness match, float bodyHeight)
     {
+        var scope = InputButtons.Scope;
         var aim = AimAtDrawnTarget(match, bodyHeight);
-        match.SetInput(Shooter, new PlayerInput(0, 0, 0, aim.Yaw, aim.Pitch, InputButtons.Fire));
+        match.SetInput(Shooter, new PlayerInput(0, 0, 0, aim.Yaw, aim.Pitch, scope));
+        for (var i = 0; i <= Pistol.ScopeInTicks; i++)
+        {
+            match.Step();
+        }
+
+        aim = AimAtDrawnTarget(match, bodyHeight);
+        match.SetInput(Shooter, new PlayerInput(0, 0, 0, aim.Yaw, aim.Pitch, InputButtons.Fire | scope));
         match.Step();
         match.SetInput(Shooter, new PlayerInput(0, 0, 0, aim.Yaw, aim.Pitch));
         for (var i = 1; i < TicksPerShot; i++)
@@ -302,7 +313,7 @@ public class NetworkedCombatTests
         var shots = 0;
         while (match.Client(Shooter).OwnAttacks.TryDequeue(out var attack))
         {
-            shots += attack == AttackKind.Shot ? 1 : 0;
+            shots += attack.Kind == AttackKind.Shot ? 1 : 0;
         }
 
         return shots;

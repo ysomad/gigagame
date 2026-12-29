@@ -72,6 +72,35 @@ public struct PlayerState
     /// <summary>Aiming down the weapon's sights: the view zooms; others see the aim pose.</summary>
     public bool Scoped { get; set; }
 
+    /// <summary>Ticks scoped so far, up to the weapon's scope-in time; 0 at the hip. Narrows the spread.</summary>
+    public int ScopeTicks { get; set; }
+
+    /// <summary>Spread the last shots added, in thousandths of a degree; recovers without shooting.</summary>
+    public int BloomMilliDegrees { get; set; }
+
+    /// <summary>Stood on the ground after the last step; a shot off it strays more.</summary>
+    public bool OnGround { get; set; }
+
+    /// <summary>The weapon's skill is ready again at this tick.</summary>
+    public long SkillReadyTick { get; set; }
+
+    /// <summary>
+    /// A second weapon carried, of the other slot (<see cref="WeaponSlot"/>); a swap takes it in hand.
+    /// </summary>
+    public bool HasHolstered { get; set; }
+
+    public WeaponId HolsteredWeapon { get; set; }
+
+    public int HolsteredAmmo { get; set; }
+
+    public long HolsteredSkillReadyTick { get; set; }
+
+    /// <summary>
+    /// Degrees this tick's shot may stray, set by the step that fired it, 0 otherwise; read by whoever draws or
+    /// judges the shot. Never sent: both sides work it out from the state before the shot.
+    /// </summary>
+    public float ShotSpread { get; set; }
+
     /// <summary>Where the body is in its clips; the hitboxes take their shape from it.</summary>
     public PlayerPose Pose { get; set; }
 

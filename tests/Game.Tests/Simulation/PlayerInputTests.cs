@@ -19,7 +19,7 @@ public class PlayerInputTests
     [Test]
     public void UnknownButtonsAreDropped()
     {
-        var input = new PlayerInput(1, 0, 0, 0, 0, (InputButtons)0xFF);
+        var input = new PlayerInput(1, 0, 0, 0, 0, (InputButtons)0xFFFF);
 
         Assert.That(input.Buttons, Is.EqualTo(InputButtons.All));
     }

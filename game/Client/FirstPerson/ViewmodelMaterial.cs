@@ -13,6 +13,9 @@ public static class ViewmodelMaterial
 {
     private const string FovParameter = "viewmodel_fov";
 
+    /// <summary>On each material made here: the imported one it was made from, so the editor can put it back.</summary>
+    private static readonly StringName SourceMeta = "viewmodel_source";
+
     private const string Code = """
         shader_type spatial;
         render_mode cull_back, depth_draw_opaque;
@@ -121,6 +124,28 @@ public static class ViewmodelMaterial
         }
     }
 
+    /// <summary>Puts back the imported materials <see cref="Apply"/> replaced under <paramref name="root"/>.</summary>
+    public static void Remove(Node root)
+    {
+        foreach (var node in root.FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            var mesh = (MeshInstance3D)node;
+            if (mesh.MaterialOverride is ShaderMaterial whole && whole.HasMeta(SourceMeta))
+            {
+                mesh.MaterialOverride = whole.GetMeta(SourceMeta).As<Material>();
+                continue;
+            }
+
+            for (var i = 0; i < mesh.GetSurfaceOverrideMaterialCount(); i++)
+            {
+                if (mesh.GetSurfaceOverrideMaterial(i) is ShaderMaterial surface && surface.HasMeta(SourceMeta))
+                {
+                    mesh.SetSurfaceOverrideMaterial(i, surface.GetMeta(SourceMeta).As<Material>());
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// Where the main camera draws <paramref name="point"/>, a viewmodel point in world space, at the same
     /// depth: the two fields of view differ, so it is elsewhere in the world (the muzzle, for a tracer).
@@ -151,6 +176,7 @@ public static class ViewmodelMaterial
         material.SetShaderParameter("specular", source.MetallicSpecular);
         var emission = source.EmissionEnabled ? source.Emission * source.EmissionEnergyMultiplier : Colors.Black;
         material.SetShaderParameter("emission", new Vector3(emission.R, emission.G, emission.B));
+        material.SetMeta(SourceMeta, source);
         return material;
     }
 

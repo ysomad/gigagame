@@ -1,4 +1,6 @@
 using Game.Combat;
+using Game.Combat.Weapons;
+using Game.Simulation.Poses;
 
 using Godot;
 
@@ -10,6 +12,9 @@ namespace Game.Simulation;
 /// </summary>
 public struct PlayerState
 {
+    /// <summary>How many <see cref="SpawnSerial"/> values there are before it wraps.</summary>
+    public const int SpawnSerials = 8;
+
     public int EntityId { get; set; }
 
     /// <summary>The character played as, set on joining; picks the hitboxes.</summary>
@@ -47,7 +52,10 @@ public struct PlayerState
     /// <summary>Server only: the dead player comes back from this tick on.</summary>
     public long RespawnTick { get; set; }
 
-    /// <summary>Counts spawns, wrapping; interpolation never blends two lives.</summary>
+    /// <summary>
+    /// Counts spawns, wrapping at <see cref="SpawnSerials"/>; interpolation never blends two lives. Lives last
+    /// seconds, so neighbouring snapshots and the lag compensation window never see it come round.
+    /// </summary>
     public byte SpawnSerial { get; set; }
 
     /// <summary>The weapon in hand.</summary>

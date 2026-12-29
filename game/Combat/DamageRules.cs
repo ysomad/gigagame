@@ -1,4 +1,8 @@
+using Game.Combat.Hits;
+using Game.Combat.Spawning;
+using Game.Combat.Weapons;
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using Godot;
 
@@ -55,7 +59,7 @@ public static class DamageRules
         player.LifeState = LifeState.Alive;
         player.Health = WeaponSettings.MaxHealth;
         player.RespawnTick = 0;
-        player.SpawnSerial++;
+        player.SpawnSerial = (byte)((player.SpawnSerial + 1) % PlayerState.SpawnSerials);
         PlayerCombat.Rearm(ref player);
         PlayerAnimation.Respawn(ref player);
     }

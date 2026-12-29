@@ -1,6 +1,6 @@
 using Game.Client;
 using Game.Movement;
-using Game.Net;
+using Game.Net.Transport;
 using Game.Simulation;
 
 using System;

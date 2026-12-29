@@ -1,3 +1,5 @@
+using Game.Simulation.Packing;
+
 namespace Game.Simulation;
 
 /// <summary>

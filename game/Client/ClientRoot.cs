@@ -1,6 +1,8 @@
 using Game.Debug;
 using Game.Maps;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Players;
+using Game.Net.Transport;
 using Game.Physics;
 using Game.Settings;
 using Game.Simulation;
@@ -68,9 +70,10 @@ public partial class ClientRoot : Node
             return;
         }
 
-        var transport = new CountingTransport(LinkSimulation.Wrap(_enet, _options));
+        var transport = new CountingTransport(LinkSimulation.Wrap(_enet, _options.SimulatedNetwork));
         var name = _options.RandomizesName ? RandomDebugName() : _options.PlayerName ?? _settings.Name;
-        var session = new ClientSession(transport, _world, name, _options.Body ?? _settings.Body);
+        var session = new ClientSession(
+            transport, new GodotTimeSource(), _world, name, _options.Body ?? _settings.Body);
         _connection = new Node { Name = "Connection" };
         AddChild(_connection);
         var clientHost = new ClientHost(

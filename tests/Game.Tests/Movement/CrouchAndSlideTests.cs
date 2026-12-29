@@ -2,6 +2,7 @@ using Game.Combat;
 using Game.Movement;
 using Game.Physics;
 using Game.Simulation;
+using Game.Simulation.Packing;
 using Game.Tests.Fakes;
 using static Game.Tests.Fakes.Moves;
 

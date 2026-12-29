@@ -1,4 +1,5 @@
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Transport;
 
 using System;
 
@@ -27,6 +28,10 @@ public sealed class MemoryTransport : ITransport
     }
 
     public void Poll()
+    {
+    }
+
+    public void Flush()
     {
     }
 

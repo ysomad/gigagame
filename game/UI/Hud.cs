@@ -1,4 +1,5 @@
 using Game.Combat;
+using Game.Combat.Weapons;
 using Game.Simulation;
 
 using Godot;
@@ -12,9 +13,8 @@ namespace Game.UI;
 /// </summary>
 public partial class Hud : Control
 {
-    private const int KillFeedLines = 4;
-    private const float KillFeedSeconds = 5f;
     private const float StatsSeconds = 0.25f;
+    private const float KillFeedTop = 16f;
     private static readonly Vector2 SlideBarSize = new(120, 6);
     private static readonly Vector2 SlideBarOffset = new(24, -72);
     private static readonly Color SlideBarBack = new(0f, 0f, 0f, 0.5f);
@@ -31,8 +31,7 @@ public partial class Hud : Control
     private readonly Label _network = Ui.Label(string.Empty, StatsFontSize);
     private readonly ColorRect _slideBar = new() { Color = SlideBarBack, Size = SlideBarSize, Visible = false };
     private readonly ColorRect _slideFill = new() { Color = SlideBarFill, Size = SlideBarSize };
-    private readonly Label[] _feed = new Label[KillFeedLines];
-    private readonly float[] _feedLeft = new float[KillFeedLines];
+    private readonly KillFeed _killFeed = new();
     private int _shownHealth = -1;
     private int _shownAmmo = -1;
     private bool _shownReloading;
@@ -55,20 +54,7 @@ public partial class Hud : Control
         Place(_respawn, LayoutPreset.Center, new Vector2(-120, 60));
         Place(_fps, LayoutPreset.TopLeft, new Vector2(6, 4));
         Place(_network, LayoutPreset.TopLeft, new Vector2(6, 16));
-        for (var i = 0; i < _feed.Length; i++)
-        {
-            _feed[i] = Ui.Label(string.Empty, 16);
-            PlaceRight(_feed[i], LayoutPreset.TopRight, 16 + i * 24);
-        }
-    }
-
-    public override void _Process(double delta)
-    {
-        for (var i = 0; i < _feed.Length; i++)
-        {
-            _feedLeft[i] -= (float)delta;
-            _feed[i].Visible = _feedLeft[i] > 0f;
-        }
+        PlaceKillFeed();
     }
 
     /// <summary>
@@ -138,18 +124,10 @@ public partial class Hud : Control
         }
     }
 
-    /// <summary>Newest line on top; older lines move down and the oldest drops off.</summary>
-    public void AddKill(string text)
-    {
-        for (var i = _feed.Length - 1; i > 0; i--)
-        {
-            _feed[i].Text = _feed[i - 1].Text;
-            _feedLeft[i] = _feedLeft[i - 1];
-        }
-
-        _feed[0].Text = text;
-        _feedLeft[0] = KillFeedSeconds;
-    }
+    /// <summary>A kill to the feed, top right; <paramref name="killer"/> is not shown for a self kill.</summary>
+    public void AddKill(
+        in KillFeedEntry entry, string killer, Color killerColor, string victim, Color victimColor) =>
+        _killFeed.Add(entry, killer, killerColor, victim, victimColor);
 
     /// <summary>The bar shows only while the cooldown runs and fills back up as it does.</summary>
     private void ShowSlideCooldown(float left)
@@ -162,6 +140,17 @@ public partial class Hud : Control
         _shownSlideCooldown = left;
         _slideBar.Visible = left > 0f;
         _slideFill.Size = new Vector2(SlideBarSize.X * (1f - left), SlideBarSize.Y);
+    }
+
+    /// <summary>Its right edge <see cref="Margin"/> from the screen's right side; rows grow to the left.</summary>
+    private void PlaceKillFeed()
+    {
+        _killFeed.SetAnchorsPreset(LayoutPreset.TopRight);
+        _killFeed.OffsetLeft = -Margin;
+        _killFeed.OffsetRight = -Margin;
+        _killFeed.OffsetTop = KillFeedTop;
+        _killFeed.OffsetBottom = KillFeedTop;
+        AddChild(_killFeed);
     }
 
     private void PlaceSlideBar()

@@ -1,6 +1,9 @@
 using Game.Assets;
+using Game.Combat.Hits;
 using Game.Movement;
 using Game.Simulation;
+using Game.Simulation.Packing;
+using Game.Simulation.Poses;
 
 using Godot;
 
@@ -26,6 +29,7 @@ public partial class PlayerAvatar : Node3D
     private CharacterModel? _character;
     private Node3D? _box;
     private int _entityId = -1;
+    private Color _color;
     private BodyId _body;
 
     /// <summary>Where this player's shots leave the barrel as drawn, in world space; the eye without a model.</summary>
@@ -57,12 +61,13 @@ public partial class PlayerAvatar : Node3D
     public void WarmUp(Vector3 position, float yaw, BodyId body)
     {
         Visible = true;
-        Dress(WarmUpEntityId, body);
+        Dress(WarmUpEntityId, body, PlayerColors.At(0));
         Position = position;
         Rotation = new Vector3(0f, yaw, 0f);
     }
 
-    public void Show(in PlayerState state)
+    /// <param name="color">The player's <see cref="PlayerColors"/> color, from the session.</param>
+    public void Show(in PlayerState state, Color color)
     {
         TookStep = false;
 
@@ -73,7 +78,7 @@ public partial class PlayerAvatar : Node3D
             return;
         }
 
-        Dress(state.EntityId, state.Body);
+        Dress(state.EntityId, state.Body, color);
         Position = state.Position;
         Rotation = new Vector3(0f, YawAngle.ToRadians(state.Yaw), 0f);
         if (_box != null)
@@ -91,19 +96,20 @@ public partial class PlayerAvatar : Node3D
     /// Builds the character for <paramref name="entityId"/> when this slot starts drawing another player;
     /// a box stands in when the model is not imported.
     /// </summary>
-    private void Dress(int entityId, BodyId body)
+    private void Dress(int entityId, BodyId body, Color color)
     {
-        if (entityId == _entityId && body == _body)
+        if (entityId == _entityId && body == _body && color == _color)
         {
             return;
         }
 
         _entityId = entityId;
         _body = body;
+        _color = color;
         _character?.QueueFree();
         _box?.QueueFree();
         _box = null;
-        _character = new CharacterModel(PlayerColors.For(entityId), body, _view);
+        _character = new CharacterModel(color, body, _view);
         AddChild(_character);
 
         // The own body has no stand-in: a box around the eye would hide the view.

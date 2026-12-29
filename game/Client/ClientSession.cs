@@ -1,11 +1,16 @@
+using Game.Assets;
+using Game.Audio;
 using Game.Combat;
+using Game.Combat.Scores;
 using Game.Movement;
-using Game.Net;
+using Game.Net.Messages;
+using Game.Net.Players;
+using Game.Net.Protocol;
+using Game.Net.Transport;
 using Game.Physics;
 using Game.Simulation;
 
 using System;
-using System.Collections.Generic;
 
 using Godot;
 
@@ -27,6 +32,7 @@ public sealed class ClientSession
     private const int EventCapacity = 32;
 
     private readonly ITransport _transport;
+    private readonly ITimeSource _time;
     private readonly IPhysicsWorld _world;
     private readonly FixedTickLoop _loop = new();
     private readonly ClockSync _clock = new();
@@ -37,7 +43,9 @@ public sealed class ClientSession
     private readonly PlayerState[] _receivedPlayers = new PlayerState[MatchLimits.MaxPlayers];
     private readonly PlayerState[] _others = new PlayerState[MatchLimits.MaxPlayers];
     private readonly PlayerHull[] _otherHulls = new PlayerHull[MatchLimits.MaxPlayers];
-    private readonly Dictionary<int, string> _names = new();
+    private readonly PlayerRoster _roster = new();
+    private readonly ScoreRow[] _scores = new ScoreRow[MatchLimits.MaxPlayers];
+    private int _scoreCount;
     private readonly string _playerName;
     private readonly uint _tuningHash = Tuning.Hash();
     private readonly byte[] _receiveBuffer = new byte[PacketLimits.MaxPacketBytes];
@@ -50,9 +58,22 @@ public sealed class ClientSession
     /// <summary>When the input being sampled was looked at, others were drawn at this time, in ticks.</summary>
     private double _seenDrawTime = double.NaN;
 
-    public ClientSession(ITransport transport, IPhysicsWorld world, string playerName, BodyId body = BodyId.Male)
+    /// <summary>Real time when the packets now being read arrived.</summary>
+    private double _arrivedSeconds;
+
+    /// <summary>Real time when the newest snapshot arrived.</summary>
+    private double _snapshotArrivedSeconds;
+
+    /// <param name="time">Real time, for the ping only; the simulation never reads it.</param>
+    public ClientSession(
+        ITransport transport,
+        ITimeSource time,
+        IPhysicsWorld world,
+        string playerName,
+        BodyId body = BodyId.Male)
     {
         _transport = transport;
+        _time = time;
         _world = world;
         _playerName = PlayerName.Sanitize(playerName);
         Body = body;
@@ -104,11 +125,38 @@ public sealed class ClientSession
     public bool IsOwnPlayerOnGround() =>
         PlayerMovement.TryFindGround(Scene(), _predicted.Stance, _predicted.Position, _predicted.Velocity, out _);
 
-    /// <summary>A player's name, once the server has sent it.</summary>
-    public string? GetPlayerName(int entityId) => _names.TryGetValue(entityId, out var name) ? name : null;
+    /// <summary>Everyone's score as the server last sent it, in no order.</summary>
+    public ReadOnlySpan<ScoreRow> Scores => _scores.AsSpan(0, _scoreCount);
 
-    /// <summary>Receives, then runs as many ticks as the elapsed time asks for, each with this input.</summary>
+    /// <summary>Goes up with every scoreboard from the server: redraw when it changes.</summary>
+    public int ScoreboardVersion { get; private set; }
+
+    /// <summary>A player's name, once the server has sent it.</summary>
+    public string? GetPlayerName(int entityId) => _roster.TryFind(entityId, out var info) ? info.Name : null;
+
+    /// <summary>What the server said about a player when they joined.</summary>
+    public bool TryGetPlayer(int entityId, out PlayerInfo info) => _roster.TryFind(entityId, out info);
+
+    /// <summary>The scream <paramref name="entityId"/> dies with; the first voice while they are unknown.</summary>
+    public SoundId DeathVoiceOf(int entityId) =>
+        DeathVoices.At(TryGetPlayer(entityId, out var info) ? info.DeathVoice : 0);
+
+    /// <summary>
+    /// The color <paramref name="entityId"/>'s body is drawn in; the first color while they are unknown.
+    /// </summary>
+    public Color ColorOf(int entityId) => PlayerColors.At(TryGetPlayer(entityId, out var info) ? info.Color : 0);
+
+    /// <summary>
+    /// Receives, then runs as many ticks as the elapsed time asks for, each with this input, and puts what
+    /// they sent on the wire.
+    /// </summary>
     public void Update(double elapsedSeconds, in PlayerInput input)
+    {
+        Run(elapsedSeconds, input);
+        _transport.Flush();
+    }
+
+    private void Run(double elapsedSeconds, in PlayerInput input)
     {
         // What the player looked at while making this input: the frame drawn before this update.
         _seenDrawTime = _snapshots.NewestTick == long.MinValue ? double.NaN : _snapshots.DrawTime(_loop.TickFraction);
@@ -203,14 +251,18 @@ public sealed class ClientSession
             _outgoingInputs[count++] = input;
         }
 
+        var now = _time.NowSeconds;
+        var held = _snapshots.NewestTick == long.MinValue ? double.NaN : now - _snapshotArrivedSeconds;
         var writer = new BitWriter(_sendBuffer);
-        InputMessage.Write(ref writer, _outgoingInputs.AsSpan(0, count), _snapshots.NewestTick);
+        InputMessage.Write(ref writer, _outgoingInputs.AsSpan(0, count), _snapshots.NewestTick, held);
         _transport.Send(_serverPeerId, Channel.Unreliable, _sendBuffer.AsSpan(0, writer.BytesWritten));
+        Stats.OnInputSent(CurrentTick, now);
     }
 
     private void ReceiveAll()
     {
         _transport.Poll();
+        _arrivedSeconds = _time.NowSeconds;
         while (_transport.TryReceive(_receiveBuffer, out var packet))
         {
             if (packet.Kind == TransportEventKind.Connected)
@@ -262,9 +314,14 @@ public sealed class ClientSession
             Events.Enqueue(combatEvent);
         }
         else if (type == MessageType.PlayerInfo
-            && PlayerInfoMessage.TryRead(ref reader, out var entityId, out var name))
+            && PlayerInfoMessage.TryRead(ref reader, out var slot, out var info))
         {
-            _names[entityId] = name;
+            _roster.Set(slot, info);
+        }
+        else if (type == MessageType.Scoreboard && ScoreboardMessage.TryRead(ref reader, _scores, out var count))
+        {
+            _scoreCount = count;
+            ScoreboardVersion++;
         }
     }
 
@@ -294,7 +351,9 @@ public sealed class ClientSession
 
     private void HandleSnapshot(ref BitReader reader)
     {
-        if (!SnapshotMessage.TryRead(ref reader, out var serverTick, out var slack, _receivedPlayers, out var count)
+        if (!SnapshotMessage.TryRead(
+                ref reader, _roster, out var serverTick, out var slack, out var inputHeld, _receivedPlayers,
+                out var count)
             || serverTick <= _snapshots.NewestTick)
         {
             return;
@@ -302,7 +361,8 @@ public sealed class ClientSession
 
         _snapshots.Add(serverTick, _receivedPlayers.AsSpan(0, count));
         LastInputSlack = slack;
-        Stats.OnSnapshot(serverTick, slack, CurrentTick);
+        _snapshotArrivedSeconds = _arrivedSeconds;
+        Stats.OnSnapshot(serverTick, slack, inputHeld, _arrivedSeconds);
         for (var i = 0; i < count; i++)
         {
             if (_receivedPlayers[i].EntityId == OwnEntityId)

@@ -1,3 +1,4 @@
+using Game.Combat.Weapons;
 using Game.Simulation;
 
 using System;

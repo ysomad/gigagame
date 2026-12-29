@@ -1,3 +1,5 @@
+using Game.Simulation.Poses;
+
 namespace Game.Simulation;
 
 /// <summary>

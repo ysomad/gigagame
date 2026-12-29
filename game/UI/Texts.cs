@@ -1,4 +1,4 @@
-using Game.Net;
+using Game.Net.Messages;
 
 using System.Globalization;
 
@@ -62,14 +62,21 @@ public static class Texts
     public const string VersionMismatch = "The server runs a different version of the game.";
     public const string MapMissing = "The server plays a map this game does not have.";
     public const string UnknownPlayer = "someone";
+    public const string PlayerColumn = "Player";
+    public const string KillsColumn = "K";
+    public const string DeathsColumn = "D";
+    public const string AssistsColumn = "A";
+    public const string KillDeathColumn = "K/D";
+    public const string PingColumn = "Ping";
 
     private const string AmmoTemplate = "{0} / {1}";
     private const string RespawnTemplate = "Respawn in {0}";
-    private const string KilledTemplate = "{0} killed {1}";
     private const string ValueTemplate = "{0}";
     private const string FpsTemplate = "{0} FPS";
     private const string NetworkTemplate = "{0} ms  {1}% loss";
     private const string SizeTemplate = "{0} x {1}";
+    private const string RatioTemplate = "{0:0.0}";
+    private const string PingTemplate = "{0} ms";
 
     public static string Health(int health) => Format(ValueTemplate, health);
 
@@ -82,9 +89,14 @@ public static class Texts
 
     public static string Size(int width, int height) => Format(SizeTemplate, width, height);
 
-    public static string RespawnIn(int seconds) => Format(RespawnTemplate, seconds);
+    public static string Count(int value) => Format(ValueTemplate, value);
 
-    public static string Killed(string killer, string victim) => Format(KilledTemplate, killer, victim);
+    /// <summary>One decimal: 2.5.</summary>
+    public static string Ratio(float value) => Format(RatioTemplate, value);
+
+    public static string Ping(int milliseconds) => Format(PingTemplate, milliseconds);
+
+    public static string RespawnIn(int seconds) => Format(RespawnTemplate, seconds);
 
     public static string Rejected(RejectReason reason) =>
         reason == RejectReason.ServerFull ? ServerFull : VersionMismatch;

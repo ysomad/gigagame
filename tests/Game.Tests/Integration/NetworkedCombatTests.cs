@@ -1,8 +1,14 @@
+using Game.Assets;
+using Game.Audio;
 using Game.Client;
 using Game.Combat;
+using Game.Combat.Scores;
+using Game.Combat.Weapons;
 using Game.Movement;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Messages;
 using Game.Simulation;
+using Game.Simulation.Packing;
 using Game.Tests.Combat;
 using Game.Tests.Fakes;
 
@@ -68,6 +74,29 @@ public class NetworkedCombatTests
     }
 
     [Test]
+    public void EveryoneKnowsEachDeathVoiceAndColorAndNoTwoShareOne()
+    {
+        var match = Joined();
+        var shooterId = match.Client(Shooter).OwnEntityId;
+        var targetId = match.Client(Target).OwnEntityId;
+
+        foreach (var client in new[] { match.Client(Shooter), match.Client(Target) })
+        {
+            Assert.That(client.TryGetPlayer(shooterId, out var shooter), Is.True);
+            Assert.That(client.TryGetPlayer(targetId, out var target), Is.True);
+            Assert.That(shooter.DeathVoice, Is.EqualTo(match.Server.GetDeathVoice(shooterId)));
+            Assert.That(target.DeathVoice, Is.EqualTo(match.Server.GetDeathVoice(targetId)));
+            Assert.That(shooter.DeathVoice, Is.Not.EqualTo(target.DeathVoice));
+            Assert.That(
+                client.DeathVoiceOf(shooterId), Is.EqualTo(DeathVoices.At(match.Server.GetDeathVoice(shooterId))));
+            Assert.That(shooter.Color, Is.EqualTo(match.Server.GetColor(shooterId)));
+            Assert.That(target.Color, Is.EqualTo(match.Server.GetColor(targetId)));
+            Assert.That(shooter.Color, Is.Not.EqualTo(target.Color));
+            Assert.That(client.ColorOf(targetId), Is.EqualTo(PlayerColors.At(match.Server.GetColor(targetId))));
+        }
+    }
+
+    [Test]
     public void OthersHearOfAShotButTheShooterDoesNot()
     {
         var match = Joined();
@@ -108,6 +137,34 @@ public class NetworkedCombatTests
         Assert.That(respawned.SpawnSerial, Is.EqualTo((byte)(before.SpawnSerial + 1)));
         Assert.That(CountEvents(match.Client(Shooter), CombatEventKind.Spawned, 0), Is.GreaterThanOrEqualTo(1));
         Assert.That(match.Client(Target).PredictedState.IsAlive, Is.True, "the victim's own view follows");
+    }
+
+    [Test]
+    public void KillsAndPingsReachEveryScoreboard()
+    {
+        var match = Joined();
+        var shooterId = match.Client(Shooter).OwnEntityId;
+        var targetId = match.Client(Target).OwnEntityId;
+        var shots = (WeaponSettings.MaxHealth + Pistol.HandsDamage - 1) / Pistol.HandsDamage;
+        for (var i = 0; i < shots; i++)
+        {
+            FireAtDrawnTarget(match, bodyHeight: ChestHeight);
+        }
+
+        match.RunSeconds(3);
+
+        for (var client = 0; client < 2; client++)
+        {
+            var scores = match.Client(client).Scores;
+            Assert.That(scores.Length, Is.EqualTo(2));
+            var shooter = Row(scores, shooterId);
+            var target = Row(scores, targetId);
+            Assert.That((shooter.Kills, shooter.Deaths, shooter.Assists), Is.EqualTo((1, 0, 0)));
+            Assert.That((target.Kills, target.Deaths, target.Assists), Is.EqualTo((0, 1, 0)));
+            // 100 ms ping; the server sees up to a frame more, until the client's next input.
+            Assert.That(shooter.PingMilliseconds, Is.InRange(80, 130));
+            Assert.That(target.PingMilliseconds, Is.InRange(80, 130));
+        }
     }
 
     [Test]
@@ -261,6 +318,20 @@ public class NetworkedCombatTests
         var direction = toTarget.Normalized();
         var yaw = YawAngle.FromRadians(MathF.Atan2(-direction.X, -direction.Z));
         return (yaw, PitchAngle.FromRadians(MathF.Asin(direction.Y)));
+    }
+
+    private static ScoreRow Row(ReadOnlySpan<ScoreRow> scores, int entityId)
+    {
+        for (var i = 0; i < scores.Length; i++)
+        {
+            if (scores[i].EntityId == entityId)
+            {
+                return scores[i];
+            }
+        }
+
+        Assert.Fail($"no row for {entityId}");
+        return default;
     }
 
     private static int CountEvents(ClientSession client, CombatEventKind kind, int attackerId)

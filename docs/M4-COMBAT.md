@@ -55,7 +55,7 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   the capsules.
 - **Hold and viewmodel layout are edited in the editor.** Each type's hold scene (`Assets/PistolHold.tscn`)
   poses the character in its idle clip; the `WeaponSocket` under `Hand` is the grip, read by `WeaponHold`
-  for the own arm and other players. `Client/Viewmodel.tscn` holds markers for shoulder, elbow pole and per
+  for the own arm and other players. `Client/FirstPerson/Viewmodel.tscn` holds markers for shoulder, elbow pole and per
   type (`Pistol/Rest`, `Pistol/Scoped`), plus a preview camera; `[Tool]` scripts draw it live. The IK elbow
   goes where the wrist stays straight and the forearm takes the hand's roll.
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.

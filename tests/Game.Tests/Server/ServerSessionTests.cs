@@ -1,6 +1,13 @@
+using Game.Assets;
+using Game.Audio;
 using Game.Combat;
+using Game.Combat.Scores;
+using Game.Combat.Weapons;
 using Game.Movement;
-using Game.Net;
+using Game.Net.Messages;
+using Game.Net.Players;
+using Game.Net.Protocol;
+using Game.Net.Transport;
 using Game.Physics;
 using Game.Server;
 using Game.Simulation;
@@ -28,7 +35,7 @@ public class ServerSessionTests
     {
         _serverTransport = new MemoryTransport();
         _server = new ServerSession(
-            _serverTransport, _world, TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
+            _serverTransport, new ManualTimeSource(), _world, TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
     }
 
     [Test]
@@ -158,6 +165,25 @@ public class ServerSessionTests
     }
 
     [Test]
+    public void EveryoneGetsTheirOwnDeathVoiceAndColorAndALeaverFreesThem()
+    {
+        var clients = new MemoryTransport[MatchLimits.MaxPlayers];
+        var ids = new int[MatchLimits.MaxPlayers];
+        for (var i = 0; i < clients.Length; i++)
+        {
+            clients[i] = Join(out ids[i]);
+        }
+
+        AssertDistinctVoicesAndColors(ids);
+
+        clients[3].Disconnect(1);
+        _server.Tick();
+        Join(out ids[3]);
+
+        AssertDistinctVoicesAndColors(ids);
+    }
+
+    [Test]
     public void SnapshotsGoOutEverySnapshotTickWithSlack()
     {
         var client = Join(out _);
@@ -175,7 +201,7 @@ public class ServerSessionTests
                 if (type == MessageType.Snapshot)
                 {
                     var players = new PlayerState[MatchLimits.MaxPlayers];
-                    SnapshotMessage.TryRead(ref reader, out _, out lastSlack, players, out _);
+                    SnapshotMessage.TryRead(ref reader, new PlayerRoster(), out _, out lastSlack, out _, players, out _);
                     snapshots++;
                 }
             }
@@ -193,6 +219,71 @@ public class ServerSessionTests
         _server.Tick();
 
         Assert.That(_server.PlayerCount, Is.Zero);
+    }
+
+    [Test]
+    public void EveryoneGetsTheScoreboardWhenSomeoneJoinsOrLeaves()
+    {
+        var first = Join(out var firstId);
+        var second = Join(out var secondId);
+        var rows = new ScoreRow[MatchLimits.MaxPlayers];
+
+        Assert.That(NewestScoreboard(first, rows), Is.EqualTo(2), "the first hears of the newcomer");
+        Assert.That(rows[0], Is.EqualTo(new ScoreRow(firstId, 0, 0, 0, 0)));
+        Assert.That(rows[1], Is.EqualTo(new ScoreRow(secondId, 0, 0, 0, 0)));
+
+        second.Disconnect(1);
+        _server.Tick();
+
+        Assert.That(NewestScoreboard(first, rows), Is.EqualTo(1), "the leaver is gone");
+        Assert.That(rows[0].EntityId, Is.EqualTo(firstId));
+    }
+
+    [Test]
+    public void NothingIsResentWhileScoresAndPingsStandStill()
+    {
+        var client = Join(out _);
+        for (var i = 0; i < SimulationRate.TicksPerSecond * 5; i++)
+        {
+            _server.Tick();
+        }
+
+        Assert.That(NewestScoreboard(client, new ScoreRow[MatchLimits.MaxPlayers]), Is.EqualTo(-1));
+    }
+
+    private void AssertDistinctVoicesAndColors(int[] entityIds)
+    {
+        var seenVoices = 0u;
+        var seenColors = 0u;
+        foreach (var entityId in entityIds)
+        {
+            var voice = _server.GetDeathVoice(entityId);
+            Assert.That(voice, Is.InRange(0, DeathVoices.Count - 1));
+            Assert.That(seenVoices & (1u << voice), Is.Zero, "voice " + voice + " given twice");
+            seenVoices |= 1u << voice;
+            var color = _server.GetColor(entityId);
+            Assert.That(color, Is.InRange(0, PlayerColors.Count - 1));
+            Assert.That(seenColors & (1u << color), Is.Zero, "color " + color + " given twice");
+            seenColors |= 1u << color;
+        }
+    }
+
+    /// <summary>Rows of the newest scoreboard waiting for <paramref name="client"/>, or -1 if none came.</summary>
+    private int NewestScoreboard(MemoryTransport client, ScoreRow[] rows)
+    {
+        var count = -1;
+        while (client.TryReceive(_buffer, out var packet))
+        {
+            var reader = new BitReader(_buffer.AsSpan(0, packet.Length));
+            if (packet.Kind == TransportEventKind.Data
+                && MessageHeader.TryRead(ref reader, out var type)
+                && type == MessageType.Scoreboard)
+            {
+                Assert.That(ScoreboardMessage.TryRead(ref reader, rows, out count), Is.True);
+            }
+        }
+
+        return count;
     }
 
     private MemoryTransport Connect()
@@ -227,7 +318,7 @@ public class ServerSessionTests
     private void SendInputs(MemoryTransport client, params PlayerInput[] newestFirst)
     {
         var writer = new BitWriter(_buffer);
-        InputMessage.Write(ref writer, newestFirst, long.MinValue);
+        InputMessage.Write(ref writer, newestFirst, long.MinValue, double.NaN);
         client.Send(1, Channel.Unreliable, _buffer.AsSpan(0, writer.BytesWritten));
     }
 

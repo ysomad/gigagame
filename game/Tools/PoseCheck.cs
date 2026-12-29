@@ -1,5 +1,6 @@
 using Game.Assets;
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using System;
 using System.Collections.Generic;

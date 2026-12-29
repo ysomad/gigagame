@@ -1,27 +1,36 @@
+using Game.Simulation;
+
 using System;
 
 namespace Game.Audio;
 
 /// <summary>
-/// Which scream a player dies with: picked from their server entity id, so it stays theirs for the match
-/// and every client hears the same one, with nothing sent.
+/// Which scream a player dies with. The server picks one at join, unused by anyone playing while any is left,
+/// and sends its index with the player's name, so every client hears the same one.
 /// </summary>
 public static class DeathVoices
 {
+    /// <summary>Most voices there can be: the wire width of an index and the bits of a taken mask.</summary>
+    public const int MaxVoices = FreeIndex.MaxCount;
+
     private static readonly SoundId[] All =
     {
         SoundId.MinecraftPillagerDeath,
         SoundId.Tf2ScoutDeath,
         SoundId.Tf2SpyDeath,
         SoundId.Tf2PyroDeath,
+        SoundId.MinecraftZombieDeath,
+        SoundId.GenericDeath,
+        SoundId.WowHumanDeath,
+        SoundId.Hl2MetrocopDeath,
+        SoundId.StarWarsDeath,
+        SoundId.Re4LeonDeath,
+        SoundId.StalkerBanditDeath,
     };
 
     public static ReadOnlySpan<SoundId> Voices => All;
 
-    public static SoundId Of(int entityId)
-    {
-        // Ids are handed out in order: a hash spreads neighbours over the voices instead of cycling them.
-        var hash = unchecked((uint)entityId * 2654435761u);
-        return All[(int)((hash >> 16) % (uint)All.Length)];
-    }
+    public static int Count => All.Length;
+
+    public static SoundId At(int index) => All[index];
 }

@@ -22,21 +22,8 @@ public class DeathVoicesTests
     }
 
     [Test]
-    public void APlayerKeepsTheirVoice()
+    public void VoicesFitTheWireAndTheTakenMask()
     {
-        Assert.That(DeathVoices.Of(7), Is.EqualTo(DeathVoices.Of(7)));
-    }
-
-    [Test]
-    public void PlayersInOrderGetEveryVoice()
-    {
-        var voices = DeathVoices.Voices.ToArray();
-        var seen = new bool[voices.Length];
-        for (var entityId = 1; entityId <= 16; entityId++)
-        {
-            seen[Array.IndexOf(voices, DeathVoices.Of(entityId))] = true;
-        }
-
-        Assert.That(seen, Is.All.True);
+        Assert.That(DeathVoices.Count, Is.InRange(1, DeathVoices.MaxVoices));
     }
 }

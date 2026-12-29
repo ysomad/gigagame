@@ -1,4 +1,5 @@
-using Game.Net;
+using Game.Net.Messages;
+using Game.Net.Players;
 using Game.Simulation;
 
 using System;
@@ -13,19 +14,23 @@ public sealed class NetworkStats
 {
     public const int WindowTicks = SimulationRate.TicksPerSecond;
 
-    /// <summary>Weight of a new ping sample: smooths over roughly the last 10 snapshots.</summary>
-    private const double Smoothing = 0.1;
+    /// <summary>Input send times kept: longer than any round trip worth measuring.</summary>
+    private const int InputTimesCapacity = 512;
 
+    private readonly SendTimes _inputTimes = new(InputTimesCapacity);
     private long _newestSnapshotTick = long.MinValue;
-    private bool _hasPing;
+    private SmoothedPing _ping;
     private int _settleTicksLeft;
     private int _windowTicks;
     private int _receivedInWindow;
     private int _missedInWindow;
     private int _correctionsInWindow;
 
-    /// <summary>Round trip: from sending an input until a snapshot shows the server has it.</summary>
-    public double PingMilliseconds { get; private set; }
+    /// <summary>
+    /// Network round trip, as Source engines show it: from sending an input until a snapshot shows the server
+    /// has it, less the time the server held it. Frame and tick waits on either end are not in it.
+    /// </summary>
+    public double PingMilliseconds => _ping.Value;
 
     /// <summary>Smoothed change between consecutive ping samples.</summary>
     public double JitterMilliseconds { get; private set; }
@@ -60,11 +65,17 @@ public sealed class NetworkStats
         _correctionsInWindow = 0;
     }
 
+    /// <summary>The input of <paramref name="tick"/> went out at <paramref name="seconds"/>, real time.</summary>
+    public void OnInputSent(long tick, double seconds)
+    {
+        _inputTimes.Record(tick, seconds);
+    }
+
     /// <summary>
-    /// A snapshot newer than any before. The server has inputs up to <c>serverTick + inputSlack</c>; the
-    /// client sent that input on that same client tick, so the ticks since then are the round trip.
+    /// A snapshot newer than any before, arrived at <paramref name="arrivedSeconds"/>. The server has inputs
+    /// up to <c>serverTick + inputSlack</c>, the newest of them held for <paramref name="inputHeldSeconds"/>.
     /// </summary>
-    public void OnSnapshot(long serverTick, int inputSlack, long clientTick)
+    public void OnSnapshot(long serverTick, int inputSlack, double inputHeldSeconds, double arrivedSeconds)
     {
         if (_newestSnapshotTick != long.MinValue)
         {
@@ -79,10 +90,15 @@ public sealed class NetworkStats
             return;
         }
 
-        var roundTripTicks = clientTick - (serverTick + inputSlack);
-        if (roundTripTicks >= 0)
+        if (!_inputTimes.TryGet(serverTick + inputSlack, out var sentSeconds))
         {
-            AddPingSample(roundTripTicks * SimulationRate.MillisecondsPerTick);
+            return;
+        }
+
+        var milliseconds = SmoothedPing.RoundTripMilliseconds(sentSeconds, arrivedSeconds, inputHeldSeconds);
+        if (!double.IsNaN(milliseconds))
+        {
+            AddPingSample(milliseconds);
         }
     }
 
@@ -95,19 +111,18 @@ public sealed class NetworkStats
     public void OnClockJump()
     {
         // Samples in flight still use the old numbering.
+        _inputTimes.Clear();
         _settleTicksLeft = ClockSync.JumpSettleTicks;
     }
 
     private void AddPingSample(double milliseconds)
     {
-        if (!_hasPing)
+        if (_ping.HasValue)
         {
-            _hasPing = true;
-            PingMilliseconds = milliseconds;
-            return;
+            JitterMilliseconds +=
+                (Math.Abs(milliseconds - _ping.Value) - JitterMilliseconds) * SmoothedPing.Smoothing;
         }
 
-        JitterMilliseconds += (Math.Abs(milliseconds - PingMilliseconds) - JitterMilliseconds) * Smoothing;
-        PingMilliseconds += (milliseconds - PingMilliseconds) * Smoothing;
+        _ping.Add(milliseconds);
     }
 }

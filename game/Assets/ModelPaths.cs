@@ -58,9 +58,7 @@ public static class ModelPaths
     };
 
     public const string HipsBone = "Hips";
-    public const string NeckBone = "Neck";
-    public const string LeftShoulderBone = "LeftShoulder";
-    public const string RightShoulderBone = "RightShoulder";
+    public const string SpineBone = "Spine";
     public const string UpperArmBone = "RightUpperArm";
     public const string LowerArmBone = "RightLowerArm";
     public const string HandBone = "RightHand";

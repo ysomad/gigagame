@@ -1,4 +1,4 @@
-using Game.Net;
+using Game.Net.LinkSim;
 using Game.Simulation;
 using Game.Tests.Fakes;
 

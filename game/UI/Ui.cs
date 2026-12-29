@@ -8,6 +8,7 @@ namespace Game.UI;
 public static class Ui
 {
     private const int Spacing = 8;
+    private const int CheckBoxSize = 20;
     private const int PanelWidth = 420;
     public const int WidePanelWidth = 560;
     public static readonly Color Accent = new(0.1f, 1f, 0.9f);
@@ -28,7 +29,7 @@ public static class Ui
     private static Texture2D? _checkedDisabled;
 
     /// <summary>A centered panel holding a vertical list; add rows to the returned box.</summary>
-    public static VBoxContainer CenteredPanel(Control parent, int width = PanelWidth)
+    public static VBoxContainer CenteredPanel(Control parent, int width = PanelWidth, Color? background = null)
     {
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -36,7 +37,7 @@ public static class Ui
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            BgColor = Panel,
+            BgColor = background ?? Panel,
             ContentMarginLeft = 24,
             ContentMarginRight = 24,
             ContentMarginTop = 24,
@@ -97,10 +98,10 @@ public static class Ui
     public static CheckBox Check(Container parent, string caption, bool on)
     {
         var check = new CheckBox { ButtonPressed = on };
-        check.AddThemeIconOverride("unchecked", _unchecked ??= Icon(UncheckedBox, 1f));
-        check.AddThemeIconOverride("checked", _checked ??= Icon(CheckedBox, 1f));
-        check.AddThemeIconOverride("unchecked_disabled", _uncheckedDisabled ??= Icon(UncheckedBox, 0.5f));
-        check.AddThemeIconOverride("checked_disabled", _checkedDisabled ??= Icon(CheckedBox, 0.5f));
+        check.AddThemeIconOverride("unchecked", _unchecked ??= CheckIcon(UncheckedBox, 1f));
+        check.AddThemeIconOverride("checked", _checked ??= CheckIcon(CheckedBox, 1f));
+        check.AddThemeIconOverride("unchecked_disabled", _uncheckedDisabled ??= CheckIcon(UncheckedBox, 0.5f));
+        check.AddThemeIconOverride("checked_disabled", _checkedDisabled ??= CheckIcon(CheckedBox, 0.5f));
         check.AddThemeColorOverride("font_hover_color", Accent);
         check.AddThemeColorOverride("font_hover_pressed_color", Accent);
         AddRow(parent, caption, check);
@@ -123,13 +124,20 @@ public static class Ui
         return button;
     }
 
-    /// <summary>A 20 by 20 icon from SVG <paramref name="shapes"/>, at <paramref name="opacity"/>.</summary>
-    private static Texture2D Icon(string shapes, float opacity)
+    /// <summary>
+    /// An icon <paramref name="width"/> by <paramref name="height"/> from SVG <paramref name="shapes"/>, at
+    /// <paramref name="opacity"/>; sharp at every interface scale. Allocates: make once, keep.
+    /// </summary>
+    public static Texture2D Icon(string shapes, int width, int height, float opacity = 1f)
     {
-        var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><g opacity='" +
+        var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + width.ToString(CultureInfo.InvariantCulture) +
+            "' height='" + height.ToString(CultureInfo.InvariantCulture) + "'><g opacity='" +
             opacity.ToString(CultureInfo.InvariantCulture) + "'>" + shapes + "</g></svg>";
         return DpiTexture.CreateFromString(svg);
     }
+
+    private static Texture2D CheckIcon(string shapes, float opacity) =>
+        Icon(shapes, CheckBoxSize, CheckBoxSize, opacity);
 
     /// <summary>A caption and its control, one row of <see cref="Rows"/>.</summary>
     private static void AddRow(Container parent, string caption, Control control)

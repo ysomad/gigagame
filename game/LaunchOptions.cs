@@ -1,5 +1,7 @@
-using Game.Maps;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Players;
+using Game.Net.Transport;
+using Game.Server;
 using Game.Simulation;
 
 using System;
@@ -9,14 +11,16 @@ using Godot;
 
 namespace Game;
 
-/// <summary>Command-line options after <c>--</c>: role, address and the simulated bad network.</summary>
+/// <summary>
+/// Command-line options after <c>--</c>: role, and for a client the address and the simulated bad network.
+/// A dedicated server takes only <c>--config PATH</c>; everything else is in its <c>dev.cfg</c>.
+/// </summary>
 public sealed class LaunchOptions
 {
     private const string DedicatedServerFeature = "dedicated_server";
 
     /// <summary>Present when run with the editor binary (F5, <c>godot-mono --path game</c>); not in exports.</summary>
     private const string EditorFeature = "editor";
-    public const int DefaultPort = 27015;
     public const string DefaultHost = "127.0.0.1";
 
     public bool IsServer { get; private set; }
@@ -54,82 +58,97 @@ public sealed class LaunchOptions
 
     public string Host { get; private set; } = DefaultHost;
 
-    /// <summary>The map a server started here plays: <c>--map NAME</c>, a scene name in res://Maps/.</summary>
-    public string Map { get; private set; } = MapList.Default;
+    /// <summary>The port the client connects to; a local development server listens on it too.</summary>
+    public int Port { get; private set; } = NetworkPort.Default;
 
-    public int Port { get; private set; } = DefaultPort;
+    /// <summary>The client's bad network; a dedicated server's is in its config.</summary>
+    public SimulatedNetwork SimulatedNetwork { get; private set; }
 
-    public int SimulatedPingMilliseconds { get; private set; }
+    /// <summary>The server's config file, when not the default one (<see cref="ServerConfigFile"/>).</summary>
+    public string? ConfigPath { get; private set; }
 
-    public int SimulatedJitterMilliseconds { get; private set; }
-
-    public float SimulatedLossPercent { get; private set; }
-
-    public bool SimulatesBadNetwork =>
-        SimulatedPingMilliseconds > 0 || SimulatedJitterMilliseconds > 0 || SimulatedLossPercent > 0;
-
-    public LinkConditions SimulatedLink =>
-        LinkConditions.FromPing(SimulatedPingMilliseconds, SimulatedJitterMilliseconds, SimulatedLossPercent);
+    /// <summary>A client-only option given, refused on a dedicated server, which reads its config.</summary>
+    private string? ClientOption { get; set; }
 
     /// <summary>
-    /// <c>--server</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--connect HOST</c>, <c>--port N</c>,
-    /// <c>--sim-ping MS</c>, <c>--sim-jitter MS</c>, <c>--sim-loss PERCENT</c>, <c>--debug-overlay</c>,
-    /// <c>--name NAME</c>, <c>--body Male|Female</c>, <c>--map NAME</c>.
+    /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--connect HOST</c>,
+    /// <c>--port N</c>, <c>--sim-ping MS</c>, <c>--sim-jitter MS</c>, <c>--sim-loss PERCENT</c>,
+    /// <c>--debug-overlay</c>, <c>--name NAME</c>, <c>--body Male|Female</c>.
     /// </summary>
     public static LaunchOptions Parse(string[] arguments, bool hasDedicatedServerFeature, bool isEditorRun)
     {
         var options = new LaunchOptions { IsServer = hasDedicatedServerFeature, IsEditorRun = isEditorRun };
+        options.ParseArguments(arguments);
+        if (options.IsServer && options.ClientOption != null)
+        {
+            throw new ArgumentException(
+                $"{options.ClientOption} is a client option; a server reads {ServerConfigFile.FileName}");
+        }
+
+        return options;
+    }
+
+    private void ParseArguments(string[] arguments)
+    {
         for (var i = 0; i < arguments.Length; i++)
         {
             var value = i + 1 < arguments.Length ? arguments[i + 1] : string.Empty;
             switch (arguments[i])
             {
                 case "--server":
-                    options.IsServer = true;
+                    IsServer = true;
                     continue;
                 case "--physics-check":
-                    options.IsPhysicsCheck = true;
+                    IsPhysicsCheck = true;
                     continue;
                 case "--pose-check":
-                    options.IsPoseCheck = true;
+                    IsPoseCheck = true;
                     continue;
                 case "--debug-overlay":
-                    options.ShowsDebugOverlay = true;
+                    ShowsDebugOverlay = true;
                     continue;
+                case "--config":
+                    ConfigPath = value;
+                    break;
                 case "--connect":
-                    options.Host = value;
-                    options.HasHost = true;
+                    Host = value;
+                    HasHost = true;
                     break;
                 case "--name":
-                    options.PlayerName = value;
+                    PlayerName = value;
                     break;
                 case "--body":
-                    options.Body = Enum.Parse<BodyId>(value, ignoreCase: true);
-                    break;
-                case "--map":
-                    options.Map = value;
+                    Body = Enum.Parse<BodyId>(value, ignoreCase: true);
                     break;
                 case "--port":
-                    options.Port = int.Parse(value, CultureInfo.InvariantCulture);
+                    Port = ParseInt(value);
                     break;
                 case "--sim-ping":
-                    options.SimulatedPingMilliseconds = int.Parse(value, CultureInfo.InvariantCulture);
+                    SimulatedNetwork = SimulatedNetwork with { PingMilliseconds = ParseInt(value) };
                     break;
                 case "--sim-jitter":
-                    options.SimulatedJitterMilliseconds = int.Parse(value, CultureInfo.InvariantCulture);
+                    SimulatedNetwork = SimulatedNetwork with { JitterMilliseconds = ParseInt(value) };
                     break;
                 case "--sim-loss":
-                    options.SimulatedLossPercent = float.Parse(value, CultureInfo.InvariantCulture);
+                    SimulatedNetwork = SimulatedNetwork with
+                    {
+                        LossPercent = float.Parse(value, CultureInfo.InvariantCulture),
+                    };
                     break;
                 default:
                     throw new ArgumentException($"Unknown argument: {arguments[i]}");
             }
 
+            if (arguments[i] != "--config")
+            {
+                ClientOption ??= arguments[i];
+            }
+
             i++;
         }
-
-        return options;
     }
+
+    private static int ParseInt(string value) => int.Parse(value, CultureInfo.InvariantCulture);
 
     public static LaunchOptions FromProcess() =>
         Parse(OS.GetCmdlineUserArgs(), OS.HasFeature(DedicatedServerFeature), OS.HasFeature(EditorFeature));

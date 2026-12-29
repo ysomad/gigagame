@@ -6,6 +6,8 @@ export_presets.cfg.bak
 *.tmp
 # nvim listens here so the Godot editor can open scripts in it
 server.pipe
+# a dedicated server run from the editor writes its defaults here
+game/dev.cfg
 
 # .NET
 bin/

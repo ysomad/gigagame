@@ -1,4 +1,4 @@
-using Game.Net;
+using Game.Net.Transport;
 
 namespace Game.Tests.Fakes;
 

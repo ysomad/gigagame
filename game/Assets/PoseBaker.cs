@@ -1,5 +1,6 @@
 using Game.Combat;
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using System;
 using System.Collections.Generic;

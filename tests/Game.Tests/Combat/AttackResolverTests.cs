@@ -1,7 +1,11 @@
 using Game.Combat;
+using Game.Combat.Hits;
+using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Physics;
 using Game.Simulation;
+using Game.Simulation.Packing;
+using Game.Simulation.Poses;
 using Game.Tests.Fakes;
 
 using System;

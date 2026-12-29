@@ -33,7 +33,7 @@ godot-mono --headless --path game -- --physics-check                      # Jolt
 Server and clients from a terminal:
 
 ```bash
-godot-mono --headless --path game -- --server     # dedicated server, port 27015, --map DevArena
+godot-mono --headless --path game -- --server     # dedicated server, settings in game/dev.cfg
 godot-mono --path game                            # client; hosts locally if no server is running
 deploy/export.sh                                  # release packages in export/: 3 clients + Linux server
 ```
@@ -42,6 +42,10 @@ Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests ever
 (`git tag v0.1.0 && git push origin v0.1.0`) publishes the packages as a GitHub release. The macOS app is
 ad-hoc signed, not notarized: on first launch right-click it and choose Open, or run
 `xattr -dr com.apple.quarantine gigagame.app`.
+
+The dedicated server reads `dev.cfg`: next to the executable in an export, `game/dev.cfg` in an editor run,
+or the path given with `--config PATH`. A missing file is written with the defaults and comments: `[server]`
+`port`, `map`; `[network_simulation]` `ping_ms`, `jitter_ms`, `loss_percent`. The server takes no other option.
 
 Client options (after `--`): `--connect HOST`, `--port N`, `--name NAME`, `--sim-ping MS`,
 `--sim-jitter MS`, `--sim-loss PERCENT`. Example: `godot-mono --path game -- --sim-ping 100 --sim-loss 2`.

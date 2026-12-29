@@ -1,0 +1,44 @@
+using Game.Combat;
+using Game.Combat.Hits;
+using Game.Combat.Weapons;
+using Game.Net.Protocol;
+using Game.Simulation;
+using Game.Simulation.Packing;
+
+namespace Game.Net.Messages;
+
+/// <summary>Server to client, reliable: one <see cref="CombatEvent"/>.</summary>
+public static class CombatEventMessage
+{
+    /// <summary>Damage is never bigger.</summary>
+    private const int MaxDamage = 255;
+
+    private const int LastKind = (int)CombatEventKind.Attacked;
+
+    public static void Write(ref BitWriter writer, in CombatEvent combatEvent)
+    {
+        MessageHeader.Write(ref writer, MessageType.CombatEvent);
+        writer.WriteRanged((int)combatEvent.Kind, 0, LastKind);
+        writer.WriteRanged(combatEvent.AttackerId, 0, MatchLimits.MaxEntityId);
+        writer.WriteRanged(combatEvent.VictimId, 0, MatchLimits.MaxEntityId);
+        writer.WriteRanged((int)combatEvent.Weapon, 0, (int)WeaponCatalog.LastId);
+        writer.WriteRanged((int)combatEvent.Attack, 0, (int)AttackKind.Shot);
+        writer.WriteRanged(combatEvent.Damage, 0, MaxDamage);
+        writer.WriteRanged((int)combatEvent.Part, 0, (int)BodyPart.Legs);
+        writer.WriteVector(combatEvent.Position, StateQuantization.PositionLimit, StateQuantization.PositionBits);
+    }
+
+    public static bool TryRead(ref BitReader reader, out CombatEvent combatEvent)
+    {
+        var kind = (CombatEventKind)reader.ReadRanged(0, LastKind);
+        var attacker = reader.ReadRanged(0, MatchLimits.MaxEntityId);
+        var victim = reader.ReadRanged(0, MatchLimits.MaxEntityId);
+        var weapon = (WeaponId)reader.ReadRanged(0, (int)WeaponCatalog.LastId);
+        var attack = (AttackKind)reader.ReadRanged(0, (int)AttackKind.Shot);
+        var damage = reader.ReadRanged(0, MaxDamage);
+        var part = (BodyPart)reader.ReadRanged(0, (int)BodyPart.Legs);
+        var position = reader.ReadVector(StateQuantization.PositionLimit, StateQuantization.PositionBits);
+        combatEvent = new CombatEvent(kind, attacker, victim, weapon, attack, damage, part, position);
+        return !reader.HasError;
+    }
+}

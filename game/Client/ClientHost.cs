@@ -1,15 +1,19 @@
 using Game.Assets;
 using Game.Audio;
+using Game.Client.FirstPerson;
 using Game.Combat;
+using Game.Combat.Weapons;
 using Game.Maps;
 using Game.Movement;
-using Game.Net;
+using Game.Net.Messages;
 using Game.Physics;
 using Game.Settings;
 using Game.Simulation;
+using Game.Simulation.Packing;
 using Game.UI;
 
 using System;
+using System.Globalization;
 
 using Godot;
 
@@ -88,6 +92,7 @@ public partial class ClientHost : Node3D
     private readonly Crosshair _crosshair = new();
     private readonly Hud _hud = new();
     private readonly SettingsMenu _menu;
+    private readonly Scoreboard _scoreboard;
     private readonly ColorRect _cover = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
     private ClientState _lastState;
     private bool _wasPlaying;
@@ -120,6 +125,7 @@ public partial class ClientHost : Node3D
         _ended = ended;
         _input = new InputReader(settings);
         _menu = new SettingsMenu(settings, () => _ended(string.Empty));
+        _scoreboard = new Scoreboard(NameOf, _session.ColorOf);
     }
 
     public override void _Ready()
@@ -147,6 +153,7 @@ public partial class ClientHost : Node3D
         AddChild(ui);
         ui.AddChild(_crosshair);
         ui.AddChild(_hud);
+        ui.AddChild(_scoreboard);
         ui.AddChild(_menu);
         var cover = new CanvasLayer { Layer = ui.Layer + 1 };
         AddChild(cover);
@@ -163,6 +170,7 @@ public partial class ClientHost : Node3D
         _session.Update(delta, _input.Read());
         if (HandleStateChange() || LoadMap() || _session.State != ClientState.Playing)
         {
+            _scoreboard.Visible = false;
             return;
         }
 
@@ -173,7 +181,8 @@ public partial class ClientHost : Node3D
         var onGround = own.IsAlive && _session.IsOwnPlayerOnGround();
         ShowOwnBody(own);
         var look = new Vector2(_input.PitchRadians, _input.YawRadians);
-        _viewmodel.Show(own, _session.CurrentTick, onGround, look, _scope, (float)delta);
+        _viewmodel.Show(
+            own, _session.CurrentTick, onGround, look, _scope, _session.ColorOf(own.EntityId), (float)delta);
         if (!WarmUp((float)delta))
         {
             DrawOthers();
@@ -187,6 +196,9 @@ public partial class ClientHost : Node3D
         _hud.ShowStats(
             _settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds,
             _session.Stats.SnapshotLossPercent, delta);
+        _scoreboard.Refresh(
+            Input.IsPhysicalKeyPressed(Key.Tab) && !_menu.Visible, _session.Scores, _session.ScoreboardVersion,
+            _session.OwnEntityId);
         LogStatsEverySecond(delta);
     }
 
@@ -217,7 +229,8 @@ public partial class ClientHost : Node3D
     /// </summary>
     private void ShowOwnBody(in PlayerState own)
     {
-        _ownShadow.Show(own);
+        var color = _session.ColorOf(own.EntityId);
+        _ownShadow.Show(own, color);
         var down = Mathf.Clamp(-_input.PitchRadians / PitchAngle.ToRadians(PitchAngle.MaxDown), 0f, 1f);
         var behind = Mathf.Lerp(HipsBehindEye, HipsBehindEyeLookingDown, down);
         if (MovementSettings.IsLow(own.Stance))
@@ -228,7 +241,7 @@ public partial class ClientHost : Node3D
         var yaw = YawAngle.ToRadians(own.Yaw);
         var body = own;
         body.Position += new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw)) * behind - _ownBody.HipsOffset;
-        _ownBody.Show(body);
+        _ownBody.Show(body, color);
     }
 
     /// <summary>
@@ -378,7 +391,7 @@ public partial class ClientHost : Node3D
     {
         var avatar = _avatars[index];
         ref readonly var other = ref _others[index];
-        avatar.Show(other);
+        avatar.Show(other, _session.ColorOf(other.EntityId));
         if (avatar.TookStep)
         {
             _sounds.PlayAt(SoundId.Footstep, other.Position, StepVolumeDb(other.Stance));
@@ -445,13 +458,21 @@ public partial class ClientHost : Node3D
             }
             else if (combatEvent.Kind == CombatEventKind.Killed)
             {
-                _hud.AddKill(Texts.Killed(NameOf(combatEvent.AttackerId), NameOf(combatEvent.VictimId)));
+                _hud.AddKill(
+                    KillFeedEntry.From(combatEvent, ownId),
+                    NameOf(combatEvent.AttackerId),
+                    _session.ColorOf(combatEvent.AttackerId),
+                    NameOf(combatEvent.VictimId),
+                    _session.ColorOf(combatEvent.VictimId));
                 if (combatEvent.AttackerId == ownId && combatEvent.VictimId != ownId)
                 {
                     _crosshair.ShowKill();
                 }
 
-                PlayAt(combatEvent.VictimId == ownId, DeathVoices.Of(combatEvent.VictimId), combatEvent.Position);
+                PlayAt(
+                    combatEvent.VictimId == ownId,
+                    _session.DeathVoiceOf(combatEvent.VictimId),
+                    combatEvent.Position);
             }
             else if (combatEvent.Kind == CombatEventKind.Attacked)
             {
@@ -576,6 +597,7 @@ public partial class ClientHost : Node3D
         GD.Print(
             "client tick ", _session.CurrentTick, ", input slack ", _session.LastInputSlack,
             ", corrections ", _session.Corrections, ", position ", _session.PredictedState.Position,
-            ", velocity ", _session.PredictedState.Velocity);
+            ", velocity ", _session.PredictedState.Velocity, ", ping ",
+            _session.Stats.PingMilliseconds.ToString("F1", CultureInfo.InvariantCulture), " ms");
     }
 }

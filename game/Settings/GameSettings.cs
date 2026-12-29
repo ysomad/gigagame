@@ -1,5 +1,7 @@
 using Game.Audio;
-using Game.Net;
+using Game.Net.Messages;
+using Game.Net.Players;
+using Game.Net.Transport;
 using Game.Simulation;
 
 using System.Collections.Generic;
@@ -26,7 +28,7 @@ public sealed class GameSettings
 
     public string Address { get; set; } = LaunchOptions.DefaultHost;
 
-    public int Port { get; set; } = LaunchOptions.DefaultPort;
+    public int Port { get; set; } = NetworkPort.Default;
 
     public string Name { get; set; } = PlayerName.Fallback;
 

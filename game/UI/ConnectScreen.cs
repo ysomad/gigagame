@@ -1,3 +1,5 @@
+using Game.Net.Players;
+using Game.Net.Transport;
 using Game.Settings;
 using Game.Simulation;
 
@@ -57,7 +59,7 @@ public partial class ConnectScreen : Control
 
     private void OnConnectPressed()
     {
-        if (!int.TryParse(_port.Text.Trim(), out var port) || port < 1 || port > ushort.MaxValue)
+        if (!int.TryParse(_port.Text.Trim(), out var port) || !Game.Net.Transport.NetworkPort.IsValid(port))
         {
             ShowMessage(Texts.BadPort);
             return;
@@ -65,7 +67,7 @@ public partial class ConnectScreen : Control
 
         _settings.Address = _address.Text.Trim();
         _settings.Port = port;
-        _settings.Name = Game.Net.PlayerName.Sanitize(_name.Text);
+        _settings.Name = Game.Net.Players.PlayerName.Sanitize(_name.Text);
         _name.Text = _settings.Name;
         _settings.Body = (BodyId)_body.Selected;
         _settings.Save();

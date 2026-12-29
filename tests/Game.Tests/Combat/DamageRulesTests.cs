@@ -1,5 +1,9 @@
 using Game.Combat;
+using Game.Combat.Hits;
+using Game.Combat.Spawning;
+using Game.Combat.Weapons;
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using Godot;
 using NUnit.Framework;
@@ -64,6 +68,16 @@ public class DamageRulesTests
         Assert.That(player.SpawnSerial, Is.EqualTo((byte)(serial + 1)));
         Assert.That(player.RespawnTick, Is.Zero);
         Assert.That(player.Pose, Is.EqualTo(new PlayerPose { Clip = PoseClip.GetUp }), "a new life, nothing blended");
+    }
+
+    [Test]
+    public void SpawnSerialWrapsWithinItsWireRange()
+    {
+        var player = Alive();
+        player.SpawnSerial = PlayerState.SpawnSerials - 1;
+        DamageRules.Respawn(ref player, new SpawnPoint(Vector3.Zero, 0));
+
+        Assert.That(player.SpawnSerial, Is.Zero);
     }
 
     [Test]

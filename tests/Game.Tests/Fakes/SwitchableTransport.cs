@@ -1,4 +1,4 @@
-using Game.Net;
+using Game.Net.Transport;
 
 using System;
 
@@ -25,6 +25,8 @@ public sealed class SwitchableTransport : ITransport
             _inner.Send(peerId, channel, data);
         }
     }
+
+    public void Flush() => _inner.Flush();
 
     public bool TryReceive(Span<byte> buffer, out ReceivedPacket packet) => _inner.TryReceive(buffer, out packet);
 

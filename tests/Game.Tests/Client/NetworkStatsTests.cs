@@ -1,5 +1,6 @@
 using Game.Client;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Messages;
 using Game.Simulation;
 using Game.Tests.Fakes;
 
@@ -12,22 +13,35 @@ public class NetworkStatsTests
     private const double MillisecondsPerTick = SimulationRate.MillisecondsPerTick;
 
     [Test]
-    public void PingIsTheTicksSinceTheServerSawTheInput()
+    public void PingIsTheRoundTripLessTheServersHold()
     {
         var stats = new NetworkStats();
+        stats.OnInputSent(104, 10.000);
 
-        // The server has inputs up to tick 100 + 4; the client is on tick 117: 13 ticks round trip.
-        stats.OnSnapshot(100, 4, 117);
+        // The server has inputs up to tick 100 + 4 and held the newest 6 ms: 30 - 6 = 24 ms on the wire.
+        stats.OnSnapshot(100, 4, 0.006, 10.030);
 
-        Assert.That(stats.PingMilliseconds, Is.EqualTo(13 * MillisecondsPerTick).Within(1e-9));
+        Assert.That(stats.PingMilliseconds, Is.EqualTo(24).Within(1e-9));
         Assert.That(stats.JitterMilliseconds, Is.Zero);
     }
 
     [Test]
-    public void SnapshotsWithoutInputSlackGiveNoPing()
+    public void SnapshotsWithoutInputSlackOrHoldGiveNoPing()
     {
         var stats = new NetworkStats();
-        stats.OnSnapshot(100, SnapshotMessage.UnknownSlack, 117);
+        stats.OnInputSent(104, 10.0);
+        stats.OnSnapshot(100, SnapshotMessage.UnknownSlack, 0.006, 10.03);
+        stats.OnSnapshot(102, 2, double.NaN, 10.04);
+
+        Assert.That(stats.PingMilliseconds, Is.Zero);
+    }
+
+    [Test]
+    public void InputsNeverSentGiveNoPing()
+    {
+        var stats = new NetworkStats();
+        stats.OnInputSent(103, 10.0);
+        stats.OnSnapshot(100, 4, 0.006, 10.03);
 
         Assert.That(stats.PingMilliseconds, Is.Zero);
     }
@@ -39,23 +53,26 @@ public class NetworkStatsTests
         for (var i = 0; i < 20; i++)
         {
             var serverTick = 100 + i * SimulationRate.TicksPerSnapshot;
-            var roundTrip = i % 2 == 0 ? 10 : 14;
-            stats.OnSnapshot(serverTick, 4, serverTick + 4 + roundTrip);
+            var sent = i * 0.1;
+            stats.OnInputSent(serverTick + 4, sent);
+            stats.OnSnapshot(serverTick, 4, 0.005, sent + (i % 2 == 0 ? 0.025 : 0.035));
         }
 
-        Assert.That(stats.PingMilliseconds, Is.InRange(10 * MillisecondsPerTick, 14 * MillisecondsPerTick));
-        Assert.That(stats.JitterMilliseconds, Is.GreaterThan(MillisecondsPerTick));
+        Assert.That(stats.PingMilliseconds, Is.InRange(20, 30));
+        Assert.That(stats.JitterMilliseconds, Is.GreaterThan(1));
     }
 
     [Test]
     public void SamplesAfterAClockJumpAreIgnoredForAWhile()
     {
         var stats = new NetworkStats();
-        stats.OnSnapshot(100, 4, 117);
+        stats.OnInputSent(104, 10.0);
+        stats.OnSnapshot(100, 4, 0.006, 10.03);
         stats.OnClockJump();
-        stats.OnSnapshot(102, 4, 300);
+        stats.OnInputSent(106, 10.0);
+        stats.OnSnapshot(102, 4, 0, 11.0);
 
-        Assert.That(stats.PingMilliseconds, Is.EqualTo(13 * MillisecondsPerTick).Within(1e-9));
+        Assert.That(stats.PingMilliseconds, Is.EqualTo(24).Within(1e-9));
     }
 
     [Test]
@@ -67,7 +84,7 @@ public class NetworkStatsTests
         {
             // Every fifth snapshot is skipped: 40 arrive, 10 are missing.
             tick += SimulationRate.TicksPerSnapshot * (i % 5 == 4 ? 2 : 1);
-            stats.OnSnapshot(tick, SnapshotMessage.UnknownSlack, tick);
+            stats.OnSnapshot(tick, SnapshotMessage.UnknownSlack, double.NaN, 0);
         }
 
         RunWindow(stats);
@@ -99,8 +116,9 @@ public class NetworkStatsTests
 
         var stats = match.Client(0).Stats;
 
-        // Inputs wait up to a tick on the server and snapshots go out every second tick.
-        Assert.That(stats.PingMilliseconds, Is.InRange(95, 100 + 3 * MillisecondsPerTick));
+        // Network alone: the server's hold is taken out. Here time moves a tick at a time and the lag simulator
+        // and the server look once a tick, so packets land up to a tick late each way.
+        Assert.That(stats.PingMilliseconds, Is.InRange(95, 100 + 2 * MillisecondsPerTick));
         Assert.That(stats.SnapshotLossPercent, Is.LessThan(10));
     }
 

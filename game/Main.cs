@@ -1,14 +1,18 @@
 using Game.Assets;
 using Game.Client;
 using Game.Combat;
+using Game.Combat.Weapons;
 using Game.Debug;
 using Game.Maps;
 using Game.Movement;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Protocol;
+using Game.Net.Transport;
 using Game.Physics;
 using Game.Server;
 using Game.Settings;
 using Game.Simulation;
+using Game.Simulation.Poses;
 using Game.Tools;
 
 using System;
@@ -17,11 +21,11 @@ using Godot;
 
 namespace Game;
 
-/// <summary>Composition root: reads the launch options and wires the server or the client.</summary>
+/// <summary>Composition root: reads the launch options and server config, wires the server or the client.</summary>
 public partial class Main : Node
 {
     private const string MovementTuningPath = "res://Movement/MovementTuning.tres";
-    private const string WeaponTuningPath = "res://Combat/WeaponTuning.tres";
+    private const string WeaponTuningPath = "res://Combat/Weapons/WeaponTuning.tres";
 
     private EnetTransport? _serverEnet;
 
@@ -62,31 +66,32 @@ public partial class Main : Node
         AddChild(world);
         if (options.IsServer || options.StartsLocalServer)
         {
-            if (!MapList.Exists(options.Map))
+            var configPath = options.ConfigPath ?? ServerConfigFile.DefaultPath();
+            if (ServerConfigFile.WhyNotLoaded(configPath, out var config) is { } why)
             {
-                GD.PrintErr("no map ", options.Map, "; maps: ", string.Join(", ", MapList.All()));
+                GD.PrintErr(why);
                 GetTree().Quit(1);
                 return;
             }
 
-            maps.Load(options.Map);
-            while (!maps.IsReady(options.Map))
+            if (!MapList.Exists(config.Map))
+            {
+                GD.PrintErr("no map ", config.Map, " (", configPath, "); maps: ", string.Join(", ", MapList.All()));
+                GetTree().Quit(1);
+                return;
+            }
+
+            maps.Load(config.Map);
+            while (!maps.IsReady(config.Map))
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             }
-        }
 
-        if (options.IsServer)
-        {
-            // Only the dedicated server is capped: frames there do nothing but run ticks, and an
-            // uncapped headless loop spins a core. Clients draw as fast as they can.
-            Engine.MaxFps = SimulationRate.TicksPerSecond;
-            _serverEnet = EnetTransport.Listen(options.Port);
-            AddServer(new CountingTransport(LinkSimulation.Wrap(_serverEnet, options)), world, maps);
-            GD.Print(
-                "server listening on port ", options.Port, ", map ", options.Map, ", protocol ",
-                ProtocolVersion.Current);
-            return;
+            if (options.IsServer)
+            {
+                StartDedicatedServer(config, configPath, world, maps);
+                return;
+            }
         }
 
         if (options.StartsLocalServer)
@@ -105,7 +110,22 @@ public partial class Main : Node
     /// <summary>Truly random per match; the simulation then draws only from it, never from the system.</summary>
     private static uint NewMatchSeed() => (uint)System.Random.Shared.NextInt64(0, (long)uint.MaxValue + 1);
 
-    /// <summary>Development only: a server in this process unless one already listens on the port.</summary>
+    private void StartDedicatedServer(ServerConfig config, string configPath, GodotPhysicsWorld world, MapHost maps)
+    {
+        // Only the dedicated server is capped: frames there do nothing but run ticks, and an
+        // uncapped headless loop spins a core. Clients draw as fast as they can.
+        Engine.MaxFps = SimulationRate.TicksPerSecond;
+        _serverEnet = EnetTransport.Listen(config.Port);
+        AddServer(new CountingTransport(LinkSimulation.Wrap(_serverEnet, config.SimulatedNetwork)), world, maps);
+        GD.Print(
+            "server listening on port ", config.Port, ", map ", config.Map, ", protocol ", ProtocolVersion.Current,
+            ", config ", configPath);
+    }
+
+    /// <summary>
+    /// Development only: a server in this process on the client's port, playing the map in
+    /// <c>dev.cfg</c>, unless one already listens there.
+    /// </summary>
     private void StartLocalServer(int port, GodotPhysicsWorld world, MapHost maps)
     {
         if (!EnetTransport.TryListen(port, out var transport) || transport == null)
@@ -122,7 +142,8 @@ public partial class Main : Node
     private void AddServer(CountingTransport transport, GodotPhysicsWorld world, MapHost maps)
     {
         var map = maps.Current!;
-        var session = new ServerSession(transport, world, maps.CurrentName!, NewMatchSeed(), MapSpawns.Read(map));
+        var session = new ServerSession(
+            transport, new GodotTimeSource(), world, maps.CurrentName!, NewMatchSeed(), MapSpawns.Read(map));
         var host = new ServerHost(session);
         AddChild(host);
         if (OS.IsDebugBuild())

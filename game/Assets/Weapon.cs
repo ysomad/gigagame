@@ -1,5 +1,6 @@
 using Game.Client;
 using Game.Combat;
+using Game.Combat.Weapons;
 
 using Godot;
 

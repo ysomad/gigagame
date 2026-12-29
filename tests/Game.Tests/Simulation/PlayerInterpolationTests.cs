@@ -1,4 +1,5 @@
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using NUnit.Framework;
 

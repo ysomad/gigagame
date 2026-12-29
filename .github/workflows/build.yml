@@ -87,7 +87,7 @@ jobs:
 
       - name: Smoke test Linux server and client
         run: |
-          stdbuf -oL export/server/gigagame-server.x86_64 --headless -- --port 27015 > server.log 2>&1 &
+          stdbuf -oL export/server/gigagame-server.x86_64 --headless > server.log 2>&1 &
           server=$!
           sleep 5
           stdbuf -oL export/linux/gigagame.x86_64 --headless -- --connect 127.0.0.1 --name Smoke \

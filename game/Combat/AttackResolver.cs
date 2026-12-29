@@ -1,3 +1,4 @@
+using Game.Combat.Hits;
 using Game.Physics;
 using Game.Simulation;
 

@@ -1,5 +1,6 @@
 using Game.Client;
 using Game.Simulation;
+using Game.Simulation.Packing;
 
 using System;
 using System.Globalization;
@@ -19,6 +20,7 @@ public partial class DebugOverlay : CanvasLayer
     private const double RefreshSeconds = 0.25;
     private const int FontSize = 14;
     private const string RowFormat = "{0,-30}{1,10:0.0}\n";
+    private const string TextRowFormat = "{0,-30}{1}\n";
 
     private static readonly string[] Rows =
     {
@@ -158,6 +160,12 @@ public partial class DebugOverlay : CanvasLayer
         AppendRow("Player/Yaw deg", YawAngle.ToRadians(own.Yaw) * 180.0 / Math.PI);
         AppendRow("Player/Client tick", _session.CurrentTick);
         AppendRow("Player/Server tick", Math.Max(_session.NewestServerTick, 0));
+        AppendText("Player/Death sound", _session.DeathVoiceOf(_session.OwnEntityId).ToString());
+    }
+
+    private void AppendText(string label, string value)
+    {
+        _text.AppendFormat(CultureInfo.InvariantCulture, TextRowFormat, label, value);
     }
 
     private void AppendRow(string label, double value)

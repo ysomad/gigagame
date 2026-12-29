@@ -1,5 +1,7 @@
 using Game.Client;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Messages;
+using Game.Net.Transport;
 using Game.Server;
 using Game.Simulation;
 
@@ -20,7 +22,8 @@ public sealed class MatchHarness
     public MatchHarness(int clientCount, LinkConditions? conditions)
     {
         var world = TestMaps.Arena();
-        Server = new ServerSession(_serverTransport, world, TestMaps.ArenaName, MatchSeed, TestMaps.ArenaSpawns());
+        Server = new ServerSession(
+            _serverTransport, Time, world, TestMaps.ArenaName, MatchSeed, TestMaps.ArenaSpawns());
         _clients = new ClientSession[clientCount];
         _inputs = new PlayerInput[clientCount];
         Switches = new SwitchableTransport[clientCount];
@@ -35,7 +38,7 @@ public sealed class MatchHarness
             }
 
             Switches[i] = new SwitchableTransport(transport);
-            _clients[i] = new ClientSession(Switches[i], world, $"bot{i}", BodyOf(i));
+            _clients[i] = new ClientSession(Switches[i], Time, world, $"bot{i}", BodyOf(i));
         }
     }
 

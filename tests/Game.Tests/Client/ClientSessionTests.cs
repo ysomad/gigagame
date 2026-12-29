@@ -1,5 +1,6 @@
 using Game.Client;
-using Game.Net;
+using Game.Net.LinkSim;
+using Game.Net.Messages;
 using Game.Server;
 using Game.Simulation;
 using Game.Tests.Fakes;
@@ -31,8 +32,8 @@ public class ClientSessionTests
         var transport = new MemoryTransport();
         MemoryTransport.Link(server, transport);
         var session = new ServerSession(
-            server, TestMaps.Arena(), TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
-        var client = new ClientSession(transport, TestMaps.Arena(), "loader");
+            server, new ManualTimeSource(), TestMaps.Arena(), TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
+        var client = new ClientSession(transport, new ManualTimeSource(), TestMaps.Arena(), "loader");
 
         for (var i = 0; i < 4; i++)
         {

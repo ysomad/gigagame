@@ -1,7 +1,9 @@
 using Game.Assets;
 using Game.Client;
 using Game.Combat;
+using Game.Combat.Hits;
 using Game.Simulation;
+using Game.Simulation.Poses;
 
 using System;
 

@@ -1,5 +1,6 @@
 using Game.Combat;
 using Game.Movement;
+using Game.Simulation.Poses;
 
 namespace Game.Simulation;
 

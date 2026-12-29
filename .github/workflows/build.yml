@@ -66,7 +66,7 @@ jobs:
         with:
           path: game/.godot/imported
           # Exact key only: Godot keeps an old import when only a .import file's settings change.
-          key: godot-import-${{ hashFiles('game/**/*.import') }}
+          key: godot-import-v2-${{ hashFiles('game/**/*.import') }}
 
       - name: Import assets
         run: |
@@ -106,6 +106,8 @@ jobs:
         run: |
           Expand-Archive (Get-Item dist/gigagame-server-windows-*.zip) -DestinationPath server
           Expand-Archive (Get-Item dist/gigagame-windows-*.zip) -DestinationPath client
+          # A release build flushes its log file only on errors; the client prints little once playing.
+          "[application]`nrun/flush_stdout_on_print=true" | Set-Content client/override.cfg
           $server = Start-Process server/gigagame-server.exe -PassThru `
             -ArgumentList '--headless', '--log-file', "$PWD/server.log"
           Start-Sleep 5

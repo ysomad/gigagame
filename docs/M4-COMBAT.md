@@ -130,8 +130,8 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - Each sound is an `AudioStreamRandomizer` `.tres` in `game/Audio/Sounds/` (variations, random pitch and
   volume). Paths only in `SoundPaths`. Buses Master / SFX / UI, each with a slider in the Esc menu.
 - Models at real size, fixed in import settings, never scaled in code. Character faces +Z, turned 180°.
-  Weapons point -Z, grip at origin; the pistol is 1.3× real length (mannequin hands ~1.4× real). Nearest
-  filtering. Files, bones and clip names only in `ModelPaths`.
+  Weapons point -Z, grip at origin; the pistol is 1.3× real length (mannequin hands ~1.4× real).
+  Files, bones and clip names only in `ModelPaths`.
 
 ## Results (2026-12-25)
 

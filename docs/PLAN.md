@@ -1,6 +1,6 @@
 # gigagame — Plan
 
-A fast first-person PvP arena with melee and guns. Boomer-shooter look in a dark cyber world full of absurd weapons for PC.
+A fast first-person PvP arena with guns for PC.
 
 ## Game
 
@@ -13,14 +13,13 @@ A fast first-person PvP arena with melee and guns. Boomer-shooter look in a dark
   - Match rules are set in the lobby.
 - **Progression:** play to unlock weapons.
 
-## Style
+## Assets
 
-- Low-poly 3D, pixel textures at 64 px per meter, nearest filtering, full resolution.
+Art style is undecided; default CC0 models for now.
+
 - Models at real size (1 unit = 1 m), a player as big as the hull. Never scaled or stretched in code;
   a file with wrong units is fixed in its import settings. A model far off is warned about at load.
-- The world is grim and serious; weapons and characters are ridiculous.
-- Dark base (purple / teal / black) with 2–3 neon accents. Players and items must stand out.
-- Grey boxes and CC0 models, textures and sounds (Quaternius, OpenGameArt CC0) until the gameplay is fun.
+- Grey boxes and CC0 models, textures and sounds (Quaternius, OpenGameArt CC0).
 - Players: the Quaternius animation mannequins (Universal Animation Library 1 and 2), male or female, picked
   on the connect screen and kept for the match (`BodyId`, sent in Hello and in every snapshot); one body color
   per player picked from the entity id. Both share one rig, mapped to Godot's humanoid profile at import
@@ -64,7 +63,7 @@ A fast first-person PvP arena with melee and guns. Boomer-shooter look in a dark
 
 ## Open
 
-Final asset source, unlock list, melee throw (postponed).
+Art style, final asset source, unlock list, melee throw (postponed).
 
 ## To do
 

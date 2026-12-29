@@ -102,8 +102,10 @@ jobs:
             echo "::error::unhandled exception in an export"
             exit 1
           fi
-          grep -q "players 1" server.log || { echo "::error::client never joined"; exit 1; }
-          grep -q "client tick" client.log || { echo "::error::client never ticked"; exit 1; }
+          grep -q "client Playing" client.log || { echo "::error::client never started playing"; exit 1; }
+          # Release builds print no per-tick stats; the server's last stats line still counts the client.
+          grep "server tick" server.log | tail -n 1 | grep -q "players 1" \
+            || { echo "::error::client did not stay connected"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:

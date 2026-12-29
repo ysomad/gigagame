@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the release macOS client from deploy/build-macos.sh. Arguments go to the game:
-# deploy/run-client.sh --connect 127.0.0.1 --name Alex
+# deploy/run-macos-client.sh --connect 127.0.0.1 --name Alex
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

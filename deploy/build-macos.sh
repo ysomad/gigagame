@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exports the release macOS server and client into export/run/ for deploy/run-server.sh and run-client.sh.
+# Exports the release macOS server and client into export/run/ for deploy/run-macos-server.sh and run-macos-client.sh.
 # deploy/build-macos.sh [server|client], both by default.
 # Needs godot-mono 4.8 (or GODOT=path) and its export templates.
 set -euo pipefail

@@ -16,6 +16,7 @@ public class ServerConfigTests
 
         Assert.That(config.WhyInvalid(), Is.Null);
         Assert.That(config.Port, Is.EqualTo(NetworkPort.Default));
+        Assert.That(config.Address, Is.EqualTo(NetworkPort.AnyAddress));
         Assert.That(config.Map, Is.EqualTo(MapList.Default));
         Assert.That(config.SimulatedNetwork.IsActive, Is.False);
     }
@@ -26,6 +27,22 @@ public class ServerConfigTests
     public void RefusesPortOutOfRange(int port)
     {
         Assert.That(new ServerConfig { Port = port }.WhyInvalid(), Does.Contain("port"));
+    }
+
+    [TestCase("*")]
+    [TestCase("192.168.1.64")]
+    [TestCase("::1")]
+    public void AcceptsAnyOrIpAddress(string address)
+    {
+        Assert.That(new ServerConfig { Address = address }.WhyInvalid(), Is.Null);
+    }
+
+    [TestCase("")]
+    [TestCase("localhost")]
+    [TestCase("192.168.1.64:27015")]
+    public void RefusesBadAddress(string address)
+    {
+        Assert.That(new ServerConfig { Address = address }.WhyInvalid(), Does.Contain("address"));
     }
 
     [TestCase("")]

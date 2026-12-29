@@ -42,12 +42,14 @@ Local release (editor is always debug), exported into `export/run/`:
 
 ```bash
 deploy/build-macos.sh [server|client]         # export both, or one
-deploy/run-server.sh                          # macOS server with game/dev.cfg, keeps the Mac awake
-deploy/run-client.sh --connect 127.0.0.1      # macOS client, arguments go to the game
+deploy/build-windows.sh                       # Windows client, zipped for friends: export/run/gigagame-windows.zip
+deploy/run-macos-server.sh                    # macOS server with game/dev.cfg, keeps the Mac awake
+deploy/run-macos-client.sh --connect 127.0.0.1 # macOS client, arguments go to the game
 ```
 
 Hosting for friends: forward UDP 27015 to this Mac, run the server, friends `--connect` your public IP
-with the same build.
+with the same build. Behind a full-tunnel VPN set `address` in `dev.cfg` to the Mac's LAN IP, so replies
+leave past the VPN.
 
 Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
 (`git tag v0.1.0 && git push origin v0.1.0`) publishes the packages as a GitHub release. The macOS app is
@@ -97,8 +99,14 @@ only the database with `docker compose -f deploy/docker-compose.yml up postgres`
 
 ## TODO
 - [ ] viewmodel нормальный
-- [ ] обработка ошибок на клиента (на коннект черный экран)
-- [x] сервер для macos, windows
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range
+- [ ] возможность хостить без проблем с впном локально (сейчас с включенным впном не коннектит)
+- [ ] убрать спринт?
+- [ ] забалансить спаун поинты оружий
+- [ ] револьвер больше урона
+- [ ] эмка быстрее стрельба, больше патронов
+- [ ] быстрее анимации авп
+- [ ] централизовать способности (слайд, удар, взрыв)
+- [ ] авн больше projectile чтобы проще попадать было

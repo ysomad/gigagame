@@ -11,6 +11,9 @@ public sealed class ServerConfig
 {
     public int Port { get; init; } = NetworkPort.Default;
 
+    /// <summary>Local address to listen on, or <see cref="NetworkPort.AnyAddress"/> for all.</summary>
+    public string Address { get; init; } = NetworkPort.AnyAddress;
+
     /// <summary>The map played: a scene name in res://Maps/.</summary>
     public string Map { get; init; } = MapList.Default;
 
@@ -26,6 +29,11 @@ public sealed class ServerConfig
         if (!NetworkPort.IsValid(Port))
         {
             return "port is not 1 to 65535: " + Port.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (!NetworkPort.IsValidAddress(Address))
+        {
+            return "address is not \"" + NetworkPort.AnyAddress + "\" or an IP address: \"" + Address + "\"";
         }
 
         if (!MapName.IsValid(Map))

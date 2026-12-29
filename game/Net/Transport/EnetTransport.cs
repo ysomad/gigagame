@@ -29,18 +29,25 @@ public sealed class EnetTransport : ITransport, IDisposable
     {
     }
 
-    public static EnetTransport Listen(int port)
+    /// <summary>
+    /// Listens on <paramref name="address"/>: <see cref="NetworkPort.AnyAddress"/>, or one local address so
+    /// replies leave through that interface (past a full-tunnel VPN, say).
+    /// </summary>
+    public static EnetTransport Listen(string address, int port)
     {
-        if (!TryListen(port, out var transport) || transport == null)
+        if (!TryListen(address, port, out var transport) || transport == null)
         {
-            throw new InvalidOperationException($"ENet could not listen on port {port}");
+            throw new InvalidOperationException($"ENet could not listen on {address} port {port}");
         }
 
         return transport;
     }
 
     /// <summary>False when the port is taken, for example by a server already running.</summary>
-    public static bool TryListen(int port, out EnetTransport? transport)
+    public static bool TryListen(int port, out EnetTransport? transport) =>
+        TryListen(NetworkPort.AnyAddress, port, out transport);
+
+    private static bool TryListen(string address, int port, out EnetTransport? transport)
     {
         transport = null;
         if (!IsUdpPortFree(port))
@@ -49,7 +56,7 @@ public sealed class EnetTransport : ITransport, IDisposable
         }
 
         transport = new EnetTransport();
-        var error = transport._connection.CreateHostBound("*", port, transport._peers.Length - 1, ChannelCount);
+        var error = transport._connection.CreateHostBound(address, port, transport._peers.Length - 1, ChannelCount);
         if (error == Error.Ok)
         {
             return true;

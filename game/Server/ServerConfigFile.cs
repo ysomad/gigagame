@@ -17,6 +17,7 @@ public static class ServerConfigFile
     private const string EditorFeature = "editor";
     private const string ServerSection = "server";
     private const string PortKey = "port";
+    private const string AddressKey = "address";
     private const string MapKey = "map";
     private const string SimulationSection = "network_simulation";
     private const string PingKey = "ping_ms";
@@ -25,7 +26,7 @@ public static class ServerConfigFile
 
     private static readonly Dictionary<string, string[]> KnownKeys = new()
     {
-        [ServerSection] = new[] { PortKey, MapKey },
+        [ServerSection] = new[] { PortKey, AddressKey, MapKey },
         [SimulationSection] = new[] { PingKey, JitterKey, LossKey },
     };
 
@@ -59,6 +60,7 @@ public static class ServerConfigFile
         config = new ServerConfig
         {
             Port = file.GetValue(ServerSection, PortKey, config.Port).AsInt32(),
+            Address = file.GetValue(ServerSection, AddressKey, config.Address).AsString(),
             Map = file.GetValue(ServerSection, MapKey, config.Map).AsString(),
             SimulatedNetwork = new SimulatedNetwork(
                 file.GetValue(SimulationSection, PingKey, 0).AsInt32(),
@@ -112,6 +114,9 @@ public static class ServerConfigFile
             + "[" + ServerSection + "]\n\n"
             + "; UDP port to listen on, 1 to 65535.\n"
             + PortKey + "=" + Invariant(defaults.Port) + "\n"
+            + "; Local IP address to listen on, \"*\" for all. One address, such as the LAN one, sends replies\n"
+            + "; out through its interface, past a full-tunnel VPN.\n"
+            + AddressKey + "=\"" + defaults.Address + "\"\n"
             + "; Map played: a scene name in res://Maps/.\n"
             + MapKey + "=\"" + defaults.Map + "\"\n\n"
             + "[" + SimulationSection + "]\n\n"

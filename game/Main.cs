@@ -137,11 +137,11 @@ public partial class Main : Node
         // Only the dedicated server is capped: frames there do nothing but run ticks, and an
         // uncapped headless loop spins a core. Clients draw as fast as they can.
         Engine.MaxFps = SimulationRate.TicksPerSecond;
-        _serverEnet = EnetTransport.Listen(config.Port);
+        _serverEnet = EnetTransport.Listen(config.Address, config.Port);
         AddServer(new CountingTransport(LinkSimulation.Wrap(_serverEnet, config.SimulatedNetwork)), world, maps);
         GD.Print(
-            "server listening on port ", config.Port, ", map ", config.Map, ", protocol ", ProtocolVersion.Current,
-            ", config ", configPath);
+            "server listening on ", config.Address, " port ", config.Port, ", map ", config.Map,
+            ", protocol ", ProtocolVersion.Current, ", config ", configPath);
     }
 
     /// <summary>

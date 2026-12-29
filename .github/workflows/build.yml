@@ -81,7 +81,7 @@ jobs:
       - name: Export
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            export VERSION="${GITHUB_REF_NAME}"
+            export RELEASE_TAG="${GITHUB_REF_NAME}"
           fi
           deploy/export.sh
 

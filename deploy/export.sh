@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Builds release packages into export/: the clients for Windows, macOS and Linux and the Linux dedicated
 # server. Release builds have no debug overlay. Used by CI too.
-# Needs godot-mono 4.8 (or GODOT=path) and its export templates; VERSION overrides `git describe`.
+# Needs godot-mono 4.8 (or GODOT=path) and its export templates; RELEASE_TAG overrides `git describe`.
+# Not VERSION: MSBuild reads env vars as properties, and a tag like v0.1.0-alpha is no valid $(Version).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/export"
 godot="${GODOT:-godot-mono}"
-version="${VERSION:-$(git -C "$root" describe --tags --always --dirty)}"
+unset VERSION
+version="${RELEASE_TAG:-$(git -C "$root" describe --tags --always --dirty)}"
 
 rm -rf "$out"
 mkdir -p "$out/windows" "$out/macos" "$out/linux" "$out/server"
@@ -16,6 +18,17 @@ export_preset() {
     "$godot" --headless --path "$root/game" --export-release "$1" "$2"
     if [[ ! -e "$2" ]]; then
         echo "export of $1 made no $2" >&2
+        exit 1
+    fi
+    # Godot exits 0 even when its dotnet publish fails; the package then has no .NET assemblies.
+    local assemblies
+    if [[ "$2" == *.zip ]]; then
+        assemblies="$(unzip -Z1 "$2" | grep -c '/data_gigagame_' || true)"
+    else
+        assemblies="$(find "$(dirname "$2")" -maxdepth 1 -type d -name 'data_gigagame_*' | wc -l)"
+    fi
+    if (( assemblies == 0 )); then
+        echo "export of $1 has no .NET assemblies: dotnet publish failed" >&2
         exit 1
     fi
 }

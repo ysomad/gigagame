@@ -61,6 +61,13 @@ public partial class ForearmRoll : SkeletonModifier3D
         // About the forearm's line to the wrist, seen from the hand at rest.
         var line = turn.Inverse() * rest.Origin.Normalized();
         var roll = turn * Twist(local, line) * turn.Inverse();
+
+        // A degenerate pose (an arm squashed to a point, a marker scaled to zero) would spread NaN down the arm.
+        if (!roll.IsFinite())
+        {
+            return;
+        }
+
         skeleton.SetBonePoseRotation(_lowerArm, skeleton.GetBonePoseRotation(_lowerArm) * roll);
     }
 }

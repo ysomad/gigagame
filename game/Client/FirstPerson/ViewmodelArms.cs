@@ -175,7 +175,12 @@ public partial class ViewmodelArms : Node3D
             skeleton.AddChild(Fingers);
             _rig = _left ? ArmRig.Left(skeleton) : ArmRig.Right(skeleton);
             _skeleton = skeleton;
-            skeleton.SkeletonUpdated += Measure;
+            // Only the game and the hold check read the error; a C# rebuild would leave the editor's link dead.
+            if (!Engine.IsEditorHint())
+            {
+                skeleton.SkeletonUpdated += Measure;
+            }
+
             Model = pivot;
         }
 

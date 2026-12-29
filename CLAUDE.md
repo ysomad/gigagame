@@ -12,14 +12,15 @@ Projects target `net10.0` (Godot's) with `RollForward=LatestMajor`.
 
 ## Commands
 ```bash
-dotnet build gigagame.sln                              # build everything
-dotnet test gigagame.sln                               # all tests; engine tests start godot headless
-dotnet test gigagame.sln --filter Category!=Engine     # fast: no engine
+dotnet build gigagame.slnx                             # build everything
+dotnet test gigagame.slnx                              # all tests; engine tests start godot headless
+dotnet test gigagame.slnx --filter Category!=Engine    # fast: no engine
 godot-mono --headless --path game --import             # after adding scripts/scenes: makes .uid files
 godot-mono --path game                                 # client
 godot-mono --headless --path game -- --server --map DevArena  # dedicated server
 godot-mono --path game -- --sim-ping 100 --sim-loss 2  # client over a simulated bad network
 docker compose -f deploy/docker-compose.yml up         # backend + PostgreSQL
+deploy/export.sh                                       # release packages; CI does it, v* tag releases
 ```
 - `<Nullable>enable</Nullable>` everywhere — keep **0 warnings**.
 - Engine tests find Godot in `GODOT_BIN`, else `godot-mono` on the PATH; without it they are ignored.

@@ -13,6 +13,7 @@ config_version=5
 config/name="gigagame"
 run/main_scene="uid://bgu4yauat2iqy"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+run/flush_stdout_on_print.dedicated_server=true
 
 [display]
 

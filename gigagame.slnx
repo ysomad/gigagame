@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="backend/Backend.csproj" />
+  <!-- Godot projects have Debug, ExportDebug and ExportRelease only: a solution Release builds Debug. -->
+  <Project Path="game/gigagame.csproj">
+    <BuildType Project="Debug" />
+  </Project>
+  <Folder Name="/tests/">
+    <Project Path="tests/Backend.Tests/Backend.Tests.csproj" />
+    <Project Path="tests/Game.Tests/Game.Tests.csproj" />
+  </Folder>
+</Solution>

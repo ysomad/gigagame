@@ -22,8 +22,8 @@ Design and milestones: [docs/PLAN.md](docs/PLAN.md). Rules for code: [CLAUDE.md]
 ## Build and test
 
 ```bash
-dotnet build gigagame.sln
-dotnet test gigagame.sln
+dotnet build gigagame.slnx
+dotnet test gigagame.slnx
 dotnet test tests/Game.Tests -c Release --filter Category=Benchmark        # server CPU per tick
 godot-mono --headless --path game -- --physics-check                      # Jolt adapter vs exact world
 ```
@@ -35,8 +35,13 @@ Server and clients from a terminal:
 ```bash
 godot-mono --headless --path game -- --server     # dedicated server, port 27015, --map DevArena
 godot-mono --path game                            # client; hosts locally if no server is running
-deploy/export-clients.sh                          # release zips for Windows and macOS in export/
+deploy/export.sh                                  # release packages in export/: 3 clients + Linux server
 ```
+
+Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
+(`git tag v0.1.0 && git push origin v0.1.0`) publishes the packages as a GitHub release. The macOS app is
+ad-hoc signed, not notarized: on first launch right-click it and choose Open, or run
+`xattr -dr com.apple.quarantine gigagame.app`.
 
 Client options (after `--`): `--connect HOST`, `--port N`, `--name NAME`, `--sim-ping MS`,
 `--sim-jitter MS`, `--sim-loss PERCENT`. Example: `godot-mono --path game -- --sim-ping 100 --sim-loss 2`.

@@ -50,6 +50,12 @@ public class ClipStrideTests
     }
 
     [Test]
+    public void KnowsWhereTheLeftFootLands()
+    {
+        Assert.That(LoopDistance(Walk().LeftDownFraction, 0f), Is.LessThan(0.05f));
+    }
+
+    [Test]
     public void FindsOneContactPerFootWhereItLands()
     {
         var stride = Walk();

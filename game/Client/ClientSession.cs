@@ -372,6 +372,7 @@ public sealed class ClientSession
             && a.HeldButtons == b.HeldButtons
             && a.Stance == b.Stance
             && a.SlideReadyTick == b.SlideReadyTick
+            && a.SlideEasyUntilTick == b.SlideEasyUntilTick
             && a.SlideTapUntilTick == b.SlideTapUntilTick
             && a.CrouchOwedUntilTick == b.CrouchOwedUntilTick
             && a.LifeState == b.LifeState

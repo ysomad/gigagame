@@ -58,5 +58,7 @@ public readonly struct PlayerInput
 
     public PlayerInput WithTick(long tick) => new(tick, Forward, Right, Yaw, Pitch, Buttons, ViewDelay);
 
+    public PlayerInput WithYaw(ushort yaw) => new(Tick, Forward, Right, yaw, Pitch, Buttons, ViewDelay);
+
     public PlayerInput WithViewDelay(ushort viewDelay) => new(Tick, Forward, Right, Yaw, Pitch, Buttons, viewDelay);
 }

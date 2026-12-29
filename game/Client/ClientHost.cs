@@ -41,6 +41,9 @@ public partial class ClientHost : Node3D
     private const float DeadEyeHeight = 0.3f;
     private const float LandingSpeed = 4f;
 
+    /// <summary>Steps while crouching or crawling are this much quieter, in decibels.</summary>
+    private const float QuietStepVolumeDb = -12f;
+
     /// <summary>The warm-up lasts at least this many frames and seconds: longer than the muzzle flash.</summary>
     private const int WarmUpFrames = 3;
     private const float WarmUpSeconds = 0.1f;
@@ -71,6 +74,10 @@ public partial class ClientHost : Node3D
     private readonly InputReader _input;
     private readonly PlayerAvatar[] _avatars = new PlayerAvatar[MatchLimits.MaxPlayers - 1];
     private readonly PlayerState[] _others = new PlayerState[MatchLimits.MaxPlayers];
+
+    /// <summary>Per shown other: whose state the slot held last frame and whether they slid then.</summary>
+    private readonly int[] _otherSlotEntity = new int[MatchLimits.MaxPlayers];
+    private readonly bool[] _otherWasSliding = new bool[MatchLimits.MaxPlayers];
     private int _othersShown;
     private readonly Camera3D _camera = new();
     private readonly Viewmodel _viewmodel = GD.Load<PackedScene>(Viewmodel.Scene).Instantiate<Viewmodel>();
@@ -92,6 +99,7 @@ public partial class ClientHost : Node3D
     private float _slideRoll;
     private byte _faceSpawnSerial;
     private bool _wasOnGround = true;
+    private bool _wasSliding;
     private float _fallSpeed;
     private bool _wasReloading;
     private int _warmUpFrames;
@@ -150,6 +158,8 @@ public partial class ClientHost : Node3D
 
     public override void _Process(double delta)
     {
+        var predicted = _session.PredictedState;
+        _input.LimitYaw(PlayerMovement.LimitYaw(predicted, YawAngle.FromRadians(_input.YawRadians)));
         _session.Update(delta, _input.Read());
         if (HandleStateChange() || LoadMap() || _session.State != ClientState.Playing)
         {
@@ -174,7 +184,9 @@ public partial class ClientHost : Node3D
         HandleEvents();
         PlayMovementSounds(_session.PredictedState, onGround);
         _hud.Show(own, RespawnSeconds(own), PlayerMovement.SlideCooldownLeft(own, _session.CurrentTick));
-        _hud.ShowStats(_settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds, delta);
+        _hud.ShowStats(
+            _settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds,
+            _session.Stats.SnapshotLossPercent, delta);
         LogStatsEverySecond(delta);
     }
 
@@ -200,7 +212,7 @@ public partial class ClientHost : Node3D
     }
 
     /// <summary>
-    /// The own legs play the clips others see the body play, set further back while low; the shadow is the
+    /// The own body (torso and legs) plays the clips others see, set further back while low; the shadow is the
     /// whole body, where the player is.
     /// </summary>
     private void ShowOwnBody(in PlayerState own)
@@ -243,7 +255,7 @@ public partial class ClientHost : Node3D
             _session.StartPlaying();
             ApplySettings();
             // The map came after the settings were first applied: its lights and environment need them too.
-            _settings.Graphics.Apply(GetTree().Root);
+            _settings.ApplyGraphics(GetTree().Root);
         }
 
         return false;
@@ -369,9 +381,22 @@ public partial class ClientHost : Node3D
         avatar.Show(other);
         if (avatar.TookStep)
         {
-            _sounds.PlayAt(SoundId.Footstep, other.Position);
+            _sounds.PlayAt(SoundId.Footstep, other.Position, StepVolumeDb(other.Stance));
         }
+
+        var sliding = other.Stance == Stance.Sliding;
+        if (sliding && !_otherWasSliding[index] && _otherSlotEntity[index] == other.EntityId)
+        {
+            _sounds.PlayAt(SoundId.Slide, other.Position);
+        }
+
+        _otherSlotEntity[index] = other.EntityId;
+        _otherWasSliding[index] = sliding;
     }
+
+    private static float StepVolumeDb(Stance stance) => stance is Stance.Crouching or Stance.Crawling
+        ? QuietStepVolumeDb
+        : 0f;
 
     /// <summary>Predicted shots show at once: kick, flash, tracer and sound. Damage waits for the server.</summary>
     private void PlayOwnAttacks()
@@ -426,15 +451,11 @@ public partial class ClientHost : Node3D
                     _crosshair.ShowKill();
                 }
 
-                PlayAt(combatEvent.VictimId == ownId, SoundId.Death, combatEvent.Position);
+                PlayAt(combatEvent.VictimId == ownId, DeathVoices.Of(combatEvent.VictimId), combatEvent.Position);
             }
             else if (combatEvent.Kind == CombatEventKind.Attacked)
             {
                 OnOtherAttack(combatEvent);
-            }
-            else
-            {
-                PlayAt(combatEvent.VictimId == ownId, SoundId.Spawn, combatEvent.Position);
             }
         }
     }
@@ -467,9 +488,8 @@ public partial class ClientHost : Node3D
     {
         if (hit.AttackerId == ownId)
         {
-            var head = hit.Part == BodyPart.Head;
-            _crosshair.ShowHit(head);
-            _sounds.Play(head ? SoundId.HeadshotMarker : SoundId.HitMarker);
+            _crosshair.ShowHit();
+            _sounds.Play(SoundId.HitMarker);
         }
 
         if (hit.VictimId == ownId)
@@ -502,8 +522,8 @@ public partial class ClientHost : Node3D
     private string NameOf(int entityId) => _session.GetPlayerName(entityId) ?? Texts.UnknownPlayer;
 
     /// <summary>
-    /// Footsteps when a drawn foot of the own legs touches down, a jump when leaving the ground upwards, a
-    /// thud on landing: on the same frames the legs change clip.
+    /// Footsteps when a drawn foot of the own legs touches down (quieter crouched), a jump when leaving the
+    /// ground upwards, a thud on landing, a scrape when a slide starts: on the same frames the legs change clip.
     /// </summary>
     private void PlayMovementSounds(in PlayerState own, bool onGround)
     {
@@ -518,10 +538,17 @@ public partial class ClientHost : Node3D
 
         if (_ownBody.TookStep)
         {
-            _sounds.Play(SoundId.Footstep);
+            _sounds.Play(SoundId.Footstep, StepVolumeDb(own.Stance));
             _viewmodel.Step();
         }
 
+        var sliding = own.Stance == Stance.Sliding;
+        if (sliding && !_wasSliding)
+        {
+            _sounds.Play(SoundId.Slide);
+        }
+
+        _wasSliding = sliding;
         _fallSpeed = onGround ? 0f : Mathf.Max(_fallSpeed, -own.Velocity.Y);
         _wasOnGround = onGround;
     }

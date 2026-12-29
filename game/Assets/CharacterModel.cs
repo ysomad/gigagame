@@ -86,7 +86,7 @@ public partial class CharacterModel : Node3D
 
         if (_view == CharacterView.OwnBody)
         {
-            CutToLegs(model, Skeleton);
+            CutHeadAndArms(model, Skeleton);
             ModelLoader.SetShadowCasting(this, GeometryInstance3D.ShadowCastingSetting.Off);
             return;
         }
@@ -99,12 +99,14 @@ public partial class CharacterModel : Node3D
     }
 
     /// <summary>
-    /// Drops the chest and everything it carries (head, shoulders, arms): what is left, hips and legs, stays
-    /// well below the eye whatever the clip does with the upper body.
+    /// Drops the neck and shoulders and everything they carry (head, arms; the viewmodel draws the arm): the
+    /// torso stays, so looking down at a wide field of view shows a body, not legs cut off at the waist.
     /// </summary>
-    private static void CutToLegs(Node model, Skeleton3D skeleton)
+    private static void CutHeadAndArms(Node model, Skeleton3D skeleton)
     {
-        var dropped = MeshCut.BoneWithChildren(skeleton, skeleton.FindBone(ModelPaths.ChestBone));
+        var dropped = MeshCut.BoneWithChildren(skeleton, skeleton.FindBone(ModelPaths.NeckBone));
+        dropped.UnionWith(MeshCut.BoneWithChildren(skeleton, skeleton.FindBone(ModelPaths.LeftShoulderBone)));
+        dropped.UnionWith(MeshCut.BoneWithChildren(skeleton, skeleton.FindBone(ModelPaths.RightShoulderBone)));
         MeshCut.Keep(model, skeleton, dropped, keepInside: false);
     }
 

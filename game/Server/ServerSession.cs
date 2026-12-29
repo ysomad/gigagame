@@ -324,7 +324,7 @@ public sealed class ServerSession
 
             var scene = new CollisionScene(_world, _hulls.AsSpan(0, hullCount), _players[i].EntityId);
             _attacks[i] = PlayerSimulation.Step(ref _players[i], input, scene);
-            _attackInputs[i] = input;
+            _attackInputs[i] = input.WithYaw(_players[i].Yaw);
             slot.LastInput = input;
             if (_hullIndexOfSlot[i] >= 0)
             {

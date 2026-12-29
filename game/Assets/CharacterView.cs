@@ -7,8 +7,8 @@ public enum CharacterView
     Other,
 
     /// <summary>
-    /// The own body under the first-person camera: hips and legs only (the viewmodel draws the arm), no
-    /// weapon, no shadow.
+    /// The own body under the first-person camera: torso and legs, no head or arms (the viewmodel draws the
+    /// arm), no weapon, no shadow.
     /// </summary>
     OwnBody,
 

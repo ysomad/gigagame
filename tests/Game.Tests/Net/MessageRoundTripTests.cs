@@ -21,7 +21,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(16));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(17));
     }
 
     [Test]
@@ -190,6 +190,7 @@ public class MessageRoundTripTests
         owner.ReloadEndTick = 0;
         owner.RespawnTick = 0;
         owner.SlideReadyTick = 0;
+        owner.SlideEasyUntilTick = 0;
         owner.SlideTapUntilTick = 0;
         owner.CrouchOwedUntilTick = 0;
 
@@ -202,7 +203,7 @@ public class MessageRoundTripTests
         int[] timers =
         {
             WeaponSettings.RespawnTicks, Pistol.ReloadTicks, Pistol.ShotTicks,
-            MovementSettings.SlideCooldownTicks, MovementSettings.SlideTapWindowTicks,
+            MovementSettings.SlideCooldownTicks, MovementSettings.SlideTapWindowTicks, MovementSettings.SlideEasyTicks,
             MovementSettings.CrouchCostLimitTicks,
         };
         foreach (var ticks in timers)
@@ -287,6 +288,7 @@ public class MessageRoundTripTests
             HeldButtons = InputButtons.Jump | InputButtons.Reload | InputButtons.Scope | InputButtons.Sprint,
             Stance = Stance.Crawling,
             SlideReadyTick = SnapshotTick + 200,
+            SlideEasyUntilTick = SnapshotTick + MovementSettings.SlideEasyTicks,
             SlideTapUntilTick = SnapshotTick + MovementSettings.SlideTapWindowTicks,
             CrouchOwedUntilTick = SnapshotTick + MovementSettings.CrouchCostLimitTicks,
             LifeState = LifeState.Alive,

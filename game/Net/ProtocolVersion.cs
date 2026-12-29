@@ -3,7 +3,7 @@ namespace Game.Net;
 /// <summary>Checked on connect. Bump on any change to a packet layout.</summary>
 public static class ProtocolVersion
 {
-    public const int Current = 16;
+    public const int Current = 17;
 
     /// <summary>Wire size of the version in <see cref="HelloMessage"/>; never changes.</summary>
     public const int Bits = 16;

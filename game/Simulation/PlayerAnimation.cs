@@ -14,16 +14,35 @@ namespace Game.Simulation;
 /// backwards when walking backwards; a slide enters and exits; a jump takes off, hangs and lands. Clips of the
 /// whole body played once while standing (a reload, stretched to the reload time, a landing, getting up after a
 /// respawn) play only while the player stands still: moving cuts them. A dead body
-/// plays its death and stays down. A change of clip blends over <see cref="BlendTicks"/>.
+/// plays its death and stays down. A change of clip blends over <see cref="BlendTicks"/>. The walking loops
+/// do not cut each other: changing direction keeps walking while a move key is held, sprint and backwards
+/// have a margin before they let go, and a change between walking loops keeps the stride.
 /// </summary>
 public static class PlayerAnimation
 {
     public static readonly int BlendTicks = SimulationRate.ToTicks(0.15);
 
-    /// <summary>Slower than this along the ground counts as standing still.</summary>
+    /// <summary>Slower than this along the ground counts as standing still, unless a move key is held.</summary>
     private const float MoveSpeed = 1f;
 
-    public static void Step(ref PlayerState state, bool onGround, Stance previousStance, bool wasReloading)
+    /// <summary>The cosine of the angle from the facing past which the legs walk backwards.</summary>
+    private static readonly float BackwardsCos = MathF.Cos(Mathf.DegToRad(110f));
+
+    /// <summary>The same for a sprint already playing: it keeps on until the movement turns this far.</summary>
+    private static readonly float SprintKeptCos = MathF.Cos(Mathf.DegToRad(135f));
+
+    /// <summary>
+    /// A sprint starts past this part of the way from walk to sprint speed, and once playing keeps on down to
+    /// <see cref="SprintKeptShare"/>, so speed wobbling at the line does not swap clips.
+    /// </summary>
+    private const float SprintStartShare = 0.5f;
+    private const float SprintKeptShare = 0.2f;
+
+    /// <param name="wantsToMove">
+    /// A move key is held: a walking loop keeps playing through a change of direction.
+    /// </param>
+    public static void Step(
+        ref PlayerState state, bool onGround, Stance previousStance, bool wasReloading, bool wantsToMove)
     {
         var pose = state.Pose;
         if (pose.BlendTicks > 0)
@@ -40,11 +59,11 @@ public static class PlayerAnimation
 
         if (state.IsAlive)
         {
-            var loop = LoopFor(state, onGround);
+            var loop = LoopFor(state, onGround, pose.Clip, wantsToMove);
             var next = Next(pose.Clip, loop, state, previousStance, wasReloading);
             if (next != pose.Clip)
             {
-                Switch(ref pose, next);
+                Switch(ref pose, next, state.Body);
             }
 
             Advance(ref pose, state, loop);
@@ -62,11 +81,14 @@ public static class PlayerAnimation
         clip is PoseClip.Idle or PoseClip.Aim or PoseClip.Run or PoseClip.Sprint or PoseClip.Jump
             or PoseClip.CrouchIdle or PoseClip.CrouchMove or PoseClip.Slide;
 
+    /// <summary>The loops whose legs walk: they hand over to each other in step.</summary>
+    private static bool IsWalking(PoseClip clip) => clip is PoseClip.Run or PoseClip.Sprint or PoseClip.CrouchMove;
+
     /// <summary>The body falls from whatever it was doing.</summary>
     public static void Die(ref PlayerState state)
     {
         var pose = state.Pose;
-        Switch(ref pose, PoseClip.Death);
+        Switch(ref pose, PoseClip.Death, state.Body);
         state.Pose = pose;
     }
 
@@ -78,13 +100,15 @@ public static class PlayerAnimation
 
     /// <summary>
     /// The looped clip for the player's movement and stance, holding the weapon; standing still scoped, the aim
-    /// pose (the clips are whole-body, so moving or low the movement wins). Sprint is told by speed, past
-    /// halfway from walk to sprint speed. Off the ground, the air loop, unless sliding.
+    /// pose (the clips are whole-body, so moving or low the movement wins). A walking loop keeps playing while
+    /// a move key is held, through the stop of a change of direction. Sprint is told by speed and only
+    /// forwards, with a margin once it plays (<see cref="SprintStartShare"/>, <see cref="SprintKeptCos"/>). Off
+    /// the ground, the air loop, unless sliding.
     /// </summary>
-    private static PoseClip LoopFor(in PlayerState state, bool onGround)
+    private static PoseClip LoopFor(in PlayerState state, bool onGround, PoseClip current, bool wantsToMove)
     {
         var speed = PlayerMovement.HorizontalSpeed(state.Velocity);
-        var moving = speed > MoveSpeed;
+        var moving = speed > MoveSpeed || (wantsToMove && IsWalking(current));
         if (MovementSettings.IsLow(state.Stance))
         {
             return PoseClip.Slide;
@@ -102,9 +126,11 @@ public static class PlayerAnimation
 
         if (moving)
         {
-            return speed > (MovementSettings.WalkSpeed + MovementSettings.SprintSpeed) / 2f
-                ? PoseClip.Sprint
-                : PoseClip.Run;
+            var kept = current == PoseClip.Sprint;
+            var share = kept ? SprintKeptShare : SprintStartShare;
+            var sprintFrom = Mathf.Lerp(MovementSettings.WalkSpeed, MovementSettings.SprintSpeed, share);
+            var sprinting = speed > sprintFrom && !IsBackwards(state, kept ? SprintKeptCos : BackwardsCos);
+            return sprinting ? PoseClip.Sprint : PoseClip.Run;
         }
 
         return state.Scoped ? PoseClip.Aim : PoseClip.Idle;
@@ -114,16 +140,18 @@ public static class PlayerAnimation
     /// False while walking or running backwards against the facing, so the legs walk backwards. Low always
     /// plays forwards.
     /// </summary>
-    private static bool PlaysForwards(in PlayerState state)
-    {
-        if (MovementSettings.IsLow(state.Stance))
-        {
-            return true;
-        }
+    private static bool PlaysForwards(in PlayerState state) =>
+        MovementSettings.IsLow(state.Stance) || !IsBackwards(state, BackwardsCos);
 
+    /// <summary>
+    /// Moving further from the facing than the angle whose cosine is <paramref name="limitCos"/>. Sprinting
+    /// backwards runs the upright jog backwards: the sprint leans forward.
+    /// </summary>
+    private static bool IsBackwards(in PlayerState state, float limitCos)
+    {
         var yaw = YawAngle.ToRadians(state.Yaw);
         var forward = -state.Velocity.X * MathF.Sin(yaw) - state.Velocity.Z * MathF.Cos(yaw);
-        return forward >= -MoveSpeed;
+        return forward < limitCos * PlayerMovement.HorizontalSpeed(state.Velocity);
     }
 
     /// <summary>
@@ -178,13 +206,33 @@ public static class PlayerAnimation
     /// <summary>The loops of a player standing on the ground, not moving.</summary>
     private static bool IsStill(PoseClip loop) => loop is PoseClip.Idle or PoseClip.Aim;
 
-    private static void Switch(ref PlayerPose pose, PoseClip next)
+    /// <summary>
+    /// Blends from the clip that shows more: a change in the middle of a blend keeps the older clip while it
+    /// still outweighs the newer, so the body does not jump. Between walking loops the stride goes on, the
+    /// left foot's touchdowns lined up (<see cref="ClipStride.LeftDownFraction"/>); other clips start over.
+    /// </summary>
+    private static void Switch(ref PlayerPose pose, PoseClip next, BodyId body)
     {
-        pose.FromClip = pose.Clip;
-        pose.FromPhase = pose.Phase;
-        pose.BlendTicks = (byte)BlendTicks;
+        var phase = IsWalking(pose.Clip) && IsWalking(next) ? InStep(pose.Clip, pose.Phase, next, body) : (ushort)0;
+        if (pose.BlendTicks == 0 || pose.FromWeight <= 0.5f)
+        {
+            pose.FromClip = pose.Clip;
+            pose.FromPhase = pose.Phase;
+            pose.BlendTicks = (byte)BlendTicks;
+        }
+
         pose.Clip = next;
-        pose.Phase = 0;
+        pose.Phase = phase;
+    }
+
+    /// <summary>
+    /// The phase of <paramref name="to"/> at the same point of the stride as <paramref name="from"/>.
+    /// </summary>
+    private static ushort InStep(PoseClip from, ushort phase, PoseClip to, BodyId body)
+    {
+        var bank = PoseBank.For(body);
+        var shift = (bank.Stride(to)?.LeftDownFraction ?? 0f) - (bank.Stride(from)?.LeftDownFraction ?? 0f);
+        return (ushort)(phase + (int)MathF.Round(shift * PlayerPose.PhaseSteps));
     }
 
     /// <summary>Moves the phase on one tick; a clip played once that runs out hands over to what follows.</summary>
@@ -205,7 +253,7 @@ public static class PlayerAnimation
             return;
         }
 
-        Switch(ref pose, pose.Clip == PoseClip.SlideStart ? PoseClip.Slide : loop);
+        Switch(ref pose, pose.Clip == PoseClip.SlideStart ? PoseClip.Slide : loop, state.Body);
     }
 
     /// <summary>Plays a clip once and holds its last frame.</summary>

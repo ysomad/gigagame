@@ -33,8 +33,8 @@ public static class WeaponCatalog
             ModelPaths.Pistol1,
             length: 0.286f,
             standInColor: new Color(0.1f, 1f, 0.9f),
-            shotSound: SoundId.PistolShot,
-            reloadSound: SoundId.Reload,
+            shotSound: SoundId.Pistol1Shot,
+            reloadSound: SoundId.Pistol1Reload,
             new WeaponStats(
                 magazine: 12,
                 shotTime: 0.15,

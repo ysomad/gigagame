@@ -50,6 +50,12 @@ public partial class InputReader : Node
         PitchRadians = 0f;
     }
 
+    /// <summary>Turns the view to <paramref name="allowed"/> when a rule limits it, keeping its full turns.</summary>
+    public void LimitYaw(ushort allowed)
+    {
+        YawRadians += YawAngle.Difference(YawAngle.FromRadians(YawRadians), allowed);
+    }
+
     public override void _UnhandledInput(InputEvent inputEvent)
     {
         if (!IsCaptured)

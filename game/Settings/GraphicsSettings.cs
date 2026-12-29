@@ -104,11 +104,12 @@ public sealed class GraphicsSettings
 
     /// <summary>
     /// Applies to the window's 3D drawing, every sun and every world environment under
-    /// <paramref name="root"/>, and the shadow and ambient occlusion quality, which are global.
+    /// <paramref name="root"/>, and the shadow and ambient occlusion quality, which are global. The world is drawn
+    /// at <paramref name="scale3D"/> of the window: <see cref="RenderScale"/>, and the resolution's share of it.
     /// </summary>
-    public void Apply(Window root)
+    public void Apply(Window root, float scale3D)
     {
-        ApplyTo(root);
+        ApplyTo(root, scale3D);
         var softShadows = Shadows switch
         {
             Quality.High => RenderingServer.ShadowQuality.SoftMedium,
@@ -140,9 +141,9 @@ public sealed class GraphicsSettings
     }
 
     /// <summary>A viewport's 3D drawing: render scale and anti-aliasing.</summary>
-    private void ApplyTo(Viewport viewport)
+    private void ApplyTo(Viewport viewport, float scale3D)
     {
-        viewport.Scaling3DScale = RenderScale;
+        viewport.Scaling3DScale = scale3D;
         viewport.Msaa3D = Msaa;
         viewport.ScreenSpaceAA = ScreenSpaceAA;
     }

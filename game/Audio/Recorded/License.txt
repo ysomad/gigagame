@@ -1,11 +1,18 @@
-Recorded sounds, cut and leveled from CC0 (public domain) packs. No attribution required.
+Recorded sounds, cut and leveled. CC0 (public domain) unless marked otherwise. No attribution required for CC0.
 
-footstep_1..6   Fantozzi's Footsteps (Grass/Sand & Stone), stone steps, by Fantozzi
-                https://opengameart.org/content/fantozzis-footsteps-grasssand-stone  (CC0)
-land_1          Different steps on wood, stone, leaves, gravel and mud (stone01), by kddekadenz
-                https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud  (CC0)
-land_2..3       Fantozzi stone steps above, pitched down and low-passed
-jump_1..4       Footsteps Leather, Cloth, Armor (leather steps), used under its CC0 option
-                https://opengameart.org/content/footsteps-leather-cloth-armor  (CC0 / OGA-BY 3.0)
-pistol_shot_1..3  The Free Firearm Sound Library, Walther PPQ near shots (X_39P.wav)
-                https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
+footstep_1..5   Kenney Impact Sounds, footstep_concrete_000..004, by Kenney (www.kenney.nl)  (CC0)
+jump_1..3       the same concrete steps, pitched up, cut short and quieter
+land_1..3       the same concrete steps, pitched down and low-passed
+slide_1..2      Scrapes (scrape-1, scrape-2), dragging an object across a cinder block, pitched down and low-passed
+				https://opengameart.org/content/scrapes  (CC0)
+pistol1_shot_1..3  The Free Firearm Sound Library, Colt 1911 shots (1911/A_34P.wav, A_42P.wav)
+				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
+pistol1_reload  Handgun Reload Sound Effect, by zer0sol
+				https://opengameart.org/content/handgun-reload-sound-effect  (CC0)
+
+NOT CLEARED FOR RELEASE: supplied by the user, taken from other games. Replace before any public build.
+hit_marker      user file hitmarker_2.mp3 (Call of Duty hit marker, Activision)
+minecraft_pillager_death  user file pillager-death.mp3 (Minecraft, Mojang)
+tf2_scout_death  user file scout-death-scream-but-its-super-strange.mp3 (Team Fortress 2, Valve)
+tf2_spy_death    user file tf2-spy-death-scream.mp3 (Team Fortress 2, Valve)
+tf2_pyro_death   user file team-fortress-2-pyro-death-scream.mp3 (Team Fortress 2, Valve)

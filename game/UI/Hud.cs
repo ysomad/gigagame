@@ -24,8 +24,11 @@ public partial class Hud : Control
     private readonly Label _weapon = Ui.Label(string.Empty, 22);
     private readonly Label _ammo = Ui.Label(string.Empty, 28);
     private readonly Label _respawn = Ui.Label(string.Empty, 36);
-    private readonly Label _fps = Ui.Label(string.Empty, 14);
-    private readonly Label _ping = Ui.Label(string.Empty, 14);
+    private const int StatsFontSize = 10;
+    private const float Margin = 24f;
+
+    private readonly Label _fps = Ui.Label(string.Empty, StatsFontSize);
+    private readonly Label _network = Ui.Label(string.Empty, StatsFontSize);
     private readonly ColorRect _slideBar = new() { Color = SlideBarBack, Size = SlideBarSize, Visible = false };
     private readonly ColorRect _slideFill = new() { Color = SlideBarFill, Size = SlideBarSize };
     private readonly Label[] _feed = new Label[KillFeedLines];
@@ -38,23 +41,24 @@ public partial class Hud : Control
     private float _shownSlideCooldown;
     private int _shownFps = -1;
     private int _shownPing = -1;
+    private int _shownLoss = -1;
     private float _statsLeft;
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
-        Place(_health, LayoutPreset.BottomLeft, new Vector2(24, -56));
+        Place(_health, LayoutPreset.BottomLeft, new Vector2(Margin, -56));
         PlaceSlideBar();
-        Place(_weapon, LayoutPreset.BottomRight, new Vector2(-220, -92));
-        Place(_ammo, LayoutPreset.BottomRight, new Vector2(-220, -56));
+        PlaceRight(_weapon, LayoutPreset.BottomRight, -92);
+        PlaceRight(_ammo, LayoutPreset.BottomRight, -56);
         Place(_respawn, LayoutPreset.Center, new Vector2(-120, 60));
-        Place(_fps, LayoutPreset.TopLeft, new Vector2(16, 12));
-        Place(_ping, LayoutPreset.TopLeft, new Vector2(16, 32));
+        Place(_fps, LayoutPreset.TopLeft, new Vector2(6, 4));
+        Place(_network, LayoutPreset.TopLeft, new Vector2(6, 16));
         for (var i = 0; i < _feed.Length; i++)
         {
             _feed[i] = Ui.Label(string.Empty, 16);
-            Place(_feed[i], LayoutPreset.TopRight, new Vector2(-360, 16 + i * 24));
+            PlaceRight(_feed[i], LayoutPreset.TopRight, 16 + i * 24);
         }
     }
 
@@ -102,11 +106,14 @@ public partial class Hud : Control
         }
     }
 
-    /// <summary>Frames per second and ping in the top left corner, each only while its setting is on.</summary>
-    public void ShowStats(bool showFps, bool showPing, double pingMilliseconds, double delta)
+    /// <summary>
+    /// Frames per second, and ping with snapshot loss, small in the top left corner, each only while its setting
+    /// is on.
+    /// </summary>
+    public void ShowStats(bool showFps, bool showPing, double pingMilliseconds, double lossPercent, double delta)
     {
         _fps.Visible = showFps;
-        _ping.Visible = showPing;
+        _network.Visible = showPing;
         _statsLeft -= (float)delta;
         if (_statsLeft > 0f)
         {
@@ -122,10 +129,12 @@ public partial class Hud : Control
         }
 
         var ping = (int)Mathf.Round(pingMilliseconds);
-        if (showPing && ping != _shownPing)
+        var loss = (int)Mathf.Round(lossPercent);
+        if (showPing && (ping != _shownPing || loss != _shownLoss))
         {
             _shownPing = ping;
-            _ping.Text = Texts.Ping(ping);
+            _shownLoss = loss;
+            _network.Text = Texts.Network(ping, loss);
         }
     }
 
@@ -163,6 +172,23 @@ public partial class Hud : Control
         _slideFill.MouseFilter = MouseFilterEnum.Ignore;
         _slideBar.AddChild(_slideFill);
         AddChild(_slideBar);
+    }
+
+    /// <summary>
+    /// A label whose right edge sits <see cref="Margin"/> from the screen's right side, at <paramref name="top"/>
+    /// from the <paramref name="anchor"/>'s top or bottom; longer text grows to the left.
+    /// </summary>
+    private void PlaceRight(Label label, LayoutPreset anchor, float top)
+    {
+        label.SetAnchorsPreset(anchor);
+        label.GrowHorizontal = GrowDirection.Begin;
+        label.HorizontalAlignment = HorizontalAlignment.Right;
+        label.OffsetLeft = -Margin;
+        label.OffsetRight = -Margin;
+        label.OffsetTop = top;
+        label.OffsetBottom = top;
+        label.MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(label);
     }
 
     private void Place(Label label, LayoutPreset anchor, Vector2 offset)

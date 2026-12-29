@@ -21,6 +21,17 @@ public static class YawAngle
     /// <summary>The yaw facing <paramref name="direction"/>'s horizontal part; yaw 0 faces -Z.</summary>
     public static ushort Toward(Vector3 direction) => FromRadians(MathF.Atan2(-direction.X, -direction.Z));
 
+    /// <summary>Radians from <paramref name="from"/> to <paramref name="to"/> along the shorter arc.</summary>
+    public static float Difference(ushort from, ushort to) => (short)(to - from) * (MathF.Tau / StepsPerTurn);
+
+    /// <summary>Within <paramref name="limitDegrees"/> of <paramref name="center"/>, the nearer edge if not.</summary>
+    public static ushort ClampAround(ushort yaw, ushort center, float limitDegrees)
+    {
+        var limit = (int)MathF.Round(limitDegrees / 360f * StepsPerTurn);
+        var delta = Math.Clamp((int)(short)(yaw - center), -limit, limit);
+        return (ushort)(center + delta);
+    }
+
     /// <summary>Interpolates along the shorter arc.</summary>
     public static ushort Lerp(ushort from, ushort to, float fraction)
     {

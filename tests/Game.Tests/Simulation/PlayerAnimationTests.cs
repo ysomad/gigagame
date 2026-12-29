@@ -67,6 +67,127 @@ public class PlayerAnimationTests
     }
 
     [Test]
+    public void SprintingBackwardsRunsTheJogBackwards()
+    {
+        var forwards = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
+        var backwards = Standing(new Vector3(0f, 0f, MovementSettings.SprintSpeed));
+        Step(ref forwards);
+        Step(ref backwards);
+        var phase = backwards.Pose.Phase;
+        Step(ref backwards);
+
+        Assert.That(forwards.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(backwards.Pose.Clip, Is.EqualTo(PoseClip.Run));
+        Assert.That((short)(backwards.Pose.Phase - phase), Is.LessThan(0), "played backwards");
+    }
+
+    [Test]
+    public void ChangingDirectionWithAMoveKeyHeldKeepsWalking()
+    {
+        var held = Standing(new Vector3(MovementSettings.WalkSpeed, 0f, 0f));
+        Step(ref held);
+        var phase = held.Pose.Phase;
+        held.Velocity = Vector3.Zero;
+        var let = held;
+
+        Step(ref held, wantsToMove: true);
+        Step(ref let);
+
+        Assert.That(held.Pose.Clip, Is.EqualTo(PoseClip.Run));
+        Assert.That(held.Pose.Phase, Is.Not.EqualTo(phase), "the stride goes on");
+        Assert.That(let.Pose.Clip, Is.EqualTo(PoseClip.Idle));
+    }
+
+    [Test]
+    public void ReversingAStrafeKeepsRunning()
+    {
+        var world = TestMaps.Floor();
+        var state = Settled(world, Vector3.Zero);
+        var tick = Run(ref state, world, new PlayerInput(0, 0, Full, 0, 0, InputButtons.None), OneSecond / 2);
+        for (var i = 0; i < OneSecond / 2; i++, tick++)
+        {
+            Run(ref state, world, new PlayerInput(0, 0, -Full, 0, 0, InputButtons.None), 1, tick);
+            Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Run), $"tick {i} of the reversal");
+        }
+    }
+
+    [Test]
+    public void ASprintKeepsOnPastWhereItStarts()
+    {
+        var middle = (MovementSettings.WalkSpeed + MovementSettings.SprintSpeed) / 2f;
+        var sprinting = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
+        Step(ref sprinting);
+        var running = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
+        Step(ref running);
+
+        var slower = new Vector3(0f, 0f, -(middle + MovementSettings.WalkSpeed) / 2f);
+        sprinting.Velocity = slower;
+        running.Velocity = slower;
+        Step(ref sprinting);
+        Step(ref running);
+        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(running.Pose.Clip, Is.EqualTo(PoseClip.Run));
+
+        var aside = Along(120f, MovementSettings.SprintSpeed);
+        sprinting.Velocity = aside;
+        running.Velocity = aside;
+        Step(ref sprinting);
+        Step(ref running);
+        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Sprint), "turned less than the margin");
+        Assert.That(running.Pose.Clip, Is.EqualTo(PoseClip.Run), "too far back to start");
+
+        sprinting.Velocity = Along(150f, MovementSettings.SprintSpeed);
+        Step(ref sprinting);
+        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Run), "past the margin");
+    }
+
+    [Test]
+    public void StrafingWalksForwards()
+    {
+        var state = Standing(Along(100f, MovementSettings.WalkSpeed));
+        Step(ref state);
+        var phase = state.Pose.Phase;
+
+        Step(ref state);
+
+        Assert.That((short)(state.Pose.Phase - phase), Is.GreaterThan(0));
+    }
+
+    [Test]
+    public void WalkingLoopsHandOverInStep()
+    {
+        var state = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
+        for (var i = 0; i < 10; i++)
+        {
+            Step(ref state);
+        }
+
+        var phase = state.Pose.Phase;
+        state.Velocity = new Vector3(0f, 0f, -MovementSettings.SprintSpeed);
+        Step(ref state);
+
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(state.Pose.Phase, Is.EqualTo((ushort)(phase + StepsPerTick)));
+        Assert.That(state.Pose.FromClip, Is.EqualTo(PoseClip.Run));
+    }
+
+    [Test]
+    public void AChangeInTheMiddleOfABlendBlendsFromTheClipThatShowsMore()
+    {
+        var state = Standing(Vector3.Zero);
+        Step(ref state);
+        state.Velocity = new Vector3(0f, 0f, -MovementSettings.WalkSpeed);
+        Step(ref state);
+        state.Velocity = new Vector3(0f, 0f, -MovementSettings.SprintSpeed);
+
+        Step(ref state);
+
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(state.Pose.FromClip, Is.EqualTo(PoseClip.Idle), "idle still shows the most");
+        Assert.That(state.Pose.BlendTicks, Is.EqualTo(PlayerAnimation.BlendTicks - 1));
+    }
+
+    [Test]
     public void GoingLowEntersTheSlideAndGettingUpExitsIt()
     {
         var state = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
@@ -247,10 +368,21 @@ public class PlayerAnimationTests
 
     private static PlayerState Standing(Vector3 velocity) => new() { Velocity = velocity };
 
+    /// <summary>Ground velocity <paramref name="degrees"/> from the facing (-Z), turned towards +X.</summary>
+    private static Vector3 Along(float degrees, float speed)
+    {
+        var angle = Mathf.DegToRad(degrees);
+        return new Vector3(Mathf.Sin(angle), 0f, -Mathf.Cos(angle)) * speed;
+    }
+
     private static void Step(
-        ref PlayerState state, Stance? previousStance = null, bool wasReloading = true, bool onGround = true)
+        ref PlayerState state,
+        Stance? previousStance = null,
+        bool wasReloading = true,
+        bool onGround = true,
+        bool wantsToMove = false)
     {
         var reloading = state.IsReloading && wasReloading;
-        PlayerAnimation.Step(ref state, onGround, previousStance ?? state.Stance, reloading);
+        PlayerAnimation.Step(ref state, onGround, previousStance ?? state.Stance, reloading, wantsToMove);
     }
 }

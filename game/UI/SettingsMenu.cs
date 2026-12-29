@@ -1,19 +1,23 @@
 using Game.Settings;
 
 using System;
+using System.Collections.Generic;
 
 using Godot;
 
 namespace Game.UI;
 
 /// <summary>
-/// Esc during a match, in three tabs: game (sensitivity, field of view, fullscreen, counters), graphics
+/// Esc during a match, in three tabs: game (sensitivity, field of view, display mode and
+/// resolution, counters), graphics
 /// (a preset or each choice) and audio (volumes); then resume or disconnect.
 /// </summary>
 public partial class SettingsMenu : Control
 {
     private readonly GameSettings _settings;
     private readonly Action _disconnect;
+    private readonly List<Vector2I> _resolutions = new();
+    private OptionButton? _resolution;
     private HSlider? _renderScale;
     private OptionButton? _msaa;
     private OptionButton? _screenSpaceAA;
@@ -104,7 +108,15 @@ public partial class SettingsMenu : Control
             page, Texts.ViewmodelFov, GraphicsSettings.MinViewmodelFov, GraphicsSettings.MaxViewmodelFov, 1,
             Graphics.ViewmodelFov);
         viewmodelFov.ValueChanged += value => Apply(() => Graphics.ViewmodelFov = (float)value);
-        Ui.Check(page, Texts.Fullscreen, _settings.Fullscreen).Toggled += on => Apply(() => _settings.Fullscreen = on);
+        var mode = Ui.Choice(page, Texts.DisplayMode, Texts.DisplayModes, (int)_settings.Mode);
+        mode.ItemSelected += index =>
+        {
+            Apply(() => _settings.Mode = (DisplayMode)index);
+            ShowResolutions();
+        };
+        _resolution = Ui.Choice(page, Texts.Resolution, Array.Empty<string>(), -1);
+        _resolution.ItemSelected += index => Apply(() => _settings.Resolution = _resolutions[(int)index]);
+        ShowResolutions();
         Ui.Check(page, Texts.ShowFps, _settings.ShowFps).Toggled += on => Apply(() => _settings.ShowFps = on);
         Ui.Check(page, Texts.ShowPing, _settings.ShowPing).Toggled += on => Apply(() => _settings.ShowPing = on);
     }
@@ -147,6 +159,19 @@ public partial class SettingsMenu : Control
         effects.ValueChanged += value => Apply(() => _settings.EffectsVolume = (float)value);
         var ui = Ui.Slider(page, Texts.InterfaceVolume, 0, 1, 0.01, _settings.InterfaceVolume);
         ui.ValueChanged += value => Apply(() => _settings.InterfaceVolume = (float)value);
+    }
+
+    /// <summary>Lists the resolutions the screen offers in the current display mode, the one in use chosen.</summary>
+    private void ShowResolutions()
+    {
+        var current = _settings.ResolutionChoices(GetTree().Root, _resolutions);
+        _resolution!.Clear();
+        foreach (var size in _resolutions)
+        {
+            _resolution.AddItem(Texts.Size(size.X, size.Y));
+        }
+
+        _resolution.Select(_resolutions.IndexOf(current));
     }
 
     /// <summary>Puts the graphics controls on the current values, as a preset left them, without applying.</summary>

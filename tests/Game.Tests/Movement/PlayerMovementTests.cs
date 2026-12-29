@@ -89,6 +89,20 @@ public class PlayerMovementTests
     }
 
     [Test]
+    public void HoldingForwardInTheAirAddsAtMostTheAirSpeedCap()
+    {
+        var world = new AnalyticPhysicsWorld();
+        var still = new PlayerState { Position = new Vector3(0f, 100f, 0f) };
+        var moving = still with { Velocity = new Vector3(0f, 0f, -MovementSettings.WalkSpeed) };
+
+        Run(ref still, world, new PlayerInput(0, Full, 0, 0), OneSecond);
+        Run(ref moving, world, new PlayerInput(0, Full, 0, 0), OneSecond);
+
+        Assert.That(Horizontal(still.Velocity), Is.EqualTo(MovementSettings.AirSpeedCap).Within(0.001f));
+        Assert.That(Horizontal(moving.Velocity), Is.EqualTo(MovementSettings.WalkSpeed).Within(0.001f));
+    }
+
+    [Test]
     public void SlidingAlongAWallKeepsTheSpeedAlongIt()
     {
         var world = new AnalyticPhysicsWorld();
@@ -155,7 +169,9 @@ public class PlayerMovementTests
 
         Assert.That(PlayerMovement.TryFindGround(world, state.Position, state.Velocity, out _), Is.False);
         var startY = state.Position.Y;
-        Run(ref state, world, new PlayerInput(0, Full, 0, 0), OneSecond);
+
+        // No input: pushing into it climbs, as surfing a ramp does with Half-Life air acceleration.
+        Run(ref state, world, default, OneSecond);
         Assert.That(state.Position.Y, Is.LessThan(startY - 1f));
     }
 
@@ -278,7 +294,7 @@ public class PlayerMovementTests
         var flat = new Vector2(velocity.X, velocity.Z);
         var speed = flat.Length();
         var wishSpeed = MovementSettings.WalkSpeed;
-        var keep = wishSpeed - MovementSettings.AirAcceleration * SimulationRate.TickDt * wishSpeed;
+        var keep = MovementSettings.AirSpeedCap - MovementSettings.AirAcceleration * SimulationRate.TickDt * wishSpeed;
         var angle = MathF.Acos(Math.Clamp(keep / speed, -1f, 1f));
         var (sin, cos) = MathF.SinCos(angle);
         var direction = new Vector2(flat.X * cos - flat.Y * sin, flat.X * sin + flat.Y * cos) / speed;

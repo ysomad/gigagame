@@ -26,7 +26,11 @@ public static class Texts
     public const string Settings = "Settings";
     public const string Sensitivity = "Mouse sensitivity";
     public const string FieldOfView = "Field of view";
-    public const string Fullscreen = "Fullscreen";
+    public const string DisplayMode = "Display mode";
+    public const string Resolution = "Resolution";
+
+    /// <summary>One per <see cref="Settings.DisplayMode"/>, in its order.</summary>
+    public static readonly string[] DisplayModes = { "Windowed", "Borderless", "Fullscreen" };
     public const string MasterVolume = "Master volume";
     public const string EffectsVolume = "Effects volume";
     public const string InterfaceVolume = "Interface volume";
@@ -35,7 +39,7 @@ public static class Texts
     public const string GraphicsTab = "Graphics";
     public const string AudioTab = "Audio";
     public const string ShowFps = "Show frames per second";
-    public const string ShowPing = "Show ping";
+    public const string ShowPing = "Show ping and packet loss";
     public const string Preset = "Preset";
     public const string RenderScale = "Render scale";
     public const string Msaa = "Multisample anti-aliasing";
@@ -64,7 +68,8 @@ public static class Texts
     private const string KilledTemplate = "{0} killed {1}";
     private const string ValueTemplate = "{0}";
     private const string FpsTemplate = "{0} FPS";
-    private const string PingTemplate = "{0} ms";
+    private const string NetworkTemplate = "{0} ms  {1}% loss";
+    private const string SizeTemplate = "{0} x {1}";
 
     public static string Health(int health) => Format(ValueTemplate, health);
 
@@ -72,7 +77,10 @@ public static class Texts
 
     public static string Fps(int framesPerSecond) => Format(FpsTemplate, framesPerSecond);
 
-    public static string Ping(int milliseconds) => Format(PingTemplate, milliseconds);
+    public static string Network(int pingMilliseconds, int lossPercent) =>
+        Format(NetworkTemplate, pingMilliseconds, lossPercent);
+
+    public static string Size(int width, int height) => Format(SizeTemplate, width, height);
 
     public static string RespawnIn(int seconds) => Format(RespawnTemplate, seconds);
 

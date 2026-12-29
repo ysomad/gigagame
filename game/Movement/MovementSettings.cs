@@ -80,7 +80,14 @@ public static class MovementSettings
 
     public static float GroundAcceleration { get; private set; } = 10f;
 
-    public static float AirAcceleration { get; private set; } = 1f;
+    /// <summary>As in CS 1.6 (sv_airaccelerate 10): turns hard in the air, gains speed only by strafing.</summary>
+    public static float AirAcceleration { get; private set; } = 10f;
+
+    /// <summary>
+    /// Most speed air acceleration adds along the wish direction, 30 units/s as in Half-Life: holding forward
+    /// in the air barely speeds up, strafing while turning does.
+    /// </summary>
+    public static float AirSpeedCap { get; private set; } = 30f / UnitsPerMeter;
 
     public static float Friction { get; private set; } = 6f;
 
@@ -93,7 +100,25 @@ public static class MovementSettings
     /// <summary>A slide ends below this speed.</summary>
     public static float SlideEndSpeed { get; private set; } = 4f;
 
+    /// <summary>Share of <see cref="Friction"/> early in a slide, for <see cref="SlideEasyTicks"/>.</summary>
     public static float SlideFrictionScale { get; private set; } = 0.1f;
+
+    /// <summary>
+    /// Share of <see cref="Friction"/> once the easy part of a slide is over and it is not going downhill: it
+    /// soon ends on flat ground or uphill.
+    /// </summary>
+    public static float SlideLateFrictionScale { get; private set; } = 0.5f;
+
+    /// <summary>How long a slide keeps <see cref="SlideFrictionScale"/> before the late friction.</summary>
+    public static int SlideEasyTicks { get; private set; } = SimulationRate.ToTicks(0.5);
+
+    /// <summary>
+    /// Degrees per second strafing turns a slide, left or right of where it goes; the view never steers it.
+    /// </summary>
+    public static float SlideTurnRate { get; private set; } = 30f;
+
+    /// <summary>Degrees the view can turn left or right of where a slide goes.</summary>
+    public static float SlideLookLimit { get; private set; } = 90f;
 
     /// <summary>Speed added along the movement when a slide starts.</summary>
     public static float SlideBoost { get; private set; } = 5f;
@@ -152,11 +177,16 @@ public static class MovementSettings
         JumpSpeed = tuning.JumpSpeed;
         GroundAcceleration = tuning.GroundAcceleration;
         AirAcceleration = tuning.AirAcceleration;
+        AirSpeedCap = tuning.AirSpeedCap;
         Friction = tuning.Friction;
         CrouchSpeed = tuning.CrouchSpeed;
         SlideStartSpeed = tuning.SlideStartSpeed;
         SlideEndSpeed = tuning.SlideEndSpeed;
         SlideFrictionScale = tuning.SlideFrictionScale;
+        SlideLateFrictionScale = tuning.SlideLateFrictionScale;
+        SlideEasyTicks = SimulationRate.ToTicks(tuning.SlideEasyTime);
+        SlideTurnRate = tuning.SlideTurnRate;
+        SlideLookLimit = tuning.SlideLookLimit;
         SlideBoost = tuning.SlideBoost;
         SlideTapWindowTicks = SimulationRate.ToTicks(tuning.SlideTapWindow);
         SlideCooldownTicks = SimulationRate.ToTicks(tuning.SlideCooldown);

@@ -33,6 +33,9 @@ public struct PlayerState
     /// <summary>No slide starts before this tick: set when a slide ends, 0 once passed.</summary>
     public long SlideReadyTick { get; set; }
 
+    /// <summary>A slide keeps its low friction until this tick: set when it starts, 0 once passed or ended.</summary>
+    public long SlideEasyUntilTick { get; set; }
+
     /// <summary>When the crouch cost owed for crouch spam is paid off; 0 when nothing is owed.</summary>
     public long CrouchOwedUntilTick { get; set; }
 

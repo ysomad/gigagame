@@ -27,6 +27,9 @@ public partial class MovementTuning : Resource
     [Export(PropertyHint.Range, "0,30,0.1")]
     public float AirAcceleration { get; set; } = MovementSettings.AirAcceleration;
 
+    [Export(PropertyHint.Range, "0,10,0.05,suffix:m/s")]
+    public float AirSpeedCap { get; set; } = MovementSettings.AirSpeedCap;
+
     [Export(PropertyHint.Range, "0,20,0.1")]
     public float Friction { get; set; } = MovementSettings.Friction;
 
@@ -49,6 +52,18 @@ public partial class MovementTuning : Resource
 
     [Export(PropertyHint.Range, "0,1,0.01")]
     public float SlideFrictionScale { get; set; } = MovementSettings.SlideFrictionScale;
+
+    [Export(PropertyHint.Range, "0,1,0.01")]
+    public float SlideLateFrictionScale { get; set; } = MovementSettings.SlideLateFrictionScale;
+
+    [Export(PropertyHint.Range, "0,3,0.01,suffix:s")]
+    public float SlideEasyTime { get; set; } = SimulationRate.ToSeconds(MovementSettings.SlideEasyTicks);
+
+    [Export(PropertyHint.Range, "0,180,1,suffix:°/s")]
+    public float SlideTurnRate { get; set; } = MovementSettings.SlideTurnRate;
+
+    [Export(PropertyHint.Range, "10,180,1,suffix:°")]
+    public float SlideLookLimit { get; set; } = MovementSettings.SlideLookLimit;
 
     [Export(PropertyHint.Range, "0,15,0.05,suffix:m/s")]
     public float SlideBoost { get; set; } = MovementSettings.SlideBoost;

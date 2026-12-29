@@ -57,13 +57,18 @@ public static class PlayerMovement
         }
 
         var wishDirection = WishDirection(input, MoveSpeed(input, onGround), out var wishSpeed);
-        if (onGround)
+        if (onGround && state.Stance == Stance.Sliding)
+        {
+            var friction = SlideFriction(state, input.Tick, velocity, groundNormal);
+            velocity = SlideGroundMove(velocity, groundNormal, friction, Axis(input.Right), dt);
+        }
+        else if (onGround)
         {
             velocity = GroundMove(state.Stance, velocity, groundNormal, wishDirection, wishSpeed, dt);
         }
         else
         {
-            velocity = Accelerate(velocity, wishDirection, wishSpeed, MovementSettings.AirAcceleration, dt);
+            velocity = AirAccelerate(velocity, wishDirection, wishSpeed, dt);
             velocity.Y -= MovementSettings.Gravity * dt;
         }
 
@@ -80,6 +85,7 @@ public static class PlayerMovement
         state.Yaw = input.Yaw;
         state.HeldButtons = input.Buttons;
         state.SlideReadyTick = state.SlideReadyTick <= input.Tick ? 0 : state.SlideReadyTick;
+        state.SlideEasyUntilTick = state.SlideEasyUntilTick <= input.Tick ? 0 : state.SlideEasyUntilTick;
         state.SlideTapUntilTick = state.SlideTapUntilTick <= input.Tick ? 0 : state.SlideTapUntilTick;
         state.CrouchOwedUntilTick = state.CrouchOwedUntilTick <= input.Tick ? 0 : state.CrouchOwedUntilTick;
         StateQuantization.Snap(ref state);
@@ -110,7 +116,7 @@ public static class PlayerMovement
         var fromStanding = state.Stance == Stance.Standing;
         if (TakeSlideTap(ref state, input) && onGround && CanStartSlide(state, input.Tick, speed))
         {
-            StartSlide(ref state, ref velocity, speed);
+            StartSlide(ref state, ref velocity, speed, input.Tick);
         }
         else if (crouch && fromStanding && TryPayCrouch(ref state, input.Tick))
         {
@@ -134,6 +140,22 @@ public static class PlayerMovement
 
         state.CrouchOwedUntilTick = owedUntil;
         return true;
+    }
+
+    /// <summary>
+    /// While sliding, <paramref name="yaw"/> kept within <see cref="MovementSettings.SlideLookLimit"/> of where
+    /// the slide goes; otherwise as it is. The server applies it to every input; the client to its view.
+    /// </summary>
+    public static ushort LimitYaw(in PlayerState state, ushort yaw)
+    {
+        var velocity = state.Velocity;
+        if (state.Stance != Stance.Sliding || HorizontalSpeed(velocity) < StopEpsilon)
+        {
+            return yaw;
+        }
+
+        var heading = YawAngle.Toward(velocity);
+        return YawAngle.ClampAround(yaw, heading, MovementSettings.SlideLookLimit);
     }
 
     /// <summary>Share of the slide cooldown still to wait at <paramref name="tick"/>: 1 just ended, 0 ready.</summary>
@@ -169,7 +191,8 @@ public static class PlayerMovement
         return false;
     }
 
-    private static bool IsMoving(in PlayerInput input) => input.Forward != 0 || input.Right != 0;
+    /// <summary>A move key is held.</summary>
+    public static bool IsMoving(in PlayerInput input) => input.Forward != 0 || input.Right != 0;
 
     /// <summary>Sprint speed on the ground while Sprint is held, else walk speed, in the air too.</summary>
     private static float MoveSpeed(in PlayerInput input, bool onGround) =>
@@ -178,9 +201,10 @@ public static class PlayerMovement
     private static bool CanStartSlide(in PlayerState state, long tick, float speed) =>
         state.Stance != Stance.Sliding && state.SlideReadyTick <= tick && speed >= MovementSettings.SlideStartSpeed;
 
-    private static void StartSlide(ref PlayerState state, ref Vector3 velocity, float speed)
+    private static void StartSlide(ref PlayerState state, ref Vector3 velocity, float speed, long tick)
     {
         state.Stance = Stance.Sliding;
+        state.SlideEasyUntilTick = tick + MovementSettings.SlideEasyTicks;
         var direction = new Vector3(velocity.X, 0f, velocity.Z) / speed;
         velocity += direction * MovementSettings.SlideBoost;
     }
@@ -190,6 +214,7 @@ public static class PlayerMovement
     {
         state.Stance = Stance.Crawling;
         state.SlideReadyTick = tick + MovementSettings.SlideCooldownTicks;
+        state.SlideEasyUntilTick = 0;
     }
 
     /// <summary>A crawl rises to a crouch where one fits; a released crouch stands where standing fits.</summary>
@@ -221,14 +246,7 @@ public static class PlayerMovement
         float wishSpeed,
         float dt)
     {
-        var sliding = stance == Stance.Sliding;
-        var friction = MovementSettings.Friction * (sliding ? MovementSettings.SlideFrictionScale : 1f);
-        velocity = ApplyFriction(velocity, friction, dt);
-        if (sliding)
-        {
-            velocity += DownSlope(groundNormal) * dt;
-        }
-
+        velocity = ApplyFriction(velocity, MovementSettings.Friction, dt);
         if (stance != Stance.Standing)
         {
             wishSpeed = MathF.Min(wishSpeed, MovementSettings.CrouchSpeed);
@@ -236,6 +254,49 @@ public static class PlayerMovement
 
         velocity = Accelerate(velocity, wishDirection, wishSpeed, MovementSettings.GroundAcceleration, dt);
         return AlongGround(velocity, groundNormal);
+    }
+
+    /// <summary>
+    /// As in Apex: a slide keeps its line whatever the view does. Moving keys add no speed, so friction always
+    /// ends it; strafing only turns it, by <see cref="MovementSettings.SlideTurnRate"/> at most. A slope pulls.
+    /// </summary>
+    private static Vector3 SlideGroundMove(
+        Vector3 velocity,
+        Vector3 groundNormal,
+        float friction,
+        float steer,
+        float dt)
+    {
+        velocity = ApplyFriction(velocity, friction, dt);
+        velocity += DownSlope(groundNormal) * dt;
+        velocity = Turn(velocity, Mathf.DegToRad(MovementSettings.SlideTurnRate) * steer * dt);
+        return AlongGround(velocity, groundNormal);
+    }
+
+    /// <summary>Low early in a slide and while going downhill, higher once its easy part is over.</summary>
+    private static float SlideFriction(in PlayerState state, long tick, Vector3 velocity, Vector3 groundNormal)
+    {
+        var easy = state.SlideEasyUntilTick > tick || DownSlope(groundNormal).Dot(velocity) > 0f;
+        var scale = easy
+            ? MovementSettings.SlideFrictionScale
+            : MovementSettings.SlideLateFrictionScale;
+        return MovementSettings.Friction * scale;
+    }
+
+    /// <summary>Turns the horizontal velocity right by <paramref name="angle"/> radians, left when negative.</summary>
+    private static Vector3 Turn(Vector3 velocity, float angle)
+    {
+        if (angle == 0f)
+        {
+            return velocity;
+        }
+
+        // Right of a heading (x, z) is (-z, x): yaw 0 faces -Z with +X to the right.
+        var (sin, cos) = MathF.SinCos(angle);
+        return new Vector3(
+            velocity.X * cos - velocity.Z * sin,
+            velocity.Y,
+            velocity.Z * cos + velocity.X * sin);
     }
 
     /// <summary>Gravity along the ground plane: zero on flat ground, pulls a slide down a slope.</summary>
@@ -341,6 +402,22 @@ public static class PlayerMovement
         }
 
         var accelSpeed = MathF.Min(accel * dt * wishSpeed, addSpeed);
+        return velocity + wishDirection * accelSpeed;
+    }
+
+    /// <summary>
+    /// Half-Life air acceleration: the rate scales with the full wish speed, but speed along the wish direction
+    /// is only added up to <see cref="MovementSettings.AirSpeedCap"/>, so turning while strafing gains speed.
+    /// </summary>
+    private static Vector3 AirAccelerate(Vector3 velocity, Vector3 wishDirection, float wishSpeed, float dt)
+    {
+        var addSpeed = MathF.Min(wishSpeed, MovementSettings.AirSpeedCap) - velocity.Dot(wishDirection);
+        if (addSpeed <= 0f)
+        {
+            return velocity;
+        }
+
+        var accelSpeed = MathF.Min(MovementSettings.AirAcceleration * dt * wishSpeed, addSpeed);
         return velocity + wishDirection * accelSpeed;
     }
 

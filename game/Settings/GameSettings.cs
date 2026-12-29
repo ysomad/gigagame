@@ -2,6 +2,8 @@ using Game.Audio;
 using Game.Net;
 using Game.Simulation;
 
+using System.Collections.Generic;
+
 using Godot;
 
 namespace Game.Settings;
@@ -20,6 +22,8 @@ public sealed class GameSettings
     private const string Sound = "audio";
     private const string MasterBus = "Master";
 
+    private readonly List<Vector2I> _choices = new();
+
     public string Address { get; set; } = LaunchOptions.DefaultHost;
 
     public int Port { get; set; } = LaunchOptions.DefaultPort;
@@ -35,7 +39,10 @@ public sealed class GameSettings
     /// <summary>Vertical field of view in degrees.</summary>
     public float Fov { get; set; } = 90f;
 
-    public bool Fullscreen { get; set; }
+    public DisplayMode Mode { get; set; } = DisplayMode.Windowed;
+
+    /// <summary>Chosen resolution, see <see cref="Resolutions"/>; zero for the largest the screen allows.</summary>
+    public Vector2I Resolution { get; set; }
 
     /// <summary>Loudness from 0 (silent) to 1 (as mixed).</summary>
     public float MasterVolume { get; set; } = 1f;
@@ -66,7 +73,10 @@ public sealed class GameSettings
         settings.Sensitivity = Mathf.Clamp(
             config.GetValue(View, "sensitivity", settings.Sensitivity).AsSingle(), MinSensitivity, MaxSensitivity);
         settings.Fov = Mathf.Clamp(config.GetValue(View, "fov", settings.Fov).AsSingle(), MinFov, MaxFov);
-        settings.Fullscreen = config.GetValue(View, "fullscreen", settings.Fullscreen).AsBool();
+        settings.Mode = LoadMode(config, settings.Mode);
+        settings.Resolution = new Vector2I(
+            config.GetValue(View, "resolution_width", 0).AsInt32(),
+            config.GetValue(View, "resolution_height", 0).AsInt32());
         settings.MasterVolume = LoadVolume(config, "master", settings.MasterVolume);
         settings.EffectsVolume = LoadVolume(config, "effects", settings.EffectsVolume);
         settings.InterfaceVolume = LoadVolume(config, "interface", settings.InterfaceVolume);
@@ -85,7 +95,9 @@ public sealed class GameSettings
         config.SetValue(Connection, "body", (int)Body);
         config.SetValue(View, "sensitivity", Sensitivity);
         config.SetValue(View, "fov", Fov);
-        config.SetValue(View, "fullscreen", Fullscreen);
+        config.SetValue(View, "display_mode", (int)Mode);
+        config.SetValue(View, "resolution_width", Resolution.X);
+        config.SetValue(View, "resolution_height", Resolution.Y);
         config.SetValue(Sound, "master", MasterVolume);
         config.SetValue(Sound, "effects", EffectsVolume);
         config.SetValue(Sound, "interface", InterfaceVolume);
@@ -98,17 +110,59 @@ public sealed class GameSettings
     /// <summary>Applies every setting: window, volumes, graphics on the nodes under <paramref name="root"/>.</summary>
     public void Apply(Window root)
     {
-        ApplyWindowMode();
+        ApplyDisplay(root);
         ApplyVolumes();
-        Graphics.Apply(root);
+        ApplyGraphics(root);
     }
 
-    private void ApplyWindowMode()
+    /// <summary>Graphics on the nodes under <paramref name="root"/>, world at the chosen resolution.</summary>
+    public void ApplyGraphics(Window root)
     {
-        var mode = Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
-        if (DisplayServer.WindowGetMode() != mode)
+        var resolution = ResolutionChoices(root, _choices);
+        var scale = Mode == DisplayMode.Windowed
+            ? Graphics.RenderScale
+            : Resolutions.Scale3D(resolution, DisplayServer.ScreenGetSize(root.CurrentScreen), Graphics.RenderScale);
+        Graphics.Apply(root, scale);
+    }
+
+    /// <summary>
+    /// Fills <paramref name="into"/> with the resolutions the <paramref name="root"/> window's screen offers in
+    /// <see cref="Mode"/>, and returns the one in use: the chosen one, or the nearest offered.
+    /// </summary>
+    public Vector2I ResolutionChoices(Window root, List<Vector2I> into)
+    {
+        var screen = root.CurrentScreen;
+        Resolutions.Choices(
+            Mode, DisplayServer.ScreenGetSize(screen), DisplayServer.ScreenGetUsableRect(screen).Size, into);
+        return Resolutions.Nearest(Resolution, into);
+    }
+
+    /// <summary>Changes the window only where it differs, so other settings changes never make it flicker.</summary>
+    private void ApplyDisplay(Window root)
+    {
+        var mode = Mode switch
         {
-            DisplayServer.WindowSetMode(mode);
+            DisplayMode.Borderless => Window.ModeEnum.Fullscreen,
+            DisplayMode.Fullscreen => Window.ModeEnum.ExclusiveFullscreen,
+            _ => Window.ModeEnum.Windowed,
+        };
+        if (root.Mode != mode)
+        {
+            root.Mode = mode;
+        }
+
+        if (Mode != DisplayMode.Windowed)
+        {
+            return;
+        }
+
+        root.Unresizable = true;
+        var size = ResolutionChoices(root, _choices);
+        if (root.Size != size)
+        {
+            var usable = DisplayServer.ScreenGetUsableRect(root.CurrentScreen);
+            root.Size = size;
+            root.Position = usable.Position + (usable.Size - size) / 2;
         }
     }
 
@@ -117,6 +171,18 @@ public sealed class GameSettings
         ApplyVolume(MasterBus, MasterVolume);
         ApplyVolume(SoundPaths.SfxBus, EffectsVolume);
         ApplyVolume(SoundPaths.UiBus, InterfaceVolume);
+    }
+
+    /// <summary>The display mode; settings saved before it existed had only a fullscreen switch.</summary>
+    private static DisplayMode LoadMode(ConfigFile config, DisplayMode fallback)
+    {
+        if (!config.HasSectionKey(View, "display_mode"))
+        {
+            return config.GetValue(View, "fullscreen", false).AsBool() ? DisplayMode.Borderless : fallback;
+        }
+
+        var value = config.GetValue(View, "display_mode", (int)fallback).AsInt32();
+        return value >= 0 && value <= (int)DisplayMode.Fullscreen ? (DisplayMode)value : fallback;
     }
 
     private static BodyId LoadBody(ConfigFile config, BodyId fallback)

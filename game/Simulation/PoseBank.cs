@@ -224,6 +224,7 @@ public sealed class PoseBank
         {
             hash = Fnv.Mix(hash, _lengths[clip]);
             hash = Fnv.Mix(hash, _strides[clip]?.Speed ?? 0f);
+            hash = Fnv.Mix(hash, _strides[clip]?.LeftDownFraction ?? 0f);
             for (var i = 0; i < _turns[clip].Length; i++)
             {
                 hash = Mix(hash, _turns[clip][i]);

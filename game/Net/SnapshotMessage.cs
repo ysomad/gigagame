@@ -137,6 +137,7 @@ public static class SnapshotMessage
         writer.WriteRanged(player.Health, 0, WeaponSettings.MaxHealth);
         writer.WriteRanged(player.Ammo, 0, WeaponCatalog.MaxMagazine);
         WriteTimer(ref writer, player.SlideReadyTick, serverTick);
+        WriteTimer(ref writer, player.SlideEasyUntilTick, serverTick);
         WriteTimer(ref writer, player.SlideTapUntilTick, serverTick);
         WriteTimer(ref writer, player.CrouchOwedUntilTick, serverTick);
         WriteTimer(ref writer, player.NextAttackTick, serverTick);
@@ -149,6 +150,7 @@ public static class SnapshotMessage
         player.Health = reader.ReadRanged(0, WeaponSettings.MaxHealth);
         player.Ammo = reader.ReadRanged(0, WeaponCatalog.MaxMagazine);
         player.SlideReadyTick = ReadTimer(ref reader, serverTick);
+        player.SlideEasyUntilTick = ReadTimer(ref reader, serverTick);
         player.SlideTapUntilTick = ReadTimer(ref reader, serverTick);
         player.CrouchOwedUntilTick = ReadTimer(ref reader, serverTick);
         player.NextAttackTick = ReadTimer(ref reader, serverTick);

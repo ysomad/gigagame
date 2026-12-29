@@ -25,6 +25,17 @@ public class SprintTests
     }
 
     [Test]
+    public void SprintWorksBackwards()
+    {
+        var world = TestMaps.Floor();
+        var state = Settled(world, Vector3.Zero);
+
+        Run(ref state, world, Input(-Full, 0, Sprint), OneSecond * 2);
+
+        Assert.That(state.Velocity.Z, Is.EqualTo(MovementSettings.SprintSpeed).Within(0.05f));
+    }
+
+    [Test]
     public void LettingGoOfSprintWalksAgain()
     {
         var world = TestMaps.Floor();

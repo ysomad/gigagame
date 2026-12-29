@@ -5,8 +5,8 @@ using Godot;
 namespace Game.UI;
 
 /// <summary>
-/// A white dot in the middle of the screen, a hit marker over it when the server confirms a hit (four
-/// outlined diagonal ticks that pop out and fade: yellow for a head, red for a kill), and a mark on a ring
+/// A white dot in the middle of the screen, a hit marker over it when the server confirms a hit (four thin
+/// diagonal ticks around a gap that show at once and fade: white, red for a kill), and a mark on a ring
 /// pointing where damage came from. The marker and the mark are drawn unseen in the
 /// first frames, so the GPU builds their pipelines before a fight: built on the first hit, they froze it.
 /// </summary>
@@ -14,19 +14,17 @@ public partial class Crosshair : Control
 {
     private const float DotRadius = 1.25f;
     private const float OutlineWidth = 0.75f;
-    private const float MarkerGap = 5f;
+    private const float MarkerGap = 6f;
     private const float MarkerLength = 8f;
-    private const float MarkerWidth = 2.5f;
-    private const float MarkerOutline = 1.5f;
-    private const float MarkerPopScale = 1.4f;
-    private const float MarkerPopSeconds = 0.06f;
-    private const float MarkerFadeSeconds = 0.12f;
-    private const float HitMarkerSeconds = 0.3f;
+    private const float MarkerWidth = 1.25f;
+    private const float MarkerOutline = 0.5f;
+    private const float MarkerFadeSeconds = 0.1f;
+    private const float HitMarkerSeconds = 0.25f;
     private const float DamageSeconds = 0.8f;
     private const float DamageRingRadius = 80f;
-    private static readonly Color HeadColor = new(1f, 0.85f, 0.2f);
     private static readonly Color KillColor = Ui.Danger;
     private static readonly Color OutlineColor = new(0f, 0f, 0f, 0.6f);
+    private static readonly Color MarkerOutlineColor = new(0f, 0f, 0f, 0.35f);
 
     /// <summary>Frames that draw the marker and the mark unseen; more than one in case the first is skipped.</summary>
     private int _warmUpFrames = 3;
@@ -44,10 +42,10 @@ public partial class Crosshair : Control
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    public void ShowHit(bool head)
+    public void ShowHit()
     {
         _hitMarkerLeft = HitMarkerSeconds;
-        _hitMarkerColor = head ? HeadColor : Colors.White;
+        _hitMarkerColor = Colors.White;
         QueueRedraw();
     }
 
@@ -119,17 +117,13 @@ public partial class Crosshair : Control
         }
     }
 
-    /// <summary>
-    /// Pops out from bigger in the first moments, fades in the last; zero visibility draws it unseen.
-    /// </summary>
+    /// <summary>Full at once, fades in the last moments; zero visibility draws it unseen.</summary>
     private void DrawHitMarker(Vector2 center, float visibility)
     {
-        var shown = HitMarkerSeconds - _hitMarkerLeft;
-        var pop = Mathf.Lerp(MarkerPopScale, 1f, Math.Clamp(shown / MarkerPopSeconds, 0f, 1f));
         var alpha = visibility * Math.Clamp(_hitMarkerLeft / MarkerFadeSeconds, 0f, 1f);
-        var inner = MarkerGap * pop;
-        var outer = (MarkerGap + MarkerLength) * pop;
-        var outline = OutlineColor with { A = OutlineColor.A * alpha };
+        var inner = MarkerGap;
+        var outer = MarkerGap + MarkerLength;
+        var outline = MarkerOutlineColor with { A = MarkerOutlineColor.A * alpha };
         var color = _hitMarkerColor with { A = alpha };
         DrawTicks(center, inner - MarkerOutline, outer + MarkerOutline, outline, MarkerWidth + 2f * MarkerOutline);
         DrawTicks(center, inner, outer, color, MarkerWidth);

@@ -2,8 +2,9 @@ namespace Game.Audio;
 
 /// <summary>
 /// The only place that knows sound files. Each is an <c>AudioStreamRandomizer</c> resource in
-/// <c>res://Audio/Sounds/</c> (variations, random pitch and volume) over recorded CC0 sounds in
-/// <c>res://Audio/Recorded/</c> (sources in its License.txt) or synthesized ones in <c>res://Audio/Synth/</c>.
+/// <c>res://Audio/Sounds/</c> (variations, random pitch and volume) over recorded sounds in
+/// <c>res://Audio/Recorded/</c> (sources and licences in its License.txt) or synthesized ones in
+/// <c>res://Audio/Synth/</c>.
 /// A missing file plays nothing, so the game runs before the packs are imported.
 /// </summary>
 public static class SoundPaths
@@ -14,19 +15,19 @@ public static class SoundPaths
 
     public static string Of(SoundId id) => id switch
     {
-        SoundId.PistolShot => Folder + "pistol_shot.tres",
-        SoundId.Reload => Folder + "reload.tres",
+        SoundId.Pistol1Shot => Folder + "pistol1_shot.tres",
+        SoundId.Pistol1Reload => Folder + "pistol1_reload.tres",
         SoundId.HitMarker => Folder + "hit_marker.tres",
-        SoundId.HeadshotMarker => Folder + "headshot_marker.tres",
         SoundId.Hurt => Folder + "hurt.tres",
-        SoundId.Death => Folder + "death.tres",
-        SoundId.Spawn => Folder + "spawn.tres",
+        SoundId.MinecraftPillagerDeath => Folder + "minecraft_pillager_death.tres",
+        SoundId.Tf2ScoutDeath => Folder + "tf2_scout_death.tres",
+        SoundId.Tf2SpyDeath => Folder + "tf2_spy_death.tres",
+        SoundId.Tf2PyroDeath => Folder + "tf2_pyro_death.tres",
         SoundId.Footstep => Folder + "footstep.tres",
         SoundId.Jump => Folder + "jump.tres",
+        SoundId.Slide => Folder + "slide.tres",
         _ => Folder + "land.tres",
     };
 
-    public static string BusOf(SoundId id) => id is SoundId.HitMarker or SoundId.HeadshotMarker
-        ? UiBus
-        : SfxBus;
+    public static string BusOf(SoundId id) => id == SoundId.HitMarker ? UiBus : SfxBus;
 }

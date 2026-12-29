@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Godot;
 
 namespace Game.UI;
@@ -11,6 +13,19 @@ public static class Ui
     public static readonly Color Accent = new(0.1f, 1f, 0.9f);
     public static readonly Color Danger = new(1f, 0.25f, 0.35f);
     private static readonly Color Panel = new(0.06f, 0.04f, 0.1f, 0.92f);
+
+    // The default theme's empty box is a faint outline the dark panel hides; these read in both states.
+    // White, drawn as SVG so it is sharp at every interface scale; the tick is the panel's color, #0f0a1a.
+    private const string UncheckedBox =
+        "<rect x='2' y='2' width='16' height='16' rx='3' fill='#ffffff14' stroke='#ffffff' stroke-width='2'/>";
+    private const string CheckedBox =
+        "<rect x='2' y='2' width='16' height='16' rx='3' fill='#ffffff' stroke='#ffffff' stroke-width='2'/>" +
+        "<path d='M5.5 10.5l3 3 6-7' fill='none' stroke='#0f0a1a' stroke-width='2.5' stroke-linecap='round' " +
+        "stroke-linejoin='round'/>";
+    private static Texture2D? _unchecked;
+    private static Texture2D? _checked;
+    private static Texture2D? _uncheckedDisabled;
+    private static Texture2D? _checkedDisabled;
 
     /// <summary>A centered panel holding a vertical list; add rows to the returned box.</summary>
     public static VBoxContainer CenteredPanel(Control parent, int width = PanelWidth)
@@ -82,6 +97,12 @@ public static class Ui
     public static CheckBox Check(Container parent, string caption, bool on)
     {
         var check = new CheckBox { ButtonPressed = on };
+        check.AddThemeIconOverride("unchecked", _unchecked ??= Icon(UncheckedBox, 1f));
+        check.AddThemeIconOverride("checked", _checked ??= Icon(CheckedBox, 1f));
+        check.AddThemeIconOverride("unchecked_disabled", _uncheckedDisabled ??= Icon(UncheckedBox, 0.5f));
+        check.AddThemeIconOverride("checked_disabled", _checkedDisabled ??= Icon(CheckedBox, 0.5f));
+        check.AddThemeColorOverride("font_hover_color", Accent);
+        check.AddThemeColorOverride("font_hover_pressed_color", Accent);
         AddRow(parent, caption, check);
         return check;
     }
@@ -100,6 +121,14 @@ public static class Ui
         var button = new Button { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         parent.AddChild(button);
         return button;
+    }
+
+    /// <summary>A 20 by 20 icon from SVG <paramref name="shapes"/>, at <paramref name="opacity"/>.</summary>
+    private static Texture2D Icon(string shapes, float opacity)
+    {
+        var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><g opacity='" +
+            opacity.ToString(CultureInfo.InvariantCulture) + "'>" + shapes + "</g></svg>";
+        return DpiTexture.CreateFromString(svg);
     }
 
     /// <summary>A caption and its control, one row of <see cref="Rows"/>.</summary>

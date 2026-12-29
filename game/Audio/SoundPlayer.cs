@@ -40,8 +40,11 @@ public partial class SoundPlayer : Node3D
         }
     }
 
-    /// <summary>Heard as if at the listener: the own player's sounds and the UI.</summary>
-    public void Play(SoundId id)
+    /// <summary>
+    /// Heard as if at the listener: the own player's sounds and the UI; <paramref name="volumeDb"/> on top
+    /// of the sound's own.
+    /// </summary>
+    public void Play(SoundId id, float volumeDb = 0f)
     {
         var stream = _streams[(int)id];
         if (stream == null)
@@ -52,11 +55,12 @@ public partial class SoundPlayer : Node3D
         var voice = _flat[_nextFlat];
         _nextFlat = (_nextFlat + 1) % _flat.Length;
         voice.Bus = SoundPaths.BusOf(id);
+        voice.VolumeDb = volumeDb;
         voice.Stream = stream;
         voice.Play();
     }
 
-    public void PlayAt(SoundId id, Vector3 position)
+    public void PlayAt(SoundId id, Vector3 position, float volumeDb = 0f)
     {
         var stream = _streams[(int)id];
         if (stream == null)
@@ -67,6 +71,7 @@ public partial class SoundPlayer : Node3D
         var voice = _world[_nextWorld];
         _nextWorld = (_nextWorld + 1) % _world.Length;
         voice.GlobalPosition = position;
+        voice.VolumeDb = volumeDb;
         voice.Stream = stream;
         voice.Play();
     }

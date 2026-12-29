@@ -19,10 +19,11 @@ public sealed class ClipStride
 
     private readonly float[] _contacts;
 
-    private ClipStride(float speed, float[] contacts, float length)
+    private ClipStride(float speed, float[] contacts, float leftDown, float length)
     {
         Speed = speed;
         _contacts = contacts;
+        LeftDownFraction = leftDown / length;
         Length = length;
     }
 
@@ -30,6 +31,12 @@ public sealed class ClipStride
     public float Speed { get; }
 
     public float Length { get; }
+
+    /// <summary>
+    /// The part of the loop where the left foot first touches down; 0 if it never does. Walking clips
+    /// line up on it, so switching between them keeps the stride.
+    /// </summary>
+    public float LeftDownFraction { get; }
 
     public int ContactCount => _contacts.Length;
 
@@ -46,6 +53,7 @@ public sealed class ClipStride
         var step = length / samples;
         var contacts = new float[samples * 2];
         var count = AddContacts(leftHeight, step, contacts, 0);
+        var leftDown = Earliest(contacts, count);
         count = AddContacts(rightHeight, step, contacts, count);
         Array.Resize(ref contacts, count);
         Array.Sort(contacts);
@@ -55,7 +63,7 @@ public sealed class ClipStride
         slideCount = AddSlides(rightHeight, rightForward, step, slides, slideCount);
         Array.Sort(slides, 0, slideCount);
         var speed = slideCount > 0 ? slides[slideCount / 2] : 0f;
-        return new ClipStride(speed, contacts, length);
+        return new ClipStride(speed, contacts, leftDown, length);
     }
 
     /// <summary>How fast to play the clip for <paramref name="groundSpeed"/>; 1 if it has no stride.</summary>
@@ -85,6 +93,17 @@ public sealed class ClipStride
         }
 
         return false;
+    }
+
+    private static float Earliest(float[] times, int count)
+    {
+        var earliest = count > 0 ? float.MaxValue : 0f;
+        for (var i = 0; i < count; i++)
+        {
+            earliest = MathF.Min(earliest, times[i]);
+        }
+
+        return earliest;
     }
 
     private static int AddContacts(float[] height, float step, float[] into, int count)

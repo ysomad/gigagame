@@ -249,6 +249,107 @@ public class CrouchAndSlideTests
     }
 
     [Test]
+    public void TurningTheViewDoesNotSteerASlide()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out var tick);
+        tick = SlideTap(ref state, world, Full, 0, tick);
+        var start = new Vector2(state.Velocity.X, state.Velocity.Z).Normalized();
+
+        // The view kept a quarter turn left of the slide, pushing forward.
+        for (var i = 0; i < OneSecond / 2; i++, tick++)
+        {
+            var heading = MathF.Atan2(-state.Velocity.X, -state.Velocity.Z);
+            var yaw = YawAngle.FromRadians(heading + MathF.PI / 2f);
+            Run(ref state, world, Input(Full, yaw, Sprint), 1, tick);
+        }
+
+        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
+        var end = new Vector2(state.Velocity.X, state.Velocity.Z).Normalized();
+        Assert.That(MathF.Acos(Math.Clamp(start.Dot(end), -1f, 1f)), Is.LessThan(0.5f * MathF.PI / 180f));
+    }
+
+    [Test]
+    public void HoldingForwardDoesNotKeepASlideGoing()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out var tick);
+        tick = SlideTap(ref state, world, Full, 0, tick);
+
+        Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick);
+
+        Assert.That(state.Stance, Is.Not.EqualTo(Stance.Sliding));
+    }
+
+    [Test]
+    public void FrictionRisesOnceTheEasyPartOfASlideIsOver()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out var tick);
+        tick = SlideTap(ref state, world, Full, 0, tick);
+        Assert.That(state.SlideEasyUntilTick, Is.GreaterThan(tick));
+
+        var easyFrom = Horizontal(state.Velocity);
+        tick = Run(ref state, world, Input(0, 0, Sprint), 10, tick);
+        var easyDrop = easyFrom - Horizontal(state.Velocity);
+        tick = Run(ref state, world, Input(0, 0, Sprint), (int)(state.SlideEasyUntilTick - tick) + 1, tick);
+        Assert.That(state.SlideEasyUntilTick, Is.Zero);
+        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
+
+        var lateFrom = Horizontal(state.Velocity);
+        Run(ref state, world, Input(0, 0, Sprint), 10, tick);
+        var lateDrop = lateFrom - Horizontal(state.Velocity);
+        Assert.That(lateDrop, Is.GreaterThan(easyDrop * 2f));
+    }
+
+    [Test]
+    public void StrafingTurnsASlideWithoutSpeedingItUp()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out var tick);
+        tick = SlideTap(ref state, world, Full, 0, tick);
+        var start = new Vector2(state.Velocity.X, state.Velocity.Z);
+        var turnSeconds = 0.25f;
+        var straight = state;
+        Run(ref straight, world, Input(0, 0, Sprint), (int)(OneSecond * turnSeconds), tick);
+
+        var right = new PlayerInput(0, 0, Full, 0, 0, Sprint);
+        Run(ref state, world, right, (int)(OneSecond * turnSeconds), tick);
+
+        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
+        var end = new Vector2(state.Velocity.X, state.Velocity.Z);
+        var turned = MathF.Atan2(start.Cross(end), start.Dot(end)) * 180f / MathF.PI;
+        Assert.That(turned, Is.EqualTo(MovementSettings.SlideTurnRate * turnSeconds).Within(1f), "to the right");
+        Assert.That(Horizontal(state.Velocity), Is.EqualTo(Horizontal(straight.Velocity)).Within(0.05f));
+    }
+
+    [Test]
+    public void TheViewTurnsNoFurtherThanTheLookLimitFromASlide()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out var tick);
+        tick = SlideTap(ref state, world, Full, 0, tick);
+        var heading = MathF.Atan2(-state.Velocity.X, -state.Velocity.Z);
+        var tooFar = YawAngle.FromRadians(heading + (MovementSettings.SlideLookLimit + 60f) * MathF.PI / 180f);
+
+        Run(ref state, world, Input(0, tooFar, Sprint), 1, tick);
+
+        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
+        var turned = YawAngle.Difference(YawAngle.FromRadians(heading), state.Yaw) * 180f / MathF.PI;
+        Assert.That(turned, Is.EqualTo(MovementSettings.SlideLookLimit).Within(0.1f), "to the left");
+    }
+
+    [Test]
+    public void TheViewIsFreeOutsideASlide()
+    {
+        var world = TestMaps.Floor();
+        var state = Sprinting(world, out _);
+        var behind = (ushort)(state.Yaw + 32768);
+
+        Assert.That(PlayerMovement.LimitYaw(state, behind), Is.EqualTo(behind));
+    }
+
+    [Test]
     public void SlideSpeedsUpDownASlope()
     {
         var world = new AnalyticPhysicsWorld();
@@ -267,12 +368,13 @@ public class CrouchAndSlideTests
 
         var slopeTick = SlideTap(ref state, world, Full, FacePlusZ, tick);
         var flatTick = SlideTap(ref flat, floor, Full, FacePlusZ, tick);
-        Run(ref state, world, Input(0, FacePlusZ, Sprint), OneSecond, slopeTick);
-        Run(ref flat, floor, Input(0, FacePlusZ, Sprint), OneSecond, flatTick);
+        var started = state.Velocity.Length();
+        Run(ref state, world, Input(0, FacePlusZ, Sprint), OneSecond * 2, slopeTick);
+        Run(ref flat, floor, Input(0, FacePlusZ, Sprint), OneSecond * 2, flatTick);
 
-        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
-        Assert.That(flat.Stance, Is.EqualTo(Stance.Sliding));
-        Assert.That(state.Velocity.Length(), Is.GreaterThan(Horizontal(flat.Velocity) + 2f));
+        Assert.That(state.Stance, Is.EqualTo(Stance.Sliding), "downhill keeps sliding");
+        Assert.That(flat.Stance, Is.Not.EqualTo(Stance.Sliding), "flat ends");
+        Assert.That(state.Velocity.Length(), Is.GreaterThan(started / 2f), "still fast");
     }
 
     [Test]

@@ -113,9 +113,13 @@ jobs:
             "$PWD/client.log", '--', '--connect', '127.0.0.1', '--name', 'Smoke', '--sim-ping', '100', `
             '--sim-loss', '2'
           # The client warms up every model before it plays; the runner is slow. Then the link must hold.
-          for ($i = 0; $i -lt 45 -and -not (Select-String -Path client.log -Pattern 'client Playing' -Quiet `
-              -ErrorAction SilentlyContinue)); $i++) {
+          $waited = 0
+          while ($waited -lt 90) {
+            if ((Test-Path client.log) -and (Select-String -Path client.log -Pattern 'client Playing' -Quiet)) {
+              break
+            }
             Start-Sleep 2
+            $waited += 2
           }
           Start-Sleep 10
           Stop-Process -Id $client.Id, $server.Id -Force -ErrorAction SilentlyContinue

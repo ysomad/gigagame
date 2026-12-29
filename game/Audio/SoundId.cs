@@ -24,8 +24,6 @@ public enum SoundId
     GunExplosion,
     Revolver1Shot,
     Revolver1Reload,
-    SubmachineGun1Shot,
-    SubmachineGun1Reload,
     AssaultRifle1Shot,
     AssaultRifle1Reload,
     AssaultRifle2Shot,

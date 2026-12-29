@@ -102,7 +102,7 @@ public partial class ClientHost : Node3D
     private readonly bool[] _otherWasSliding = new bool[MatchLimits.MaxPlayers];
     private int _othersShown;
     private readonly Camera3D _camera = new();
-    private readonly Viewmodel _viewmodel = GD.Load<PackedScene>(Viewmodel.Scene).Instantiate<Viewmodel>();
+    private readonly Viewmodel _viewmodel = new();
     private readonly PlayerAvatar _ownBody = new(CharacterView.OwnBody);
     private readonly PlayerAvatar _ownShadow = new(CharacterView.OwnShadow);
     private readonly ShotEffects _effects = new();

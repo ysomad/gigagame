@@ -14,7 +14,7 @@ public static class Pistol1
         Texts.Pistol,
         WeaponFamily.Pistol,
         ModelPaths.Pistol1,
-        length: 0.3f,
+        length: 0.375f,
         standInColor: new Color(0.1f, 1f, 0.9f),
         shotSound: SoundId.Pistol1Shot,
         reloadSound: SoundId.Pistol1Reload,

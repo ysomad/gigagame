@@ -81,11 +81,11 @@ deploy/export.sh                                       # release packages; CI do
 ## Hard constraints
 - **C# only.** No GDScript.
 - **No `.tscn` for UI** — build UI in code. Scenes only for maps plus art layouts tuned by eye: a scene per gun
-  (`Assets/Weapons/*.tscn`: model, sight, muzzle and stock markers), a hold bench per gun
-  (`Assets/Holds/<WeaponId>.tscn`, `HoldBench`/`WeaponHold`: `RightHand`/`LeftHand` markers shared by first person
-  and other players, finger curl sliders per hand on its root (`FingerCurl`), `FirstPerson` eye at the hip with
-  `Scoped`, `Side/Chest/Carry` for long guns; draws both views live), `Client/FirstPerson/Viewmodel.tscn`
-  (`[Tool]` preview; shoulders and elbow poles for every gun), a hitbox
+  (`Assets/Weapons/*.tscn`: model, sight, muzzle and stock markers), a hold per gun
+  (`Assets/Holds/<WeaponId>.tscn`, `WeaponHold`: first person `RightHand`/`LeftHand` markers and `FirstPerson` eye at
+  the hip with `Aim`, shoulders and elbows; other players apart under `ThirdPerson` (`Chest/Gun` with its own hands,
+  elbows); `HandPose` grips per view keyed in the skeleton editor; arms by Godot's `TwoBoneIK3D`, both views drawn
+  live), a hitbox
   rig per `BodyId` (`Assets/HitboxRigMale.tscn`, `HitboxRigFemale.tscn`, baked into its `PoseBank`). Editor
   previews: `GameLook`, `WorldFov`, `WeaponFov` (`ViewmodelPreview`). Code reads their transforms, never logic.
 - **`backend/` stays engine-free.**

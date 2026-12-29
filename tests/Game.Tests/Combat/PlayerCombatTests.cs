@@ -179,7 +179,7 @@ public class PlayerCombatTests
     public void HoldingAnEmptyAutomaticWeaponDoesNotReloadUntilPressed()
     {
         var state = Armed();
-        PlayerCombat.Arm(ref state, WeaponId.SubmachineGun1);
+        PlayerCombat.Arm(ref state, WeaponId.Bullpup1);
         state.Ammo = 0;
         state.HeldButtons = Fire;
 
@@ -364,17 +364,17 @@ public class PlayerCombatTests
     public void BloomStopsAtItsMax()
     {
         var state = Armed();
-        PlayerCombat.PickUp(ref state, WeaponId.SubmachineGun1);
-        var smg = WeaponCatalog.Stats(WeaponId.SubmachineGun1);
+        PlayerCombat.PickUp(ref state, WeaponId.Bullpup1);
+        var bullpup = WeaponCatalog.Stats(WeaponId.Bullpup1);
 
         // Most of a magazine, stopping on a shot: bloom builds, none of it recovered yet.
         var shots = 0;
-        for (long tick = 1; shots < smg.Magazine - 1; tick++)
+        for (long tick = 1; shots < bullpup.Magazine - 1; tick++)
         {
             shots += Step(ref state, tick, Fire) == AttackKind.Shot ? 1 : 0;
         }
 
-        Assert.That(state.BloomMilliDegrees, Is.LessThanOrEqualTo((int)MathF.Round(smg.BloomMax * 1000f)));
+        Assert.That(state.BloomMilliDegrees, Is.LessThanOrEqualTo((int)MathF.Round(bullpup.BloomMax * 1000f)));
         Assert.That(state.BloomMilliDegrees, Is.GreaterThan(0));
     }
 

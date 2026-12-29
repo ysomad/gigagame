@@ -1,5 +1,5 @@
-# Tests, exports the clients for Windows, macOS and Linux and the Linux dedicated server, smoke-tests the
-# Linux exports against each other, and on a v* tag publishes them as a GitHub release.
+# Tests, exports the Windows client and the Windows and macOS dedicated servers, smoke-tests the Windows exports
+# against each other on Windows, and on a v* tag publishes them as a GitHub release.
 # Godot exports every platform from Linux; macOS gets Godot's built-in ad-hoc signature (not notarized).
 name: build
 
@@ -85,37 +85,53 @@ jobs:
           fi
           deploy/export.sh
 
-      - name: Smoke test Linux server and client
-        run: |
-          stdbuf -oL export/server/gigagame-server.x86_64 --headless > server.log 2>&1 &
-          server=$!
-          sleep 5
-          stdbuf -oL export/linux/gigagame.x86_64 --headless -- --connect 127.0.0.1 --name Smoke \
-            --sim-ping 100 --sim-loss 2 > client.log 2>&1 &
-          client=$!
-          sleep 25
-          kill "$client" "$server" || true
-          wait || true
-          echo "--- server"; tail -n 20 server.log
-          echo "--- client"; tail -n 20 client.log
-          if grep -q "Unhandled exception" server.log client.log; then
-            echo "::error::unhandled exception in an export"
-            exit 1
-          fi
-          grep -q "client Playing" client.log || { echo "::error::client never started playing"; exit 1; }
-          # Release builds print no per-tick stats; the server's last stats line still counts the client.
-          grep "server tick" server.log | tail -n 1 | grep -q "players 1" \
-            || { echo "::error::client did not stay connected"; exit 1; }
-
       - uses: actions/upload-artifact@v4
         with:
           name: gigagame
           path: export/gigagame-*
           if-no-files-found: error
 
+  smoke:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gigagame
+          path: dist
+
+      - name: Smoke test Windows server and client
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item dist/gigagame-server-windows-*.zip) -DestinationPath server
+          Expand-Archive (Get-Item dist/gigagame-windows-*.zip) -DestinationPath client
+          $server = Start-Process server/gigagame-server.exe -PassThru `
+            -ArgumentList '--headless', '--log-file', "$PWD/server.log"
+          Start-Sleep 5
+          $client = Start-Process client/gigagame.exe -PassThru -ArgumentList '--headless', '--log-file', `
+            "$PWD/client.log", '--', '--connect', '127.0.0.1', '--name', 'Smoke', '--sim-ping', '100', `
+            '--sim-loss', '2'
+          Start-Sleep 25
+          Stop-Process -Id $client.Id, $server.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2
+          "--- server"; Get-Content server.log -Tail 20
+          "--- client"; Get-Content client.log -Tail 20
+          if (Select-String -Path server.log, client.log -Pattern 'Unhandled exception' -Quiet) {
+            "::error::unhandled exception in an export"; exit 1
+          }
+          if (-not (Select-String -Path client.log -Pattern 'client Playing' -Quiet)) {
+            "::error::client never started playing"; exit 1
+          }
+          # Release builds print no per-tick stats; the server's last stats line still counts the client.
+          $last = Select-String -Path server.log -Pattern 'server tick' | Select-Object -Last 1
+          if (-not $last -or $last.Line -notmatch 'players 1') {
+            "::error::client did not stay connected"; exit 1
+          }
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, smoke]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

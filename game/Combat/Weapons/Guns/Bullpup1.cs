@@ -6,7 +6,7 @@ using Godot;
 
 namespace Game.Combat.Weapons.Guns;
 
-/// <summary>Automatic: a compact rifle between the submachine gun and the assault rifle.</summary>
+/// <summary>Automatic: a compact, fast-handling rifle, lighter than the assault rifle.</summary>
 public static class Bullpup1
 {
     public static readonly WeaponDefinition Definition = new(

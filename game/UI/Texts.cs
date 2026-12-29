@@ -56,7 +56,6 @@ public static class Texts
     public static readonly string[] ScreenSpaceAAModes = { "Off", "FXAA", "SMAA" };
     public const string Pistol = "Pistol";
     public const string Revolver = "Revolver";
-    public const string SubmachineGun = "Submachine gun";
     public const string AssaultRifle = "Assault rifle";
     public const string BattleRifle = "Battle rifle";
     public const string Bullpup = "Bullpup";

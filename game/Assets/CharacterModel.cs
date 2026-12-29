@@ -1,3 +1,4 @@
+using Game.Assets.Holds;
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
@@ -16,9 +17,7 @@ namespace Game.Assets;
 /// has: never scaled in code. A model far from the hull's size is warned about at load, and is fixed in the
 /// file or its import settings. Its body takes the pose the simulation gives (<see cref="PlayerPose"/>), the
 /// one the hitboxes have: two clips at their phases, blended, through an <see cref="AnimationTree"/> that only
-/// seeks. A long gun is carried on the chest instead, the stock at the shoulder, both hands put on it by
-/// <see cref="ArmReach"/>: drawn only, the hitboxes keep the clip's arms. The fingers bend on the gun as its hold says
-/// (<see cref="FingerCurl"/>).
+/// seeks. Every gun is held as its own player sees it in first person, both hands on it (<see cref="WeaponInHand"/>).
 /// </summary>
 public partial class CharacterModel : Node3D
 {
@@ -30,35 +29,10 @@ public partial class CharacterModel : Node3D
     private Node3D? _model;
     private readonly BodyId _body;
     private readonly CharacterView _view;
-    private Node3D? _weapon;
-
-    /// <summary>Each weapon's model, made the first time it is held and kept, hidden, when another is.</summary>
-    private readonly Node3D?[] _held = new Node3D?[(int)WeaponCatalog.LastId + 1];
-    private WeaponHold _hold = WeaponHold.Of(WeaponCatalog.Loadout);
+    private WeaponInHand? _inHand;
     private WeaponId _weaponId = WeaponCatalog.Loadout;
     private bool _weaponShown = true;
-    private int _hand = -1;
     private int _hips = -1;
-    private readonly ArmReach _rightReach = new()
-    {
-        RestBody = false, Pole = RightElbowPole, PoleWeight = ElbowPoleWeight,
-    };
-
-    private readonly ArmReach _leftReach = new()
-    {
-        RestBody = false, Pole = LeftElbowPole, PoleWeight = ElbowPoleWeight,
-    };
-
-    private readonly FingerCurl _rightFingers = new();
-    private readonly FingerCurl _leftFingers = new();
-
-    /// <summary>Where the elbows bend toward holding a long gun, in this node's space: out and down.</summary>
-    public static readonly Vector3 RightElbowPole = new(0.9f, 1.55f, 0.35f);
-
-    public static readonly Vector3 LeftElbowPole = new(-0.5f, 0.9f, 0f);
-
-    /// <summary>How much the elbows follow their poles (<see cref="ArmReach.PoleWeight"/>).</summary>
-    public const float ElbowPoleWeight = 0.75f;
     private AnimationTree? _tree;
     private AnimationNodeAnimation? _clip;
     private AnimationNodeAnimation? _from;
@@ -102,10 +76,14 @@ public partial class CharacterModel : Node3D
     }
 
     /// <summary>Where shots leave the held weapon, in world space.</summary>
-    public Vector3 Muzzle => _weapon != null ? _weapon.GlobalTransform * Weapon.Of(_weaponId).Muzzle : GlobalPosition;
+    public Vector3 Muzzle =>
+        HeldWeapon != null ? HeldWeapon.GlobalTransform * Weapon.Of(_weaponId).Muzzle : GlobalPosition;
 
     /// <summary>The held weapon's model as drawn, or null without a hand to hold it.</summary>
-    public Node3D? HeldWeapon => _weapon;
+    public Node3D? HeldWeapon => _inHand?.Model;
+
+    /// <summary>How far, in meters, the hands were drawn last from where the hold puts them: for checks.</summary>
+    public float GripError => _inHand?.GripError ?? 0f;
 
     public override void _Ready()
     {
@@ -317,119 +295,42 @@ public partial class CharacterModel : Node3D
     /// </summary>
     public void ShowWeapon(WeaponId weapon, bool shown)
     {
-        if (weapon != _weaponId && Skeleton != null && _hand >= 0)
+        if (_inHand == null)
         {
             _weaponId = weapon;
-            if (_weapon != null)
-            {
-                _weapon.Visible = false;
-            }
-
-            _hold = WeaponHold.Of(weapon);
-            _weapon = _hold.Found ? Held() : null;
-            CarryOnChest();
-            if (_weapon != null)
-            {
-                _weapon.Visible = shown;
-            }
-
-            _weaponShown = shown;
-        }
-
-        _weaponId = weapon;
-        if (_weapon != null && shown != _weaponShown)
-        {
-            _weapon.Visible = shown;
-        }
-
-        _weaponShown = shown;
-    }
-
-    /// <summary>
-    /// The weapon follows the hand bone each time the skeleton poses, but is not its child: it keeps
-    /// its real size whatever scale the character was imported at.
-    /// </summary>
-    private void AddWeapon(Skeleton3D skeleton)
-    {
-        _hand = skeleton.FindBone(ModelPaths.HandBone);
-        _hold = WeaponHold.Of(_weaponId);
-        if (_hand < 0 || !_hold.Found)
-        {
-            GD.PushWarning("No hand bone or no weapon hold: " + ModelPaths.Hold(_weaponId));
             return;
         }
 
-        _weapon = Held();
-        AddReach(skeleton, _rightReach, ArmSide.Right);
-        AddReach(skeleton, _leftReach, ArmSide.Left);
-        if (_rightFingers.Bind(skeleton, ArmSide.Right) && _leftFingers.Bind(skeleton, ArmSide.Left))
+        if (weapon != _weaponId)
         {
-            skeleton.AddChild(_rightFingers);
-            skeleton.AddChild(_leftFingers);
+            _weaponId = weapon;
+            _inHand.Hold(weapon, WeaponHold.Template(weapon));
+            _weaponShown = !shown;
         }
 
-        CarryOnChest();
-        skeleton.SkeletonUpdated += FollowHand;
-    }
-
-    private void AddReach(Skeleton3D skeleton, ArmReach reach, ArmSide side)
-    {
-        reach.Space = this;
-        reach.Active = false;
-        if (reach.Bind(skeleton, side))
+        if (shown != _weaponShown && _inHand.Model != null)
         {
-            reach.Anchor(skeleton, ModelPaths.UpperChestBone);
-            skeleton.AddChild(reach);
+            _inHand.Model.Visible = shown;
+            _weaponShown = shown;
         }
     }
 
-    /// <summary>
-    /// A long gun on the chest, the back of its stock where its hold carries it, both hands on it as its hold places
-    /// them; any other weapon in the hand, where the clip puts it.
-    /// </summary>
-    private void CarryOnChest()
+    private void AddWeapon(Skeleton3D skeleton)
     {
-        var weapon = Weapon.Of(_weaponId);
-        var carried = _hold.Carry != null && weapon.Stock != null && _hold.LeftHand != null;
-        _rightReach.Active = carried;
-        _leftReach.Active = carried;
-        _rightFingers.Curl = _hold.RightFingers;
-        _leftFingers.Curl = carried ? _hold.LeftFingers : default;
-        if (carried)
+        if (skeleton.FindBone(ModelPaths.HandBone) < 0)
         {
-            var onChest = _hold.Carry!.Value * new Transform3D(Basis.Identity, -weapon.Stock!.Value);
-            _rightReach.Target = onChest * _hold.RightHand;
-            _leftReach.Target = onChest * _hold.LeftHand!.Value;
-        }
-    }
-
-    private void FollowHand()
-    {
-        if (_weapon != null)
-        {
-            var hand = WeaponHold.Unscaled(Skeleton!.GlobalTransform * Skeleton.GetBoneGlobalPose(_hand));
-            _weapon.GlobalTransform = hand * _hold.HandGrip;
-        }
-    }
-
-    /// <summary>The held weapon's model: the one kept from before, or made now.</summary>
-    private Node3D Held()
-    {
-        if (_held[(int)_weaponId] is { } kept)
-        {
-            return kept;
+            GD.PushWarning("No hand bone to hold a weapon: " + ModelPaths.Character(_body));
+            return;
         }
 
-        var holder = new Node3D { TopLevel = true, Visible = _weaponShown };
-        holder.AddChild(Weapon.Of(_weaponId).CreateModel());
-        if (_view == CharacterView.OwnShadow)
+        _inHand = new WeaponInHand(skeleton, this)
         {
-            // Made after _Ready on every weapon change: the shadow's gun must stay unseen like its body.
-            ModelLoader.SetShadowCasting(holder, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
+            Shadow = _view == CharacterView.OwnShadow ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : null,
+        };
+        _inHand.Hold(_weaponId, WeaponHold.Template(_weaponId));
+        if (_inHand.Model != null)
+        {
+            _inHand.Model.Visible = _weaponShown;
         }
-
-        AddChild(holder);
-        _held[(int)_weaponId] = holder;
-        return holder;
     }
 }

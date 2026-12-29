@@ -1,8 +1,8 @@
 Recorded sounds, cut and leveled. CC0 (public domain) unless marked otherwise. No attribution required for CC0.
 
 Shots (*_shot_*): one shot per take, then raised to about -12.5 dB RMS over the first 0.25 s (sniper and shotgun
-about -12) through a tanh soft clip, peak -1 dBFS. assaultrifle2_shot_1/3 are take 2 and submachinegun1_shot_2/3
-take 1, repitched 0.96 and 1.04: the source takes held bursts.
+about -12) through a tanh soft clip, peak -1 dBFS. assaultrifle2_shot_1/3 are take 2, repitched 0.96
+and 1.04: the source takes held bursts.
 
 footstep_1..5   Kenney Impact Sounds, footstep_concrete_000..004, by Kenney (www.kenney.nl)  (CC0)
 jump_1..3       the same concrete steps, pitched up, cut short and quieter
@@ -15,8 +15,6 @@ pistol1_reload  Handgun Reload Sound Effect, by zer0sol
 				https://opengameart.org/content/handgun-reload-sound-effect  (CC0)
 revolver1_shot_1..3  The Free Firearm Sound Library, Smith & Wesson 642 (V_22P.wav, V_27P.wav), first shot of each, take 3 repitched
 				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
-submachinegun1_shot_1..3  The Free Firearm Sound Library, Carl Gustav M45 (G_20P.wav, G_22P.wav, G_24P.wav), first shot of each, take 3 repitched
-				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
 assaultrifle1_shot_1..3  The Free Firearm Sound Library, AR-15 (D_24P.wav, D_32P.wav), first shot of each, take 3 repitched
 				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
 assaultrifle2_shot_1..3  The Free Firearm Sound Library, AK-47 (C_27P.wav, C_28P.wav, C_29P.wav), first shot of each, take 3 repitched
@@ -27,7 +25,7 @@ shotgun1_shot_1..3  The Free Firearm Sound Library, Mossberg (N_26P.wav, N_30P.w
 				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
 sniperrifle1_shot_1..3  The Free Firearm Sound Library, Mosin Nagant (M_21P.wav, M_26P.wav), first shot of each, take 3 repitched
 				https://opengameart.org/content/the-free-firearm-sound-library  (CC0)
-revolver1_reload, submachinegun1_reload  2 Gun Reloads, by starninjas (gun_reload.2.ogg, gun_reload.1.ogg)
+revolver1_reload  2 Gun Reloads, by starninjas (gun_reload.2.ogg)
 				https://opengameart.org/content/2-gun-reloads  (CC0)
 assaultrifle1_reload, assaultrifle2_reload  Gun Reload Sounds, by springyspringo (assaultriflereload1, gunreload1)
 				https://opengameart.org/content/gun-reload-sounds  (CC0)

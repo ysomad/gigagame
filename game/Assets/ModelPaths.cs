@@ -35,7 +35,6 @@ public static class ModelPaths
 
     // The other weapons' scenes, made the same way; long guns are imported at real size.
     public const string Revolver1 = "res://Assets/Weapons/Revolver1.tscn";
-    public const string SubmachineGun1 = "res://Assets/Weapons/SubmachineGun1.tscn";
     public const string AssaultRifle1 = "res://Assets/Weapons/AssaultRifle1.tscn";
     public const string AssaultRifle2 = "res://Assets/Weapons/AssaultRifle2.tscn";
     public const string Bullpup1 = "res://Assets/Weapons/Bullpup1.tscn";
@@ -71,6 +70,7 @@ public static class ModelPaths
     public const string HipsBone = "Hips";
     public const string SpineBone = "Spine";
     public const string UpperChestBone = "UpperChest";
+    public const string HeadBone = "Head";
     public const string UpperArmBone = "RightUpperArm";
     public const string LowerArmBone = "RightLowerArm";
     public const string HandBone = "RightHand";

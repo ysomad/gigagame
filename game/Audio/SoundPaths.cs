@@ -34,8 +34,6 @@ public static class SoundPaths
         SoundId.GunExplosion => Folder + "gun_explosion.tres",
         SoundId.Revolver1Shot => Folder + "revolver1_shot.tres",
         SoundId.Revolver1Reload => Folder + "revolver1_reload.tres",
-        SoundId.SubmachineGun1Shot => Folder + "submachinegun1_shot.tres",
-        SoundId.SubmachineGun1Reload => Folder + "submachinegun1_reload.tres",
         SoundId.AssaultRifle1Shot => Folder + "assaultrifle1_shot.tres",
         SoundId.AssaultRifle1Reload => Folder + "assaultrifle1_reload.tres",
         SoundId.AssaultRifle2Shot => Folder + "assaultrifle2_shot.tres",

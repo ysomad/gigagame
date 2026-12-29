@@ -39,12 +39,6 @@ public partial class Main : Node
             return;
         }
 
-        if (!string.IsNullOrEmpty(OS.GetEnvironment("GIGA_VM_SHOTS")))
-        {
-            AddChild(new ViewmodelShots());
-            return;
-        }
-
         if (options.IsWeaponIconBake)
         {
             AddChild(new WeaponIconBaker());

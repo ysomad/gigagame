@@ -35,7 +35,7 @@ Server and clients from a terminal:
 ```bash
 godot-mono --headless --path game -- --server     # dedicated server, settings in game/dev.cfg
 godot-mono --path game                            # client; hosts locally if no server is running
-deploy/export.sh                                  # release packages in export/: 3 clients + Linux server
+deploy/export.sh                                  # release packages in export/: Windows client, Windows + macOS servers
 ```
 
 Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
@@ -85,8 +85,8 @@ only the database with `docker compose -f deploy/docker-compose.yml up postgres`
 `dotnet run --project backend`.
 
 ## TODO
-- [ ] виды оружий новые
-- [ ] спаунпоинты
+- [ ] viewmodel нормальный
+- [ ] сервер для macos, windows
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range

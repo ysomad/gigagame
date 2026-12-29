@@ -14,7 +14,7 @@ public static class Revolver1
         Texts.Revolver,
         WeaponFamily.Pistol,
         ModelPaths.Revolver1,
-        length: 0.389f,
+        length: 0.486f,
         standInColor: new Color(1f, 0.8f, 0.2f),
         shotSound: SoundId.Revolver1Shot,
         reloadSound: SoundId.Revolver1Reload,

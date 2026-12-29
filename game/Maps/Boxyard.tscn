@@ -635,5 +635,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -12)
 [node name="PickupSniperRifle1" type="Marker3D" parent="." unique_id=910886541]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 6.24, -31)
 
-[node name="PickupSubmachineGun1" type="Marker3D" parent="." unique_id=2067917482]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 2, -5)

@@ -54,22 +54,34 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   `--pose-check` (engine test) holds them within 1 cm. Bank hash is in `Tuning.Hash`. Without model or rig,
   and in tests, `PoseBank.CreateDefault` is a still body from the hull, lowered per stance. F5 (debug) draws
   the capsules.
-- **Hold and viewmodel layout are edited in the editor (2026-12-29: per gun).** Each gun has a hold bench
-  (`Assets/Holds/<WeaponId>.tscn`, `HoldBench`): the gun at the origin, `RightHand`/`LeftHand` markers (hand bones in
-  the gun's space) shared by the own arms and other players, `FirstPerson` (the eye at the hip, `Scoped` distance,
-  preview camera), finger curl sliders per hand on the root (`HandCurl`, bent on top of the clip's fingers by
-  `FingerCurl`), and beside it the character holding a copy as the game does (`Side/Chest/Carry`: a long gun's
-  stock on the chest). Both views draw live while markers are dragged; the game reads the saved scene through
-  `WeaponHold`. `Client/FirstPerson/Viewmodel.tscn` keeps what the body gives every gun: shoulders, elbow poles, a
-  preview camera. Editor previews show imported materials (true 3D view); `GameLook` turns on the game's shader with
-  `WorldFov`/`WeaponFov` for the exact frame through the preview camera. `--hold-check` (engine test) checks every
-  bench and that the hands land on their markers. The IK elbow goes where the wrist stays straight and the forearm
-  takes the hand's roll.
+- **Hold and viewmodel layout: one scene per gun, every place a node (2026-12-29 rewrite).** `Assets/Holds/<WeaponId>
+  .tscn` (`WeaponHold`): `Gun` at the origin, `RightHand`/`LeftHand` (wrist bones in the gun's space) of the own arms;
+  `FirstPerson` = the eye at the hip with `Aim` (scoped distance), `RightShoulder`, `LeftShoulder`, `RightElbow`,
+  `LeftElbow` and a preview camera; `HandPose` (AnimationPlayer, library `<WeaponId>Grip.tres`, animations `grip` and
+  `third_person_grip`): finger bone rotations keyed in the skeleton editor on the `ThirdPerson` character (editor only).
+  Arms use Godot's own `TwoBoneIK3D` (pole = elbow node) + `CopyTransformModifier3D` (hand turn) aimed at the nodes
+  (`ArmRig`), fingers by `HandPoseModifier`; all run in the editor, so dragging a node moves both views live through the
+  game's own code (`ViewmodelArms`, `ArmRig`, `ChestAnchor`). A shoulder slides straight ahead when its hand is out of
+  reach (scoped, long guns), but never into view at the weapon FOV: past the screen's bottom edge it goes down along it
+  instead, so the arm always runs off the screen (`ViewmodelArms.KeepCutOutOfView`). Other players hold each gun by its
+  own third-person nodes, tuned apart from first person: `ThirdPerson/Chest/Gun` (the gun, in the character's axes, on
+  an anchor kept at the upper chest bone by `ChestAnchor` so it follows crouch and run yet points ahead whatever the
+  clip twists the torso to), `RightHand`/`LeftHand` under it, `RightElbow`/`LeftElbow` poles, the `third_person_grip`
+  fingers. Long guns sit with the stock in the right shoulder, the support hand as far forward as the arm reaches;
+  pistols in both hands. A view without a `LeftHand` leaves the left arm on the clip. The support hand holds a long
+  gun as in Counter-Strike: palm up under the handguard, knuckles just right of its underside, fingers curled up the
+  right side, thumb along the left. `ForearmRoll` turns the forearm about its length to the hand's twist, so a wrist
+  only bends; the first-person right shoulder sits high and behind the eye (`FirstPerson/RightShoulder`) so the
+  forearm runs into the grip, not up from below. Editor previews show imported
+  materials; `GameLook` turns on the game's shader with `WorldFov`/`WeaponFov` through the preview camera.
+  `--hold-check` (engine test): every hold has its nodes and grips, hands within 1 cm in both views, the gun at real
+  size in both.
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.
 
 - **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
-  version; launchers out, they need projectiles): Pistol1, Revolver1 (family Pistol), SubmachineGun1,
-  AssaultRifle1, AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle). The library has
+  version; launchers out, they need projectiles): Pistol1, Revolver1 (family Pistol), AssaultRifle1,
+  AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle); SubmachineGun1 dropped
+  2026-12-30, too like the bullpup. The library has
   pistol clips only, so long guns play them too: one pose bank for all. `WeaponStats.Automatic` fires while held.
   Pellets: a fixed pattern (`PelletPattern`), no randomness; the server sums a victim's pellets into one hit.
 - **Pickups, not switching:** everyone spawns with the pistol. Map markers `Pickup<WeaponId>[_x]` (`MapPickups`,
@@ -147,10 +159,10 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 ### Client
 
 - Shooter's own effects at once (muzzle flash, tracer, sound); damage, markers, kills only from server events.
-- Viewmodel: weapon plus own right arm, the mannequin cut at load to the arm's triangles, in the own color.
-  Fixed shoulder, two-bone IK to the grip, fingers from the clip others see. Render layer 2, second camera
-  in a transparent `SubViewport`, so it never sinks into walls. Recoil tween; a reload dips the pistol half
-  out of view, bumps as the magazine goes in, racks on the way up. Others see the reload clip.
+- Viewmodel: the gun's hold plus both own arms, the mannequin cut at load to each arm's triangles, in the own
+  color, reaching for the hold's nodes (see the hold decision above); drawn in the main frame by
+  `ViewmodelMaterial` with its own FOV, so it never sinks into walls. Recoil; a reload dips the gun, bumps as the
+  magazine goes in, racks on the way up. Others see the reload clip.
 - Other players: same models in the interpolated `PlayerPose`.
 - Dead: camera drops, "respawn in N" text.
 

@@ -1,36 +1,66 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cvyjdow2ejn3y"]
 
-[ext_resource type="Script" uid="uid://bubamn8h3oqt1" path="res://Assets/Holds/HoldBench.cs" id="1_bench"]
+[ext_resource type="Script" uid="uid://bubamn8h3oqt1" path="res://Assets/Holds/WeaponHold.cs" id="1_hold"]
 [ext_resource type="PackedScene" path="res://Assets/Weapons/SniperRifle1.tscn" id="2_gun"]
 [ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="3_character"]
+[ext_resource type="AnimationLibrary" path="res://Assets/Holds/SniperRifle1Grip.tres" id="4_grip"]
 
-[node name="SniperRifle1Hold" type="Node3D"]
-script = ExtResource("1_bench")
+[node name="SniperRifle1Hold" type="Node3D" unique_id=234405191]
+script = ExtResource("1_hold")
 
-[node name="Gun" parent="." instance=ExtResource("2_gun")]
+[node name="Gun" parent="." unique_id=203571718 instance=ExtResource("2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="."]
+[node name="RightHand" type="Marker3D" parent="." unique_id=1924247575]
 transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.0379, -0.0465, 0.1364)
 
-[node name="LeftHand" type="Marker3D" parent="."]
-transform = Transform3D(0.1866, 0.9712, -0.1483, 0.028, 0.1457, 0.9889, 0.982, -0.1887, 0, -0.0969, -0.0338, -0.6)
+[node name="LeftHand" type="Marker3D" parent="." unique_id=1541750207]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.072, 0, -0.529)
 
-[node name="FirstPerson" type="Node3D" parent="."]
+[node name="FirstPerson" type="Node3D" parent="." unique_id=337202266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2612, 0.5008)
 
-[node name="Scoped" type="Marker3D" parent="FirstPerson"]
+[node name="Aim" type="Marker3D" parent="FirstPerson" unique_id=1642625686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.18)
 
-[node name="Camera" type="Camera3D" parent="FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="FirstPerson" unique_id=1882882538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
+
+[node name="RightElbow" type="Marker3D" parent="FirstPerson" unique_id=1596131113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
+
+[node name="LeftShoulder" type="Marker3D" parent="FirstPerson" unique_id=1015732377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
+
+[node name="LeftElbow" type="Marker3D" parent="FirstPerson" unique_id=816803454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
+
+[node name="Camera" type="Camera3D" parent="FirstPerson" unique_id=234511443]
+fov = 70.0
 near = 0.02
 
-[node name="Side" type="Node3D" parent="."]
+[node name="ThirdPerson" type="Node3D" parent="." unique_id=777184490]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1.45, 0)
 
-[node name="Character" parent="Side" instance=ExtResource("3_character")]
+[node name="Character" parent="ThirdPerson" unique_id=676329558 instance=ExtResource("3_character")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[node name="Chest" type="Node3D" parent="Side"]
+[node name="Chest" type="Node3D" parent="ThirdPerson" unique_id=424122972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00079131126, 1.5293951, 0.06711758)
 
-[node name="Carry" type="Node3D" parent="Side/Chest"]
-transform = Transform3D(-0.7916, -0.0975, -0.6032, 0.0553, 0.9717, -0.2297, 0.6085, -0.2152, -0.7638, -0.1286, 0.0625, 0.1051)
+[node name="Gun" parent="ThirdPerson/Chest" unique_id=1120130810 instance=ExtResource("2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.166139, -0.462237)
+
+[node name="RightHand" type="Marker3D" parent="ThirdPerson/Chest/Gun" unique_id=783745459]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.0379, -0.0465, 0.1364)
+
+[node name="LeftHand" type="Marker3D" parent="ThirdPerson/Chest/Gun" unique_id=1151560098]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, -0.0046746, -0.13651)
+
+[node name="RightElbow" type="Marker3D" parent="ThirdPerson" unique_id=890092315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="ThirdPerson" unique_id=1616181142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="." unique_id=2073701702]
+libraries/ = ExtResource("4_grip")

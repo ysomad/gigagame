@@ -3,8 +3,7 @@ namespace Game.Audio;
 /// <summary>
 /// The only place that knows sound files. Each is an <c>AudioStreamRandomizer</c> resource in
 /// <c>res://Audio/Sounds/</c> (variations, random pitch and volume) over recorded sounds in
-/// <c>res://Audio/Recorded/</c> (sources and licences in its License.txt) or synthesized ones in
-/// <c>res://Audio/Synth/</c>.
+/// <c>res://Audio/Recorded/</c> (sources and licences in its License.txt).
 /// A missing file plays nothing, so the game runs before the packs are imported.
 /// </summary>
 public static class SoundPaths
@@ -18,7 +17,6 @@ public static class SoundPaths
         SoundId.Pistol1Shot => Folder + "pistol1_shot.tres",
         SoundId.Pistol1Reload => Folder + "pistol1_reload.tres",
         SoundId.HitMarker => Folder + "hit_marker.tres",
-        SoundId.Hurt => Folder + "hurt.tres",
         SoundId.MinecraftPillagerDeath => Folder + "minecraft_pillager_death.tres",
         SoundId.Tf2ScoutDeath => Folder + "tf2_scout_death.tres",
         SoundId.Tf2SpyDeath => Folder + "tf2_spy_death.tres",

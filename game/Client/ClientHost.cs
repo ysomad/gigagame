@@ -495,7 +495,6 @@ public partial class ClientHost : Node3D
         if (hit.VictimId == ownId)
         {
             _crosshair.ShowDamage(ScreenAngleTo(hit.Position));
-            _sounds.Play(SoundId.Hurt);
         }
     }
 

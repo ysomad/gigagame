@@ -6,7 +6,6 @@ public enum SoundId
     Pistol1Shot,
     Pistol1Reload,
     HitMarker,
-    Hurt,
     MinecraftPillagerDeath,
     Tf2ScoutDeath,
     Tf2SpyDeath,

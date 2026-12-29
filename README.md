@@ -59,8 +59,8 @@ fires), R reload, Esc opens the settings menu.
 Models are Quaternius packs (CC0) in `game/Models/Quaternius/`, named in `game/Assets/ModelPaths.cs`.
 Sounds are `AudioStreamRandomizer` resources in `game/Audio/Sounds/` (named in `game/Audio/SoundPaths.cs`)
 over recordings in `game/Audio/Recorded/` (sources and licences in its `License.txt`; the hit marker
-and death voices are placeholders not cleared for release) and synthesized ones in
-`game/Audio/Synth/`. A missing model draws a glowing box; a missing sound plays nothing.
+and death voices are placeholders not cleared for release). A missing model draws a glowing box; a missing
+sound plays nothing.
 
 ## Backend
 

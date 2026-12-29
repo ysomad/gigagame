@@ -14,7 +14,7 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
 - **Player collision on.** Rewound positions are for hit tests only, never collision.
 - **Health only**, no armor, sent only to its owner. No speedometer.
 - **Placeholder art and audio: CC0.** Models from Quaternius (Universal Animation Library 2 mannequins,
-  Ultimate Gun Pack); sounds recorded and synthesized in `game/Audio/Recorded`, `Synth`.
+  Ultimate Gun Pack); sounds recorded in `game/Audio/Recorded`.
 - **First-person hands are the player model** (see Viewmodel). Weapons are separate models, never baked
   into arms. No legs in first person.
 - **No translations for now.** Player-facing text is English in code, marked `// TODO: translate` — a

@@ -33,6 +33,9 @@ public sealed class LaunchOptions
     /// <summary>Overrides the saved name, to tell several local clients apart.</summary>
     public string? PlayerName { get; private set; }
 
+    /// <summary>A development run with no <c>--name</c>: each run joins under a new random name.</summary>
+    public bool RandomizesName => IsEditorRun && PlayerName == null && !IsServer;
+
     /// <summary>Overrides the saved body (<c>--body Male|Female</c>), to test both from one machine.</summary>
     public BodyId? Body { get; private set; }
 

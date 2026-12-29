@@ -24,6 +24,24 @@ public class SpawnPickerTests
     }
 
     [Test]
+    public void AsFarFromTheNearestGoesToTheSpawnFarthestFromAllEnemies()
+    {
+        // Every spawn is 10 from the enemy at the origin; spawn 2 is also farthest from the one at -Z.
+        var spawns = new SpawnPoint[]
+        {
+            new(new Vector3(-10f, 0f, 0f), 0),
+            new(new Vector3(10f, 0f, 0f), 0),
+            new(new Vector3(0f, 0f, 10f), 0),
+        };
+        var players = new[] { Player(1, Vector3.Zero), Player(2, new Vector3(0f, 0f, -20f)) };
+        var random = new SeededRandom(1);
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.That(SpawnPicker.Pick(spawns, players, 3, SpawnPicker.NoSpawn, random), Is.EqualTo(2));
+        }
+    }
+
+    [Test]
     public void DeadPlayersAndTheSpawnerDoNotCount()
     {
         var dead = Player(1, new Vector3(10f, 0f, 0f));

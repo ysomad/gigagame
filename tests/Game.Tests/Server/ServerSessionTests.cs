@@ -32,6 +32,15 @@ public class ServerSessionTests
     }
 
     [Test]
+    public void FirstEntityIdFollowsTheSeedAndIsNeverZero()
+    {
+        Assert.That(ServerSession.FirstEntityId(0), Is.EqualTo(1));
+        Assert.That(ServerSession.FirstEntityId(41), Is.EqualTo(42));
+        Assert.That(ServerSession.FirstEntityId(MatchLimits.MaxEntityId), Is.EqualTo(1));
+        Assert.That(ServerSession.FirstEntityId(uint.MaxValue), Is.InRange(1, MatchLimits.MaxEntityId));
+    }
+
+    [Test]
     public void HelloGetsWelcomeAndSpawnsPlayer()
     {
         Join(out var entityId);

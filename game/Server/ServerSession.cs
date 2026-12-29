@@ -36,7 +36,7 @@ public sealed class ServerSession
     private readonly byte[] _sendBuffer = new byte[PacketLimits.MaxPacketBytes];
     private readonly uint _tuningHash;
     private readonly string _mapName;
-    private int _nextEntityId = 1;
+    private int _nextEntityId;
 
     /// <param name="mapName">Sent to joining clients; <paramref name="world"/> and the spawns are this map.</param>
     public ServerSession(
@@ -57,6 +57,7 @@ public sealed class ServerSession
         _mapName = mapName;
         _spawns = spawns.ToArray();
         _random = new SeededRandom(matchSeed);
+        _nextEntityId = FirstEntityId(matchSeed);
         _tuningHash = Tuning.Hash();
         for (var i = 0; i < _slots.Length; i++)
         {
@@ -215,6 +216,12 @@ public sealed class ServerSession
             }
         }
     }
+
+    /// <summary>
+    /// Ids start where the seed says, so the first player of each match gets a different color and death voice
+    /// (both follow the id); 0 is never an id.
+    /// </summary>
+    public static int FirstEntityId(uint matchSeed) => 1 + (int)(matchSeed % MatchLimits.MaxEntityId);
 
     private int TakeEntityId()
     {

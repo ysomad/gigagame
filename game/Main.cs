@@ -102,7 +102,8 @@ public partial class Main : Node
         _serverEnet?.Dispose();
     }
 
-    private static uint NewMatchSeed() => (uint)System.Environment.TickCount;
+    /// <summary>Truly random per match; the simulation then draws only from it, never from the system.</summary>
+    private static uint NewMatchSeed() => (uint)System.Random.Shared.NextInt64(0, (long)uint.MaxValue + 1);
 
     /// <summary>Development only: a server in this process unless one already listens on the port.</summary>
     private void StartLocalServer(int port, GodotPhysicsWorld world, MapHost maps)

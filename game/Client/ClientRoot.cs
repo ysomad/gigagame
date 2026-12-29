@@ -7,6 +7,7 @@ using Game.Simulation;
 using Game.UI;
 
 using System;
+using System.Globalization;
 
 using Godot;
 
@@ -68,7 +69,7 @@ public partial class ClientRoot : Node
         }
 
         var transport = new CountingTransport(LinkSimulation.Wrap(_enet, _options));
-        var name = _options.PlayerName ?? _settings.Name;
+        var name = _options.RandomizesName ? RandomDebugName() : _options.PlayerName ?? _settings.Name;
         var session = new ClientSession(transport, _world, name, _options.Body ?? _settings.Body);
         _connection = new Node { Name = "Connection" };
         AddChild(_connection);
@@ -85,6 +86,10 @@ public partial class ClientRoot : Node
         _screen.Visible = false;
         GD.Print("client connecting to ", host, ":", port, " as ", name);
     }
+
+    /// <summary>Development runs only: not a shown text, so not translated.</summary>
+    private static string RandomDebugName() =>
+        PlayerName.Fallback + Random.Shared.Next(1000, 10000).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Drops the connection; with a reason, shows the connect screen again.</summary>
     private void End(string? reason)

@@ -7,15 +7,16 @@ using System;
 namespace Game.Combat;
 
 /// <summary>
-/// Picks the spawn farthest from the living enemies, never the one the player last spawned at (unless the map has
-/// no other); ties go to the match's random.
+/// Picks the spawn farthest from the nearest living enemy, never the one the player last spawned at (unless the map
+/// has no other). Spawns as far from the nearest go to the one farthest from all enemies together; ties left go to
+/// the match's random.
 /// </summary>
 public static class SpawnPicker
 {
     /// <summary>The player has not spawned yet: every spawn is allowed.</summary>
     public const int NoSpawn = -1;
 
-    /// <summary>Spawns this close in distance count as a tie.</summary>
+    /// <summary>Spawns this close in (squared) distance count as a tie.</summary>
     private const float TieTolerance = 0.01f;
 
     /// <summary>
@@ -32,7 +33,8 @@ public static class SpawnPicker
     {
         var skipped = spawns.Length > 1 ? lastSpawn : NoSpawn;
         var best = -1;
-        var bestDistance = float.MinValue;
+        var bestNearest = 0f;
+        var bestTotal = 0f;
         var ties = 0;
         for (var i = 0; i < spawns.Length; i++)
         {
@@ -41,39 +43,64 @@ public static class SpawnPicker
                 continue;
             }
 
-            var distance = NearestEnemyDistanceSquared(spawns[i], players, spawningEntityId);
-            if (best >= 0 && MathF.Abs(distance - bestDistance) <= TieTolerance)
+            MeasureEnemies(spawns[i], players, spawningEntityId, out var nearest, out var total);
+            var order = best < 0 ? 1 : Compare(nearest, total, bestNearest, bestTotal);
+            if (order > 0)
+            {
+                best = i;
+                bestNearest = nearest;
+                bestTotal = total;
+                ties = 1;
+            }
+            else if (order == 0)
             {
                 // Reservoir pick: each tied spawn ends up chosen with equal chance.
                 ties++;
                 best = random.NextInt(0, ties) == 0 ? i : best;
-            }
-            else if (distance > bestDistance)
-            {
-                best = i;
-                bestDistance = distance;
-                ties = 1;
             }
         }
 
         return best;
     }
 
-    private static float NearestEnemyDistanceSquared(
+    /// <summary>Positive if the first spawn is farther from enemies, by nearest then total distance.</summary>
+    private static int Compare(float nearest, float total, float otherNearest, float otherTotal)
+    {
+        if (MathF.Abs(nearest - otherNearest) > TieTolerance)
+        {
+            return nearest > otherNearest ? 1 : -1;
+        }
+
+        if (MathF.Abs(total - otherTotal) > TieTolerance)
+        {
+            return total > otherTotal ? 1 : -1;
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Squared distance to the nearest living enemy (<see cref="float.MaxValue"/> with none) and the sum of the
+    /// distances to all of them.
+    /// </summary>
+    private static void MeasureEnemies(
         in SpawnPoint spawn,
         ReadOnlySpan<PlayerState> players,
-        int spawningEntityId)
+        int spawningEntityId,
+        out float nearest,
+        out float total)
     {
-        var nearest = float.MaxValue;
+        nearest = float.MaxValue;
+        total = 0f;
         for (var i = 0; i < players.Length; i++)
         {
             if (players[i].IsAlive && players[i].EntityId != spawningEntityId)
             {
-                nearest = MathF.Min(nearest, spawn.Feet.DistanceSquaredTo(players[i].Position));
+                var distanceSquared = spawn.Feet.DistanceSquaredTo(players[i].Position);
+                nearest = MathF.Min(nearest, distanceSquared);
+                total += MathF.Sqrt(distanceSquared);
             }
         }
-
-        return nearest;
     }
 
     private static bool IsBlocked(in SpawnPoint spawn, ReadOnlySpan<PlayerState> players, int spawningEntityId)

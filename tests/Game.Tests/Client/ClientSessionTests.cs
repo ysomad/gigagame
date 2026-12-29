@@ -19,6 +19,7 @@ public class ClientSessionTests
         var client = match.Client(0);
         Assert.That(client.State, Is.EqualTo(ClientState.Playing));
         Assert.That(match.Server.TryGetPlayer(client.OwnEntityId, out _), Is.True);
+        Assert.That(client.OwnEntityId, Is.EqualTo(ServerSession.FirstEntityId(MatchHarness.MatchSeed)));
         Assert.That(client.MatchSeed, Is.EqualTo(MatchHarness.MatchSeed));
         Assert.That(client.MapName, Is.EqualTo(TestMaps.ArenaName));
     }

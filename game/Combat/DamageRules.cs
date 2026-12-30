@@ -74,7 +74,6 @@ public static class DamageRules
         player.Stance = Stance.Standing;
         player.SlideReadyTick = 0;
         player.SlideEasyUntilTick = 0;
-        player.SlideTapUntilTick = 0;
         player.CrouchOwedUntilTick = 0;
         player.LifeState = LifeState.Alive;
         player.Health = WeaponSettings.MaxHealth;

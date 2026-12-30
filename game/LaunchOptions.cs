@@ -1,6 +1,6 @@
 using Game.Net.LinkSim;
-using Game.Net.Players;
 using Game.Net.Transport;
+using Game.Players;
 using Game.Server;
 using Game.Simulation;
 
@@ -29,8 +29,10 @@ public sealed class LaunchOptions
     /// A development run with no role or address given: the client also starts a server in the same
     /// process if none is listening yet, so F5 alone is playable. Exported games never host.
     /// </summary>
-    public bool StartsLocalServer => IsEditorRun && !IsServer && !HasHost && !IsPhysicsCheck && !IsPoseCheck
-        && !IsHoldCheck && !IsWeaponIconBake;
+    public bool StartsLocalServer => IsEditorRun && !IsServer && !HasHost && !RunsTool;
+
+    /// <summary>A development check or bake: editor binary only, never in an exported game.</summary>
+    private bool RunsTool => IsPhysicsCheck || IsPoseCheck || IsWeaponSetupCheck || IsWeaponIconBake;
 
     /// <summary>Skip the connect screen: an address was given, or this is a development run.</summary>
     public bool ConnectsAtOnce => HasHost || StartsLocalServer;
@@ -54,8 +56,8 @@ public sealed class LaunchOptions
     /// <summary>Check the drawn body against the hitbox poses, print, quit with 1 on failure.</summary>
     public bool IsPoseCheck { get; private set; }
 
-    /// <summary>Check every gun's hold bench and where it puts the hands, print, quit with 1 on failure.</summary>
-    public bool IsHoldCheck { get; private set; }
+    /// <summary>Check every gun's viewmodel and worldmodel and where they put the hands, print, quit with 1 on failure.</summary>
+    public bool IsWeaponSetupCheck { get; private set; }
 
     /// <summary>Bake the weapon icons from the models (the build runs it), quit with 1 on failure.</summary>
     public bool IsWeaponIconBake { get; private set; }
@@ -78,7 +80,7 @@ public sealed class LaunchOptions
     private string? ClientOption { get; set; }
 
     /// <summary>
-    /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--hold-check</c>,
+    /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--weapon-setup-check</c>,
     /// <c>--bake-weapon-icons</c>, <c>--connect HOST</c>,
     /// <c>--port N</c>, <c>--sim-ping MS</c>, <c>--sim-jitter MS</c>, <c>--sim-loss PERCENT</c>,
     /// <c>--debug-overlay</c>, <c>--name NAME</c>, <c>--body Male|Female</c>.
@@ -87,6 +89,11 @@ public sealed class LaunchOptions
     {
         var options = new LaunchOptions { IsServer = hasDedicatedServerFeature, IsEditorRun = isEditorRun };
         options.ParseArguments(arguments);
+        if (options.RunsTool && !isEditorRun)
+        {
+            throw new ArgumentException("checks and bakes run only with the editor binary");
+        }
+
         if (options.IsServer && options.ClientOption != null)
         {
             throw new ArgumentException(
@@ -112,8 +119,8 @@ public sealed class LaunchOptions
                 case "--pose-check":
                     IsPoseCheck = true;
                     continue;
-                case "--hold-check":
-                    IsHoldCheck = true;
+                case "--weapon-setup-check":
+                    IsWeaponSetupCheck = true;
                     continue;
                 case "--bake-weapon-icons":
                     IsWeaponIconBake = true;

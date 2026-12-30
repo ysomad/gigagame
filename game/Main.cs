@@ -1,6 +1,5 @@
 using Game.Assets;
 using Game.Client;
-using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Debug;
 using Game.Maps;
@@ -62,9 +61,9 @@ public partial class Main : Node
             return;
         }
 
-        if (options.IsHoldCheck)
+        if (options.IsWeaponSetupCheck)
         {
-            AddChild(new HoldCheck());
+            AddChild(new WeaponSetupCheck());
             return;
         }
 
@@ -117,7 +116,7 @@ public partial class Main : Node
         _errors = new ErrorLog();
         OS.AddLogger(_errors);
         AddChild(new ClientRoot(world, maps, GameSettings.Load(), options));
-        AddChild(new ErrorDialog(_errors));
+        AddChild(ErrorDialog.Create(_errors));
     }
 
     public override void _ExitTree()

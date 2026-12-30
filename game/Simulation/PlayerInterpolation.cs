@@ -12,6 +12,12 @@ namespace Game.Simulation;
 public static class PlayerInterpolation
 {
     /// <summary>
+    /// How far behind the newest snapshot others are drawn: three snapshot intervals, so one lost snapshot still
+    /// leaves two to draw between. The server's lag compensation assumes the same delay.
+    /// </summary>
+    public const int InterpolationDelayTicks = SimulationRate.TicksPerSnapshot * 3;
+
+    /// <summary>
     /// Position, velocity, yaw and pose blended; everything else from <paramref name="to"/>. Never blends two
     /// lives or a death: then <paramref name="to"/> as it is.
     /// </summary>

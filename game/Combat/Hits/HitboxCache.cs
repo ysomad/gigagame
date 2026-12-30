@@ -41,10 +41,16 @@ public sealed class HitboxCache
         Array.Clear(_posed, 0, Math.Min(targets.Length, _posed.Length));
     }
 
-    /// <summary><see cref="Hitboxes.TryHit(in PlayerState, Vector3, Vector3, out BodyPart, out float)"/> for
+    /// <summary><see cref="Hitboxes.TryHit(in PlayerState, Vector3, Vector3, float, out BodyPart, out float)"/> for
     /// target <paramref name="index"/> of the last <see cref="Reset"/>, posing it only once.</summary>
     public bool TryHit(
-        int index, in PlayerState target, Vector3 from, Vector3 motion, out BodyPart part, out float fraction) =>
-        Hitboxes.TryHit(target, from, motion, _ends.AsSpan(index * _stride, _stride), ref _posed[index], out part,
-            out fraction);
+        int index,
+        in PlayerState target,
+        Vector3 from,
+        Vector3 motion,
+        float bulletRadius,
+        out BodyPart part,
+        out float fraction) =>
+        Hitboxes.TryHit(target, from, motion, bulletRadius, _ends.AsSpan(index * _stride, _stride), ref _posed[index],
+            out part, out fraction);
 }

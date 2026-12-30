@@ -10,49 +10,14 @@ namespace Game.UI;
 /// </summary>
 public static class Texts
 {
-    public const string Title = "gigagame";
-    public const string Address = "Server address";
-    public const string Port = "Port";
-    public const string Name = "Name";
-    public const string Body = "Character";
 
     /// <summary>One per <see cref="Simulation.BodyId"/>, in its order.</summary>
     public static readonly string[] Bodies = { "Male", "Female" };
-    public const string Connect = "Connect";
     public const string LoadingMap = "Loading the map.";
-    public const string Quit = "Quit";
-    public const string ErrorTitle = "Error";
-    public const string Copy = "Copy";
-    public const string Close = "Close";
-    public const string Resume = "Resume";
-    public const string Disconnect = "Disconnect";
-    public const string Settings = "Settings";
-    public const string Sensitivity = "Mouse sensitivity";
-    public const string FieldOfView = "Field of view";
-    public const string DisplayMode = "Display mode";
-    public const string Resolution = "Resolution";
 
     /// <summary>One per <see cref="Settings.DisplayMode"/>, in its order.</summary>
     public static readonly string[] DisplayModes = { "Windowed", "Borderless", "Fullscreen" };
-    public const string MasterVolume = "Master volume";
-    public const string EffectsVolume = "Effects volume";
-    public const string InterfaceVolume = "Interface volume";
     public const string Reloading = "Reloading";
-    public const string GameTab = "Game";
-    public const string GraphicsTab = "Graphics";
-    public const string AudioTab = "Audio";
-    public const string ShowFps = "Show frames per second";
-    public const string ShowPing = "Show ping and packet loss";
-    public const string Preset = "Preset";
-    public const string RenderScale = "Render scale";
-    public const string Msaa = "Multisample anti-aliasing";
-    public const string ScreenSpaceAA = "Screen anti-aliasing";
-    public const string Shadows = "Shadows";
-    public const string AmbientOcclusion = "Ambient occlusion";
-    public const string IndirectLight = "Indirect light";
-    public const string Glow = "Glow";
-    public const string Brightness = "Brightness";
-    public const string ViewmodelFov = "Weapon field of view";
     public static readonly string[] Presets = { "Low", "Medium", "High", "Ultra" };
     public static readonly string[] Qualities = { "Off", "Low", "Medium", "High" };
     public static readonly string[] MsaaLevels = { "Off", "2x", "4x", "8x" };
@@ -64,14 +29,7 @@ public static class Texts
     public const string Bullpup = "Bullpup";
     public const string Shotgun = "Shotgun";
     public const string SniperRifle = "Sniper rifle";
-    public const string ExplosionSkill = "Explode";
-    public const string PrimaryKey = "1";
-    public const string SecondaryKey = "2";
-    public const string SkillKey = "F";
-    public const string StrikeKey = "Q";
     public const string Strike = "Strike";
-    public const string UseKey = "E";
-    public const string PickUp = "Pick up";
     public const string BadPort = "The port must be a number from 1 to 65535.";
     public const string ConnectionLost = "The connection to the server was lost.";
     public const string CouldNotConnect = "Could not reach the server.";
@@ -80,12 +38,6 @@ public static class Texts
     public const string VersionMismatch = "The server runs a different version of the game.";
     public const string MapMissing = "The server plays a map this game does not have.";
     public const string UnknownPlayer = "someone";
-    public const string PlayerColumn = "Player";
-    public const string KillsColumn = "K";
-    public const string DeathsColumn = "D";
-    public const string AssistsColumn = "A";
-    public const string KillDeathColumn = "K/D";
-    public const string PingColumn = "Ping";
 
     private const string AmmoTemplate = "{0} / {1}";
     private const string RespawnTemplate = "Respawn in {0}";

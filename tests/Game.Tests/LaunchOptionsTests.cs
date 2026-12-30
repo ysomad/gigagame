@@ -52,4 +52,14 @@ public class LaunchOptionsTests
         Assert.That(options.IsWeaponIconBake, Is.True);
         Assert.That(options.StartsLocalServer, Is.False);
     }
+
+    [TestCase("--physics-check")]
+    [TestCase("--pose-check")]
+    [TestCase("--weapon-setup-check")]
+    [TestCase("--bake-weapon-icons")]
+    public void ToolsRunOnlyWithTheEditorBinary(string option)
+    {
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(new[] { option }, false, false));
+        Assert.That(LaunchOptions.Parse(new[] { option }, false, true).StartsLocalServer, Is.False);
+    }
 }

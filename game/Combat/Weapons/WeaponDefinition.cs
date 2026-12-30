@@ -7,7 +7,7 @@ namespace Game.Combat.Weapons;
 
 /// <summary>
 /// Everything one weapon is: its balance, how it is held and animated (its family), its look (a scene placed
-/// by eye, see <see cref="Assets.Weapon"/>) and its sounds. Plain data, so the simulation reads it too.
+/// by eye in its gun's folder, see <see cref="Weapon"/>) and its sounds. Plain data, so the simulation reads it too.
 /// </summary>
 public sealed class WeaponDefinition
 {
@@ -15,7 +15,6 @@ public sealed class WeaponDefinition
         WeaponId id,
         string name,
         WeaponFamily family,
-        string scene,
         float length,
         Color standInColor,
         SoundId shotSound,
@@ -23,12 +22,12 @@ public sealed class WeaponDefinition
         WeaponStats stats,
         WeaponOptic optic = WeaponOptic.IronSights,
         WeaponSkill skill = WeaponSkill.None,
-        SoundId? cycleSound = null)
+        SoundId? cycleSound = null,
+        float shotVolumeDb = 0f)
     {
         Id = id;
         Name = name;
         Family = family;
-        Scene = scene;
         Length = length;
         StandInColor = standInColor;
         ShotSound = shotSound;
@@ -37,6 +36,7 @@ public sealed class WeaponDefinition
         Optic = optic;
         Skill = skill;
         CycleSound = cycleSound;
+        ShotVolumeDb = shotVolumeDb;
     }
 
     public WeaponId Id { get; }
@@ -46,9 +46,6 @@ public sealed class WeaponDefinition
 
     public WeaponFamily Family { get; }
 
-    /// <summary>The model's scene: barrel at -Z, up +Y, grip at the origin, sight and muzzle markers.</summary>
-    public string Scene { get; }
-
     /// <summary>Longest side in meters, checked against the imported model.</summary>
     public float Length { get; }
 
@@ -56,6 +53,9 @@ public sealed class WeaponDefinition
     public Color StandInColor { get; }
 
     public SoundId ShotSound { get; }
+
+    /// <summary>Decibels the shot plays above its recording, near and far; 6 is twice as loud.</summary>
+    public float ShotVolumeDb { get; }
 
     public SoundId ReloadSound { get; }
 

@@ -74,9 +74,10 @@ the first instance hosts and the others join. Exported games never host.
 UI is built in code, so `Main.tscn` is an empty node. Maps are scenes in `game/Maps/`; open
 `Boxyard.tscn` to see the grey-box arena that client and server load.
 
-Controls: WASD move, space jump, Shift (held) sprint, Shift let go and pressed again while sprinting slide,
-C or Ctrl crouch, mouse look, left mouse fire, right mouse (held) scope (on macOS, while Ctrl is held, any click
-fires), R reload, Esc opens the settings menu.
+Controls: WASD move, space jump, Shift (pressed while moving, held) slide, C or Ctrl crouch, mouse look, left
+mouse fire, right mouse (held) scope (on macOS, while Ctrl is held, any click fires), R reload, E pick up a weapon
+(one of a slot you don't carry is taken on touch), Q strike, 1 and 2 or the wheel switch weapons, Esc opens the
+settings menu.
 
 Models are Quaternius packs (CC0) in `game/Models/Quaternius/`, named in `game/Assets/ModelPaths.cs`.
 Sounds are `AudioStreamRandomizer` resources in `game/Audio/Sounds/` (named in `game/Audio/SoundPaths.cs`)
@@ -98,15 +99,14 @@ only the database with `docker compose -f deploy/docker-compose.yml up postgres`
 `dotnet run --project backend`.
 
 ## TODO
-- [ ] viewmodel нормальный
+- [ ] viewmodel нормальный (одно вью где   можно  посмотреть модель со стороны во всех анимациях, отдельно со стороны,
+отдельно от 1лица)
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range
-- [ ] возможность хостить без проблем с впном локально (сейчас с включенным впном не коннектит)
-- [ ] убрать спринт?
+- [x] убрать спринт?
 - [ ] забалансить спаун поинты оружий
-- [ ] револьвер больше урона
-- [ ] эмка быстрее стрельба, больше патронов
-- [ ] быстрее анимации авп
-- [ ] централизовать способности (слайд, удар, взрыв)
-- [ ] авн больше projectile чтобы проще попадать было
+- [x] револьвер больше урона
+- [x] эмка быстрее стрельба, больше патронов
+- [x] авн больше projectile чтобы проще попадать было
+- [ ] projectil weapons? базука? урон от взрывов или от гранат

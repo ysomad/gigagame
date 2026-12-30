@@ -27,17 +27,20 @@ public static class AttackResolver
         ReadOnlySpan<PlayerState> targets,
         out BodyPart part,
         out Vector3 end) =>
-        FindTarget(eye, direction, range, world, targets, null, true, out part, out end);
+        FindTarget(eye, direction, range, 0f, world, targets, null, true, out part, out end);
 
     /// <summary>
-    /// The same, posing targets through <paramref name="hitboxes"/> (reset for <paramref name="targets"/>) when
-    /// given. Without <paramref name="needsEnd"/> a shot that hits no one casts no ray against the map and its
-    /// <paramref name="end"/> is only its full range; a ray that hits someone goes only as far as them.
+    /// The same for a shot <paramref name="bulletRadius"/> thick (<see cref="Weapons.WeaponStats.BulletRadius"/>),
+    /// posing targets through <paramref name="hitboxes"/> (reset for <paramref name="targets"/>) when given; the map
+    /// stops it along its middle. Without <paramref name="needsEnd"/> a shot that hits no one casts no ray against
+    /// the map and its <paramref name="end"/> is only its full range; a ray that hits someone goes only as far as
+    /// them.
     /// </summary>
     public static int FindTarget(
         Vector3 eye,
         Vector3 direction,
         float range,
+        float bulletRadius,
         IPhysicsWorld world,
         ReadOnlySpan<PlayerState> targets,
         HitboxCache? hitboxes,
@@ -52,8 +55,8 @@ public static class AttackResolver
         for (var i = 0; i < targets.Length; i++)
         {
             var hit = hitboxes != null
-                ? hitboxes.TryHit(i, targets[i], eye, motion, out var hitPart, out var fraction)
-                : Hitboxes.TryHit(targets[i], eye, motion, out hitPart, out fraction);
+                ? hitboxes.TryHit(i, targets[i], eye, motion, bulletRadius, out var hitPart, out var fraction)
+                : Hitboxes.TryHit(targets[i], eye, motion, bulletRadius, out hitPart, out fraction);
             if (hit && fraction < bestFraction)
             {
                 best = i;

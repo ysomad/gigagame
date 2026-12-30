@@ -5,7 +5,6 @@ using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Net.LinkSim;
-using Game.Net.Messages;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Tests.Fakes;
@@ -52,15 +51,15 @@ public class ShotgunTests
     }
 
     [Test]
-    public void PressingUseOnAWeaponTakesItAndTheOwnerKnows()
+    public void TouchingAWeaponOfAnEmptySlotHolstersItAndTheOwnerKnows()
     {
-        var match = Joined();
+        var match = Joined(draw: false);
         var id = match.Client(Holder).OwnEntityId;
         match.Server.TryGetPlayer(id, out var holder);
 
-        Assert.That(holder.Weapon, Is.EqualTo(WeaponId.Shotgun1));
-        Assert.That(holder.Ammo, Is.EqualTo(Shotgun.Magazine));
-        Assert.That(match.Client(Holder).PredictedState.Weapon, Is.EqualTo(WeaponId.Shotgun1));
+        Assert.That(holder.Weapon, Is.EqualTo(WeaponCatalog.Loadout), "the weapon in hand stays");
+        Assert.That((holder.HolsteredWeapon, holder.HolsteredAmmo), Is.EqualTo((WeaponId.Shotgun1, Shotgun.Magazine)));
+        Assert.That(match.Client(Holder).PredictedState.HolsteredWeapon, Is.EqualTo(WeaponId.Shotgun1));
         Assert.That(
             match.Client(Holder).PickupsOnMap & (1u << SpawnIndex(holder.Position)), Is.Zero, "taken, not drawn");
     }
@@ -96,27 +95,6 @@ public class ShotgunTests
         match.RunSeconds(0.5);
 
         match.Server.TryGetPlayer(otherId, out other);
-        Assert.That(other.IsAlive, Is.False, "within the blast, in sight");
-    }
-
-    [Test]
-    public void TheSkillBlowsTheShotgunUpAtOnceKillingTheHolderAndAHugger()
-    {
-        var match = Joined();
-        var holderId = match.Client(Holder).OwnEntityId;
-        var otherId = match.Client(Other).OwnEntityId;
-        WalkInto(match);
-        while (match.Client(Other).Events.TryDequeue(out _))
-        {
-        }
-
-        Press(match, AwayFromOther(match), InputButtons.Skill, 4);
-        match.RunSeconds(0.5);
-
-        match.Server.TryGetPlayer(holderId, out var holder);
-        match.Server.TryGetPlayer(otherId, out var other);
-        Assert.That(holder.IsAlive, Is.False);
-        Assert.That(CountSelfKills(match.Client(Other), holderId, AttackKind.Skill), Is.EqualTo(1));
         Assert.That(other.IsAlive, Is.False, "within the blast, in sight");
     }
 
@@ -214,7 +192,8 @@ public class ShotgunTests
         return YawAngle.FromRadians(MathF.Atan2(-direction.X, -direction.Z));
     }
 
-    private static MatchHarness Joined()
+    /// <summary>Two players on shotguns taken on touch, drawn unless <paramref name="draw"/> is false.</summary>
+    private static MatchHarness Joined(bool draw = true)
     {
         var spawns = TestMaps.ArenaSpawns();
         var pickups = new WeaponPickup[spawns.Length];
@@ -225,7 +204,11 @@ public class ShotgunTests
 
         var match = new MatchHarness(2, LinkConditions.FromPing(100, 5, 2f), pickups);
         match.RunSeconds(1);
-        match.PressUseAll();
+        if (draw)
+        {
+            match.PressAll(InputButtons.PrimarySlot);
+        }
+
         return match;
     }
 

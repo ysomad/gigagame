@@ -305,20 +305,6 @@ public class PlayerCombatTests
     }
 
     [Test]
-    public void TheShotgunSkillGoesOffOnAPressThenWaitsItsCooldown()
-    {
-        var state = Armed();
-        PlayerCombat.PickUp(ref state, WeaponId.Shotgun1);
-        var cooldown = WeaponCatalog.Stats(WeaponId.Shotgun1).SkillCooldownTicks;
-
-        Assert.That(Step(ref state, 1, InputButtons.Skill), Is.EqualTo(AttackKind.Skill));
-        Assert.That(Step(ref state, 2, InputButtons.Skill), Is.EqualTo(AttackKind.None), "held, not pressed");
-        Step(ref state, 3, InputButtons.None);
-        Assert.That(PlayerCombat.WhyCannotUseSkill(state, 3), Is.EqualTo(SkillRefusal.Cooldown));
-        Assert.That(Step(ref state, 1 + cooldown, InputButtons.Skill), Is.EqualTo(AttackKind.Skill));
-    }
-
-    [Test]
     public void AWeaponWithoutASkillIgnoresItsKey()
     {
         var state = Armed();

@@ -98,21 +98,21 @@ public sealed class MatchHarness
         }
     }
 
-    /// <summary>Every client presses the use key a moment, then lets go: takes a weapon lying in reach.</summary>
-    public void PressUseAll()
+    /// <summary>Every client presses <paramref name="button"/> a moment, then lets go, and waits a second.</summary>
+    public void PressAll(InputButtons button)
     {
         for (var i = 0; i < _inputs.Length; i++)
         {
-            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons | InputButtons.Use);
+            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons | button);
         }
 
         RunSeconds(0.1);
         for (var i = 0; i < _inputs.Length; i++)
         {
-            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons & ~InputButtons.Use);
+            _inputs[i] = WithButtons(_inputs[i], _inputs[i].Buttons & ~button);
         }
 
-        RunSeconds(0.4);
+        RunSeconds(1);
     }
 
     private static PlayerInput WithButtons(in PlayerInput input, InputButtons buttons) =>

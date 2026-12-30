@@ -1,0 +1,10 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" uid="uid://dkwna70t74p0m" path="res://UI/KillFeed/KillFeed.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://UI/KillFeed/KillFeedRow.tscn" id="2_row"]
+[ext_resource type="Texture2D" uid="uid://d1uptaqjpaqd2" path="res://UI/KillFeed/Skull.svg" id="3_skull"]
+
+[node name="KillFeed" type="Control"]
+script = ExtResource("1_script")
+RowScene = ExtResource("2_row")
+Skull = ExtResource("3_skull")

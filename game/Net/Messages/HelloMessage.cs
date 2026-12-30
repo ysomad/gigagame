@@ -1,4 +1,3 @@
-using Game.Net.Players;
 using Game.Net.Protocol;
 using Game.Simulation;
 
@@ -22,7 +21,7 @@ public static class HelloMessage
         MessageHeader.Write(ref writer, MessageType.Hello);
         writer.WriteBits((uint)protocolVersion, ProtocolVersion.Bits);
         writer.WriteBits(tuningHash, 32);
-        PlayerName.Write(ref writer, playerName);
+        PlayerNameField.Write(ref writer, playerName);
         writer.WriteRanged((int)body, 0, (int)LastBody);
     }
 
@@ -36,7 +35,7 @@ public static class HelloMessage
     public static bool TryReadRest(ref BitReader reader, out uint tuningHash, out string playerName, out BodyId body)
     {
         tuningHash = reader.ReadBits(32);
-        playerName = PlayerName.Read(ref reader);
+        playerName = PlayerNameField.Read(ref reader);
         body = (BodyId)reader.ReadRanged(0, (int)LastBody);
         return !reader.HasError;
     }

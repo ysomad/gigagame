@@ -1,7 +1,6 @@
-using Game.Assets;
 using Game.Audio;
-using Game.Net.Players;
 using Game.Net.Protocol;
+using Game.Players;
 using Game.Simulation;
 
 namespace Game.Net.Messages;
@@ -17,7 +16,7 @@ public static class PlayerInfoMessage
         MessageHeader.Write(ref writer, MessageType.PlayerInfo);
         writer.WriteRanged(slot, 0, MatchLimits.MaxPlayers - 1);
         writer.WriteRanged(info.EntityId, 0, MatchLimits.MaxEntityId);
-        PlayerName.Write(ref writer, info.Name);
+        PlayerNameField.Write(ref writer, info.Name);
         writer.WriteRanged((int)info.Body, 0, (int)HelloMessage.LastBody);
         writer.WriteRanged(info.DeathVoice, 0, DeathVoices.MaxVoices - 1);
         writer.WriteRanged(info.Color, 0, PlayerColors.MaxColors - 1);
@@ -28,7 +27,7 @@ public static class PlayerInfoMessage
     {
         slot = reader.ReadRanged(0, MatchLimits.MaxPlayers - 1);
         var entityId = reader.ReadRanged(0, MatchLimits.MaxEntityId);
-        var name = PlayerName.Read(ref reader);
+        var name = PlayerNameField.Read(ref reader);
         var body = (BodyId)reader.ReadRanged(0, (int)HelloMessage.LastBody);
         var deathVoice = reader.ReadRanged(0, DeathVoices.MaxVoices - 1);
         var color = reader.ReadRanged(0, PlayerColors.MaxColors - 1);

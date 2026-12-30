@@ -1,4 +1,3 @@
-using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Physics;
@@ -59,10 +58,10 @@ public static class Moves
     }
 
     /// <summary>
-    /// Sprint held, let go and pressed again, a tick each, moving <paramref name="forward"/>: starts a slide
-    /// from a fast enough sprint. Returns the tick after.
+    /// Slide let go and pressed, a tick each, moving <paramref name="forward"/>: starts a slide from a fast enough
+    /// walk. Returns the tick after.
     /// </summary>
-    public static long SlideTap(
+    public static long SlidePress(
         ref PlayerState state,
         IPhysicsWorld world,
         sbyte forward,
@@ -70,9 +69,8 @@ public static class Moves
         long firstTick,
         ReadOnlySpan<PlayerHull> others = default)
     {
-        var tick = Run(ref state, world, Input(forward, yaw, InputButtons.Sprint), 1, firstTick, others);
-        tick = Run(ref state, world, Input(forward, yaw), 1, tick, others);
-        return Run(ref state, world, Input(forward, yaw, InputButtons.Sprint), 1, tick, others);
+        var tick = Run(ref state, world, Input(forward, yaw), 1, firstTick, others);
+        return Run(ref state, world, Input(forward, yaw, InputButtons.Slide), 1, tick, others);
     }
 
     public static PlayerInput Input(sbyte forward, ushort yaw, InputButtons buttons = InputButtons.None) =>
@@ -80,11 +78,11 @@ public static class Moves
 
     public static float Horizontal(Vector3 velocity) => PlayerMovement.HorizontalSpeed(velocity);
 
-    /// <summary>On the floor at sprint speed towards -Z, one second after <paramref name="startZ"/>.</summary>
-    public static PlayerState Sprinting(IPhysicsWorld world, out long tick, float startZ = 0f)
+    /// <summary>On the floor at walk speed towards -Z, one second after <paramref name="startZ"/>.</summary>
+    public static PlayerState Walking(IPhysicsWorld world, out long tick, float startZ = 0f)
     {
         var state = Settled(world, new Vector3(0f, 0f, startZ));
-        tick = Run(ref state, world, Input(Full, 0, InputButtons.Sprint), OneSecond);
+        tick = Run(ref state, world, Input(Full, 0), OneSecond);
         return state;
     }
 }

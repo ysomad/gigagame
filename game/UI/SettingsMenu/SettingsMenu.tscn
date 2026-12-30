@@ -1,0 +1,314 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://738sg56pmvk8" path="res://UI/SettingsMenu/SettingsMenu.cs" id="1_script"]
+[ext_resource type="Theme" path="res://UI/Theme.tres" id="2_theme"]
+
+[node name="SettingsMenu" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/Panel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Settings"
+
+[node name="Tabs" type="TabContainer" parent="Center/Panel/Box"]
+layout_mode = 2
+current_tab = 0
+use_hidden_tabs_for_min_size = true
+
+[node name="Game" type="GridContainer" parent="Center/Panel/Box/Tabs"]
+layout_mode = 2
+columns = 2
+metadata/_tab_index = 0
+
+[node name="SensitivityCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Mouse sensitivity"
+
+[node name="Sensitivity" type="HSlider" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.0001
+
+[node name="FovCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Field of view"
+
+[node name="Fov" type="HSlider" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 1.0
+
+[node name="ViewmodelFovCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Weapon field of view"
+
+[node name="ViewmodelFov" type="HSlider" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 1.0
+
+[node name="DisplayModeCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Display mode"
+
+[node name="DisplayMode" type="OptionButton" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ResolutionCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Resolution"
+
+[node name="Resolution" type="OptionButton" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ShowHandsCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Show hands"
+
+[node name="ShowHands" type="CheckBox" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ShowLegsCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Show legs"
+
+[node name="ShowLegs" type="CheckBox" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ShowFpsCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Show FPS"
+
+[node name="ShowFps" type="CheckBox" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ShowPingCaption" type="Label" parent="Center/Panel/Box/Tabs/Game"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Show ping"
+
+[node name="ShowPing" type="CheckBox" parent="Center/Panel/Box/Tabs/Game"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Graphics" type="GridContainer" parent="Center/Panel/Box/Tabs"]
+visible = false
+layout_mode = 2
+columns = 2
+metadata/_tab_index = 1
+
+[node name="PresetCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Preset"
+
+[node name="Preset" type="OptionButton" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="RenderScaleCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Render scale"
+
+[node name="RenderScale" type="HSlider" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.05
+
+[node name="MsaaCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Multisample anti-aliasing"
+
+[node name="Msaa" type="OptionButton" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ScreenSpaceAACaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Screen anti-aliasing"
+
+[node name="ScreenSpaceAA" type="OptionButton" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ShadowsCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Shadows"
+
+[node name="Shadows" type="OptionButton" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="AmbientOcclusionCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Ambient occlusion"
+
+[node name="AmbientOcclusion" type="OptionButton" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="IndirectLightCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Indirect light"
+
+[node name="IndirectLight" type="CheckBox" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="GlowCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Glow"
+
+[node name="Glow" type="CheckBox" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="BrightnessCaption" type="Label" parent="Center/Panel/Box/Tabs/Graphics"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Brightness"
+
+[node name="Brightness" type="HSlider" parent="Center/Panel/Box/Tabs/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.05
+
+[node name="Audio" type="GridContainer" parent="Center/Panel/Box/Tabs"]
+visible = false
+layout_mode = 2
+columns = 2
+metadata/_tab_index = 2
+
+[node name="MasterVolumeCaption" type="Label" parent="Center/Panel/Box/Tabs/Audio"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Master volume"
+
+[node name="MasterVolume" type="HSlider" parent="Center/Panel/Box/Tabs/Audio"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+
+[node name="EffectsVolumeCaption" type="Label" parent="Center/Panel/Box/Tabs/Audio"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Effects volume"
+
+[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Box/Tabs/Audio"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+
+[node name="InterfaceVolumeCaption" type="Label" parent="Center/Panel/Box/Tabs/Audio"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Interface volume"
+
+[node name="InterfaceVolume" type="HSlider" parent="Center/Panel/Box/Tabs/Audio"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Box"]
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="Center/Panel/Box/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resume"
+
+[node name="Disconnect" type="Button" parent="Center/Panel/Box/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Disconnect"

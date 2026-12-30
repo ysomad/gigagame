@@ -1,0 +1,54 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" uid="uid://bplq5md58w6ay" path="res://UI/KillFeed/Headshot.svg" id="1_headshot"]
+[ext_resource type="Texture2D" uid="uid://toxin8bfyv4v" path="res://UI/KillFeed/NoScope.svg" id="2_no_scope"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+resource_local_to_scene = true
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.55)
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="KillFeedRow" type="PanelContainer"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Line" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Killer" type="Label" parent="Line"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+
+[node name="Weapon" type="TextureRect" parent="Line"]
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 3
+
+[node name="NoScope" type="TextureRect" parent="Line"]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_no_scope")
+stretch_mode = 3
+
+[node name="Headshot" type="TextureRect" parent="Line"]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("1_headshot")
+stretch_mode = 3
+
+[node name="Victim" type="Label" parent="Line"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14

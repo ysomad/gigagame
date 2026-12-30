@@ -1,4 +1,3 @@
-using Game.Assets;
 using Game.Audio;
 using Game.Client;
 using Game.Combat;
@@ -6,7 +5,7 @@ using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Net.LinkSim;
-using Game.Net.Messages;
+using Game.Players;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Tests.Combat;
@@ -177,7 +176,7 @@ public class NetworkedCombatTests
             var yaw = (ushort)(halfSecond * 5000);
             if (halfSecond % 4 == 0)
             {
-                SprintAndSlide(match, yaw);
+                WalkAndSlide(match, yaw);
                 continue;
             }
 
@@ -202,15 +201,12 @@ public class NetworkedCombatTests
         Assert.That(client.PredictedState.WithoutPose(), Is.EqualTo(own.WithoutPose()));
     }
 
-    /// <summary>Half a second: sprints, lets go of Sprint and presses it again quickly to slide.</summary>
-    private static void SprintAndSlide(MatchHarness match, ushort yaw)
+    /// <summary>Half a second: walks, then presses Slide and holds it.</summary>
+    private static void WalkAndSlide(MatchHarness match, ushort yaw)
     {
-        var sprint = new PlayerInput(0, PlayerInput.AxisMax, 0, yaw, 0, InputButtons.Sprint);
-        match.SetInput(Shooter, sprint);
-        match.RunSeconds(0.25);
         match.SetInput(Shooter, new PlayerInput(0, PlayerInput.AxisMax, 0, yaw));
-        match.RunSeconds(0.05);
-        match.SetInput(Shooter, sprint);
+        match.RunSeconds(0.3);
+        match.SetInput(Shooter, new PlayerInput(0, PlayerInput.AxisMax, 0, yaw, 0, InputButtons.Slide));
         match.RunSeconds(0.2);
     }
 

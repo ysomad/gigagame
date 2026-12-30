@@ -10,7 +10,7 @@ namespace Game.Movement;
 
 /// <summary>
 /// Arena shooter player movement: ground friction and acceleration, air acceleration that rewards
-/// strafing, jumps, sprinting, crouching and sliding, sliding along walls and climbing steps, bumping into
+/// strafing, jumps, crouching and sliding, sliding along walls and climbing steps, bumping into
 /// other players. Pure and allocation-free: the same state, input and scene always give the same
 /// next state.
 /// </summary>
@@ -57,7 +57,7 @@ public static class PlayerMovement
             }
         }
 
-        var wishDirection = WishDirection(input, MoveSpeed(input, onGround), out var wishSpeed);
+        var wishDirection = WishDirection(input, MovementSettings.WalkSpeed, out var wishSpeed);
         if (onGround && state.Stance == Stance.Sliding)
         {
             var friction = SlideFriction(state, input.Tick, velocity, groundNormal);
@@ -87,7 +87,6 @@ public static class PlayerMovement
         state.HeldButtons = input.Buttons;
         state.SlideReadyTick = state.SlideReadyTick <= input.Tick ? 0 : state.SlideReadyTick;
         state.SlideEasyUntilTick = state.SlideEasyUntilTick <= input.Tick ? 0 : state.SlideEasyUntilTick;
-        state.SlideTapUntilTick = state.SlideTapUntilTick <= input.Tick ? 0 : state.SlideTapUntilTick;
         state.CrouchOwedUntilTick = state.CrouchOwedUntilTick <= input.Tick ? 0 : state.CrouchOwedUntilTick;
         StateQuantization.Snap(ref state);
         state.Position = KeepOutOfGeometry(scene, hull, state.Position, position, start);
@@ -95,9 +94,9 @@ public static class PlayerMovement
     }
 
     /// <summary>
-    /// Sprint let go and pressed again quickly: slide when fast on the ground and the slide cooldown is over.
-    /// Crouch held: crouch, never slide. A slide ends when slow, airborne or Sprint is let go, into a crouch
-    /// where one fits, else a crawl. Each taller hull needs room for it.
+    /// Slide pressed: slide when moving fast enough on the ground and the slide cooldown is over. Crouch held:
+    /// crouch, never slide. A slide ends when slow, airborne or Slide is let go, into a crouch where one fits,
+    /// else a crawl. Each taller hull needs room for it.
     /// </summary>
     private static void UpdateStance(
         ref PlayerState state,
@@ -108,14 +107,14 @@ public static class PlayerMovement
     {
         var crouch = input.Has(InputButtons.Crouch);
         var speed = HorizontalSpeed(velocity);
-        var sprintGone = !input.Has(InputButtons.Sprint);
-        if (state.Stance == Stance.Sliding && (!onGround || sprintGone || speed < MovementSettings.SlideEndSpeed))
+        var slideGone = !input.Has(InputButtons.Slide);
+        if (state.Stance == Stance.Sliding && (!onGround || slideGone || speed < MovementSettings.SlideEndSpeed))
         {
             EndSlide(ref state, input.Tick);
         }
 
         var fromStanding = state.Stance == Stance.Standing;
-        if (TakeSlideTap(ref state, input) && onGround && CanStartSlide(state, input.Tick, speed))
+        if (IsSlidePressed(state, input) && onGround && IsMoving(input) && CanStartSlide(state, input.Tick, speed))
         {
             StartSlide(ref state, ref velocity, speed, input.Tick);
         }
@@ -170,34 +169,12 @@ public static class PlayerMovement
         return Math.Min(1f, (float)(state.SlideReadyTick - tick) / MovementSettings.SlideCooldownTicks);
     }
 
-    /// <summary>
-    /// Opens the slide window when Sprint is let go while sprinting; true for a Sprint press inside the window,
-    /// which closes it.
-    /// </summary>
-    private static bool TakeSlideTap(ref PlayerState state, in PlayerInput input)
-    {
-        var wasHeld = (state.HeldButtons & InputButtons.Sprint) != 0;
-        var held = input.Has(InputButtons.Sprint);
-        if (held && !wasHeld && state.SlideTapUntilTick > input.Tick)
-        {
-            state.SlideTapUntilTick = 0;
-            return true;
-        }
-
-        if (wasHeld && !held && state.Stance == Stance.Standing && IsMoving(input))
-        {
-            state.SlideTapUntilTick = input.Tick + MovementSettings.SlideTapWindowTicks;
-        }
-
-        return false;
-    }
+    /// <summary>Slide pressed this tick, not held the tick before.</summary>
+    private static bool IsSlidePressed(in PlayerState state, in PlayerInput input) =>
+        input.Has(InputButtons.Slide) && (state.HeldButtons & InputButtons.Slide) == 0;
 
     /// <summary>A move key is held.</summary>
     public static bool IsMoving(in PlayerInput input) => input.Forward != 0 || input.Right != 0;
-
-    /// <summary>Sprint speed on the ground while Sprint is held, else walk speed, in the air too.</summary>
-    private static float MoveSpeed(in PlayerInput input, bool onGround) =>
-        onGround && input.Has(InputButtons.Sprint) ? MovementSettings.SprintSpeed : MovementSettings.WalkSpeed;
 
     private static bool CanStartSlide(in PlayerState state, long tick, float speed) =>
         state.Stance != Stance.Sliding && state.SlideReadyTick <= tick && speed >= MovementSettings.SlideStartSpeed;
@@ -303,8 +280,7 @@ public static class PlayerMovement
     /// <summary>Gravity along the ground plane: zero on flat ground, pulls a slide down a slope.</summary>
     private static Vector3 DownSlope(Vector3 groundNormal)
     {
-        var gravity = new Vector3(0f, -MovementSettings.Gravity, 0f);
-        return gravity - groundNormal * gravity.Dot(groundNormal);
+        return new Vector3(0f, -MovementSettings.Gravity, 0f).Slide(groundNormal);
     }
 
     /// <summary>

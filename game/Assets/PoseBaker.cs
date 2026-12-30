@@ -1,4 +1,4 @@
-using Game.Combat;
+using Game.Characters;
 using Game.Simulation;
 using Game.Simulation.Poses;
 
@@ -25,7 +25,7 @@ public static class PoseBaker
 
     /// <summary>The clips whose feet walk: played at the player's speed, with footsteps.</summary>
     /// <summary>The walking clips whose stride is measured.</summary>
-    public static readonly PoseClip[] StrideClips = { PoseClip.Run, PoseClip.Sprint, PoseClip.CrouchMove };
+    public static readonly PoseClip[] StrideClips = { PoseClip.Run, PoseClip.CrouchMove };
 
     /// <summary>
     /// The bank of <paramref name="body"/>'s imported character and its rig; null when either is missing.

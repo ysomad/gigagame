@@ -15,7 +15,7 @@ Projects target `net10.0` (Godot's) with `RollForward=LatestMajor`.
 dotnet build gigagame.slnx                             # build everything
 dotnet test gigagame.slnx                              # all tests; engine tests start godot headless
 dotnet test gigagame.slnx --filter Category!=Engine    # fast: no engine
-godot-mono --headless --path game --import             # after adding scripts/scenes: makes .uid files
+godot-mono --headless --path game --import             # fallback when the MCP is down: makes .uid files
 godot-mono --path game                                 # client
 godot-mono --headless --path game -- --server               # dedicated server, settings in game/dev.cfg
 godot-mono --path game -- --sim-ping 100 --sim-loss 2  # client over a simulated bad network
@@ -24,25 +24,51 @@ deploy/export.sh                                       # release packages; CI do
 ```
 - `<Nullable>enable</Nullable>` everywhere — keep **0 warnings**.
 - Engine tests find Godot in `GODOT_BIN`, else `godot-mono` on the PATH; without it they are ignored.
-- **Use the Godot MCP (`mcp__godot__*`) whenever it can do the job** — run/stop the project, read debug
-  output, get or update uids, project info — instead of the CLI above. CLI only where it can't (headless
-  `--server`, launch args, tests). Its scene tools obey *Hard constraints* (no UI scenes).
+- **Godot MCP (`mcp__godot__*`) first, CLI only where it can't** (headless `--server`, launch args, tests):
+  - New or moved script/resource: `update_project_uids`, then `get_uid` for the uid to reference — never
+    `--import` by hand or an invented uid.
+  - New scene (UI included): `create_scene` + `add_node` + `save_scene`, then small textual edits for the rest.
+  - Run and check: `run_project` → `get_debug_output` (errors, prints) → `stop_project`, every time; stop only
+    what you started.
+  - Version and paths: `get_godot_version`, `get_project_info`, not guesses.
+  - Tools missing or failing: say so, then use the CLI above.
+- **LSP for C#: Roslyn** (`roslyn-language-server`, dotnet global tool) through the `LSP` tool, before building:
+  `goToDefinition` / `hover` to confirm a symbol and its type exist, `findReferences` / `incomingCalls` before
+  renaming, moving or deleting one, `goToImplementation` for interface fakes. It does not replace `dotnet build`
+  (0 warnings) and tests. No C# server answering: say so, and rely on build + grep.
+  - Same server and root as nvim (`~/.config/nvim/after/lsp/roslyn_ls.lua`): user plugin `roslyn-lsp@local`
+    (`~/.claude/local-plugins/`) runs `roslyn-language-server --stdio --autoLoadProjects`. Never the official
+    `csharp-lsp` (`csharp-ls`): one C# server only.
+  - Root = outermost solution below the git root: start Claude Code at the repo root, so it loads
+    `gigagame.slnx` (game, backend, tests), never Godot's `game/gigagame.slnx` alone (tests would not see edits).
+  - Diagnostics come from the build, not the LSP tool (it has no diagnostics operation): `IDE*` hints are
+    style only, `CS*` errors/warnings must be 0.
 
 ## Layout
 - `game/` — the one Godot project, client and dedicated server (`--server` or `dedicated_server` feature tag).
   Feature folders, namespace `Game.<Folder>`:
-  - Simulation and netcode, plain classes/structs: `Simulation/`, `Movement/`, `Combat/`, `Net/`,
-    `Server/` (`ServerSession`), `Client/` (`ClientSession`), `Physics/` (`IPhysicsWorld`).
-  - Nodes that run and draw it, next to them: `ServerHost`, `ClientHost`, `PlayerAvatar`, `Viewmodel`,
-    `GodotPhysicsWorld`, `EnetTransport`; `UI/`, `Audio/`, `Assets/`, `Settings/`, `Debug/`.
-  - Subfolders by concern, namespace `Game.<Folder>.<Sub>`; never name one like a type in it.
+  - Rules and entities, plain classes/structs: `Simulation/`, `Movement/`, `Combat/`, `Players/` (the person:
+    `PlayerInfo`, `PlayerRoster`, `PlayerName`, `PlayerColors`), `Physics/` (`IPhysicsWorld`).
+  - Netcode: `Net/` (wire only), `Server/` (`ServerSession`, `ServerHost`), `Client/` (`ClientSession`, prediction,
+    snapshots, `ClientHost`). Sessions and their host node only: no entities, no drawing, no device input.
+    Nothing outside them (and `Main`, `LaunchOptions`, `Debug/`) references `Game.Client`/`Game.Server`
+    (`LayeringTests`).
+  - Nodes that draw, next to their feature: `Characters/` (the body a player plays: `Character`, `CharacterModel`,
+    rig, and the first-person `Viewmodel*` — the own character's arms), `Effects/` (`GunBlast`, `ShotEffects`,
+    `Neon`, `MeshShatter`), `Combat/Pickups/PickupViews`, `GodotPhysicsWorld`, `EnetTransport`; `Controls/`
+    (`InputReader`, `MouseButtons`); `UI/`, `Audio/`, `Assets/` (model loading, hitbox rigs), `Settings/`,
+    `Debug/`. **Player** = the person in the match; **Character** = the body model they play.
+  - Subfolders by concern, namespace `Game.<Folder>.<Sub>`; never name one like a type in it — except a feature
+    folder per item (`Guns/<WeaponId>/`), which holds all of it, code and scenes, and shares its parent's namespace.
     `Net/`: `Transport/`, `LinkSim/` (bad-network simulator), `Protocol/` (bits, header, version, limits),
-    `Messages/`, `Players/`. `Combat/`: `Weapons/` (`Guns/`: one class per gun with all of it — stats,
-    model, sounds; its icon is baked from the model by the build; `Skills/`: weapon skills (F),
-    `SkillCatalog`), `Hits/` (hitboxes, lag compensation, pellets, spread), `Scores/`, `Spawning/`,
+    `Messages/`, `Ping/`. `Combat/`: `Weapons/` (`Weapon`, `WeaponType`, `WeaponInHand`,
+    `ViewmodelSetup`, `WorldmodelSetup`, `WeaponPicker`, `Viewmodel.tscn`, `Worldmodel.tscn`; `Guns/<WeaponId>/`:
+    everything else of one gun — its class (stats, sounds), `Model.tscn`, `Grip.tres`, and `Icon.tres` baked by the
+    build; `Skills/`:
+    weapon skills (F), `SkillCatalog`), `Hits/` (hitboxes, lag compensation, pellets, spread), `Scores/`, `Spawning/`,
     `Pickups/` (weapons on the map, taken with E),
     `Explosions/` (the shotgun blowing up). `Simulation/`: `Poses/`, `Packing/` (quantization).
-    `Client/FirstPerson/` (viewmodel, `ViewmodelMotion` per family).
+  - `UI/`: one folder per screen or widget, `UI/<Screen>/<Screen>.tscn` + `<Screen>.cs`; shared `UI/Theme.tres`.
   - `Maps/`: every `*.tscn` is a map (`MapList`); `MapHost` holds the loaded one.
   - Tuning: `Movement/MovementTuning.tres`, `Combat/Weapons/WeaponTuning.tres`, edited in the inspector.
 - `backend/` — ASP.NET Core + PostgreSQL: accounts, unlocks, server browser, match tickets.
@@ -55,11 +81,12 @@ deploy/export.sh                                       # release packages; CI do
   its own player and corrects; others interpolated between snapshots; server rewinds hitboxes to judge hits.
 - **Simulation is a pure tick:** `next = Step(state, inputs, tickDt)` in plain classes (`ServerSession`,
   `ClientSession`, `PlayerSimulation`), same on server and client. Replaying N ticks in a frame must work:
-  no hidden state in nodes, no wall-clock, no `Random` — `IClock` / `IRandom` seeded per match.
+  no hidden state in nodes, no wall-clock, no `Random` — `ITimeSource`, `SeededRandom` seeded per match.
 - **Godot types, not Godot state.** Simulation uses Godot math (`Vector3`, `Mathf`, `Basis`) freely; never
   holds a `Node`/`Resource` or calls `GD.*`/engine singletons. Physics is Jolt, reached only via
-  `IPhysicsWorld` (shape/ray casts, overlaps): `GodotPhysicsWorld` in game, `AnalyticPhysicsWorld` in tests,
-  compared by an engine test. Players move kinematically; re-simulation never steps the physics world.
+  `IPhysicsWorld` (shape/ray casts, overlaps): `GodotPhysicsWorld` in game, `AnalyticPhysicsWorld` (exact, in
+  `Physics/`) in tests, compared by an engine test (`PhysicsCheck`). Players move kinematically;
+  re-simulation never steps the physics world.
 - **Interfaces only where a test needs a fake** (`ITransport`, `IPhysicsWorld`, `ITimeSource`).
 - **Tuning is data.** `[GlobalClass]` resources (`MovementTuning`, `WeaponTuning`) applied once by
   `Tuning.Load()` onto static `MovementSettings` / `WeaponSettings` properties whose initializers are the
@@ -80,17 +107,15 @@ deploy/export.sh                                       # release packages; CI do
 
 ## Hard constraints
 - **C# only.** No GDScript.
-- **No `.tscn` for UI** — build UI in code. Scenes only for maps plus art layouts tuned by eye: a scene per gun
-  (`Assets/Weapons/*.tscn`: model, sight, muzzle and stock markers), a hold per gun
-  (`Assets/Holds/<WeaponId>.tscn`, `WeaponHold`: first person `RightHand`/`LeftHand` markers and `FirstPerson` eye at
-  the hip with `Aim`, shoulders and elbows; other players apart under `ThirdPerson` (`Chest/Gun` with its own hands,
-  elbows); `HandPose` grips per view keyed in the skeleton editor; arms by Godot's `TwoBoneIK3D`, both views drawn
-  live), a hitbox
-  rig per `BodyId` (`Assets/HitboxRigMale.tscn`, `HitboxRigFemale.tscn`, baked into its `PoseBank`). Editor
-  previews: `GameLook`, `WorldFov`, `WeaponFov` (`ViewmodelPreview`). Code reads their transforms, never logic.
+- **UI in `.tscn` scenes.** Layout, anchors, theme and fonts in the scene; its script only binds data and
+  handles input, reaching nodes via `%UniqueName` or typed `[Export]` fields cached in `_Ready`. Text set on
+  change, never per frame. Fixed icons are `.svg` imported as DPITexture; shaders are `.gdshader` files.
+- **Other scenes only for maps and art layouts tuned by eye:** per gun `Model.tscn` + `Grip.tres`;
+  `Combat/Weapons/Viewmodel.tscn` / `Worldmodel.tscn` (`WeaponPicker` root, one child per `WeaponId`); hitbox
+  rigs per `BodyId`. Node layout: [docs/M4-COMBAT.md](docs/M4-COMBAT.md). Code reads their transforms, never logic.
 - **`backend/` stays engine-free.**
 - **Hot path allocates nothing** (tick, snapshot encode/decode, input): no LINQ, closures, boxing, per-tick
-  `new`; reuse buffers and pools.
+  `new`; reuse buffers and pools. Known exception: Godot ENet allocates per poll and packet (`EnetTransport`).
 - **Server trusts no client.** Validate every input (speed, fire rate, ammo, cooldowns, positions).
 - **Protocol changes bump the version** and update round-trip tests.
 - **Entities have stable `int` ids** from the server; reference by id, never by object.
@@ -104,7 +129,8 @@ deploy/export.sh                                       # release packages; CI do
 - **Tests mandatory** for simulation logic and `backend/`: steps, prediction, lag compensation, packet round
   trips. Current, not redundant.
 - **Netcode tested at 100 ms ping, 2% loss** (fake transport in tests, simulator live).
-- **Texts:** English in code, translated via Godot translation files; values via one helper, never `$"..."`.
+- **Texts:** English in code, translated via Godot translation files (none yet: `// TODO: translate` until
+  release, see M4); values via one helper (`Texts`), never `$"..."`.
   Plain prose, only glyphs the font has. Debug-only text (F3 overlay, monitors, logs) exempt, never in release.
 
 ## Naming and style
@@ -118,9 +144,10 @@ deploy/export.sh                                       # release packages; CI do
 - Simple first; abstraction only when it pays now.
 
 ## Godot files
-- Never invent a `uid://`: it's in the `.cs.uid`; new scripts get one from the MCP or `--import`. Move or
+- Never invent a `uid://`: it's in the `.cs.uid`; new scripts get one from the MCP (`update_project_uids`). Move or
   rename a script with its `.cs.uid` (`git mv` both).
 - Edit `.tscn`/`.tres` with small textual edits, never regenerate. Transform3D basis is written row by row.
+  `anchors_preset` in a `.tscn` also sets grow directions: hand-written Controls give anchors, offsets, grow only.
   A new resource may reference its script by path and uid without its own uid.
 - The editor may be open and rewrites loaded files: tell the user which scenes you change.
 - Verify: `dotnet build` → `dotnet test` → headless smoke run (`--server` + `--connect` client with

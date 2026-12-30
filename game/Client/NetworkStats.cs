@@ -1,5 +1,5 @@
 using Game.Net.Messages;
-using Game.Net.Players;
+using Game.Net.Ping;
 using Game.Simulation;
 
 using System;

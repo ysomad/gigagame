@@ -15,9 +15,6 @@ public partial class MovementTuning : Resource
     [Export(PropertyHint.Range, "1,30,0.05,suffix:m/s")]
     public float WalkSpeed { get; set; } = MovementSettings.WalkSpeed;
 
-    [Export(PropertyHint.Range, "1,30,0.05,suffix:m/s")]
-    public float SprintSpeed { get; set; } = MovementSettings.SprintSpeed;
-
     [Export(PropertyHint.Range, "0,10,0.05,suffix:m/s")]
     public float StopSpeed { get; set; } = MovementSettings.StopSpeed;
 
@@ -67,9 +64,6 @@ public partial class MovementTuning : Resource
 
     [Export(PropertyHint.Range, "0,15,0.05,suffix:m/s")]
     public float SlideBoost { get; set; } = MovementSettings.SlideBoost;
-
-    [Export(PropertyHint.Range, "0,1,0.01,suffix:s")]
-    public float SlideTapWindow { get; set; } = SimulationRate.ToSeconds(MovementSettings.SlideTapWindowTicks);
 
     [Export(PropertyHint.Range, "0,10,0.05,suffix:s")]
     public float SlideCooldown { get; set; } = SimulationRate.ToSeconds(MovementSettings.SlideCooldownTicks);

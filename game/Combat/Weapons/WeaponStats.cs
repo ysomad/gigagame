@@ -33,7 +33,8 @@ public sealed class WeaponStats
         float scopedPelletSpread = -1f,
         float scopedRange = -1f,
         double skillCooldown = 0,
-        double drawTime = 0.5)
+        double drawTime = 0.5,
+        float bulletRadius = 0f)
     {
         spread ??= new WeaponSpread();
         Magazine = magazine;
@@ -54,6 +55,7 @@ public sealed class WeaponStats
         FragmentRange = fragmentRange;
         FragmentDamage = fragmentDamage;
         BlastRadius = blastRadius;
+        BulletRadius = bulletRadius;
         HipSpread = spread.Hip;
         ScopedSpread = spread.Scoped;
         ScopeInTicks = SimulationRate.ToTicks(spread.ScopeInTime);
@@ -117,6 +119,9 @@ public sealed class WeaponStats
 
     /// <summary>Anyone this close to a blown-up gun, with nothing in between, dies whatever the pieces do.</summary>
     public float BlastRadius { get; private set; }
+
+    /// <summary>How thick a shot is: it hits a body passing this close to a hitbox. 0 is a thin ray.</summary>
+    public float BulletRadius { get; private set; }
 
     /// <summary>
     /// Degrees from the aim a shot may stray from the hip, standing still; see <see cref="ShotSpread"/>.
@@ -189,6 +194,7 @@ public sealed class WeaponStats
         FragmentRange = tuning.FragmentRange;
         FragmentDamage = tuning.FragmentDamage;
         BlastRadius = tuning.BlastRadius;
+        BulletRadius = tuning.BulletRadius;
         HipSpread = tuning.HipSpread;
         ScopedSpread = tuning.ScopedSpread;
         ScopeInTicks = SimulationRate.ToTicks(tuning.ScopeInTime);

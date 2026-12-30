@@ -103,25 +103,42 @@ public class ShotSpreadTests
     }
 
     [Test]
-    public void EveryWeaponHitsAChestAtTwentyMetersFromTheHipInTheAirRunningAtFullBloom()
+    public void EveryWeaponHitsAChestAtTenMetersFromTheHipStandingStill()
     {
-        const float distance = 20f;
         const float chestRadius = 0.2f;
-        var aim = new Vector3(0f, 0f, -1f);
-        var worst = new PlayerState
-        {
-            OnGround = false,
-            Stance = Stance.Standing,
-            Velocity = new Vector3(MovementSettings.WalkSpeed * 10f, 0f, 0f),
-        };
         foreach (var weapon in WeaponCatalog.Definitions)
         {
-            worst.BloomMilliDegrees = (int)MathF.Round(weapon.Stats.BloomMax * 1000f);
-            var degrees = ShotSpread.Degrees(worst, weapon.Stats);
-            var miss = MathF.Tan(Mathf.DegToRad(degrees)) * distance;
+            var miss = Miss(ShotSpread.Degrees(Still(), weapon.Stats), 10f) - weapon.Stats.BulletRadius;
             Assert.That(miss, Is.LessThanOrEqualTo(chestRadius), weapon.Id.ToString());
         }
     }
+
+    [Test]
+    public void EveryWeaponHitsAHeadAtFortyMetersScopedStandingStill()
+    {
+        const float headRadius = 0.1f;
+        foreach (var weapon in WeaponCatalog.Definitions)
+        {
+            var scoped = Still();
+            scoped.Scoped = true;
+            scoped.ScopeTicks = weapon.Stats.ScopeInTicks;
+            var miss = Miss(ShotSpread.Degrees(scoped, weapon.Stats), 40f);
+            Assert.That(miss, Is.LessThanOrEqualTo(headRadius), weapon.Id.ToString());
+        }
+    }
+
+    [Test]
+    public void ScopingNarrowsEveryWeaponsSpreadAtLeastFivefold()
+    {
+        foreach (var weapon in WeaponCatalog.Definitions)
+        {
+            var stats = weapon.Stats;
+            Assert.That(stats.ScopedSpread * 5f, Is.LessThanOrEqualTo(stats.HipSpread), weapon.Id.ToString());
+        }
+    }
+
+    /// <summary>How far off the aim a shot strayed by <paramref name="degrees"/> lands that far away.</summary>
+    private static float Miss(float degrees, float distance) => MathF.Tan(Mathf.DegToRad(degrees)) * distance;
 
     private static PlayerState Still() => new() { OnGround = true, Stance = Stance.Standing };
 }

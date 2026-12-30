@@ -27,25 +27,32 @@ public static class ModelPaths
         Library + "UAL2_Standard.glb",
     };
 
-    /// <summary>
-    /// The first pistol's scene: the Ultimate Gun Pack model (barrel along +X in its file) turned to -Z, and
-    /// markers for its sights and muzzle; see <see cref="Weapon"/>.
-    /// </summary>
-    public const string Pistol1 = "res://Assets/Weapons/Pistol1.tscn";
-
-    // The other weapons' scenes, made the same way; long guns are imported at real size.
-    public const string Revolver1 = "res://Assets/Weapons/Revolver1.tscn";
-    public const string AssaultRifle1 = "res://Assets/Weapons/AssaultRifle1.tscn";
-    public const string AssaultRifle2 = "res://Assets/Weapons/AssaultRifle2.tscn";
-    public const string Bullpup1 = "res://Assets/Weapons/Bullpup1.tscn";
-    public const string Shotgun1 = "res://Assets/Weapons/Shotgun1.tscn";
-    public const string SniperRifle1 = "res://Assets/Weapons/SniperRifle1.tscn";
+    private const string GunsFolder = "res://Combat/Weapons/Guns/";
 
     /// <summary>
-    /// Each gun's hold bench, named as its id: the hands on it, where the eye sees it and where the chest carries it,
-    /// placed by eye in the editor; see <see cref="WeaponHold"/>.
+    /// Everything of one gun, in a folder named as its id: its class, model, grip and icon.
     /// </summary>
-    public static string Hold(WeaponId id) => "res://Assets/Holds/" + id + ".tscn";
+    public static string GunFolder(WeaponId id) => GunsFolder + id + "/";
+
+    /// <summary>
+    /// The gun's model scene: the Ultimate Gun Pack model (barrel along +X in its file) turned to -Z, and markers for
+    /// its sights, muzzle and stock; long guns are imported at real size. See <see cref="Weapon"/>.
+    /// </summary>
+    public static string GunModel(WeaponId id) => GunFolder(id) + "Model.tscn";
+
+    /// <summary>
+    /// Every gun in first person, one child each: wrists on it and the eye at the hip; see <see cref="ViewmodelSetup"/>.
+    /// </summary>
+    public const string ViewmodelScene = "res://Combat/Weapons/Viewmodel.tscn";
+
+    /// <summary>
+    /// Every gun as other players see it, one child each: on the chest, wrists, elbows; see
+    /// <see cref="WorldmodelSetup"/>.
+    /// </summary>
+    public const string WorldmodelScene = "res://Combat/Weapons/Worldmodel.tscn";
+
+    /// <summary>The fingers' grips of both views, keyed on the worldmodel's character.</summary>
+    public static string Grip(WeaponId id) => GunFolder(id) + "Grip.tres";
 
     /// <summary>
     /// A player's model: the mannequin the clips were made on or the female one on the same rig, imported at
@@ -95,7 +102,6 @@ public static class ModelPaths
     };
 
     public const string RunClip = "Jog_Fwd";
-    public const string SprintClip = "Sprint";
     public const string JumpStartClip = "NinjaJump_Start";
     public const string JumpClip = "NinjaJump_Idle";
     public const string JumpLandClip = "NinjaJump_Land";
@@ -120,7 +126,7 @@ public static class ModelPaths
     /// <summary>Every clip the game plays; a missing one is warned about at load.</summary>
     public static readonly string[] UsedClips =
     {
-        RunClip, SprintClip, JumpStartClip, JumpClip, JumpLandClip, CrouchIdleClip, CrouchMoveClip, PistolIdleClip,
+        RunClip, JumpStartClip, JumpClip, JumpLandClip, CrouchIdleClip, CrouchMoveClip, PistolIdleClip,
         PistolAimClip, PistolReloadClip, SlideStartClip, SlideClip, SlideExitClip, DeathClip,
         GetUpClip, StrikeClip,
     };

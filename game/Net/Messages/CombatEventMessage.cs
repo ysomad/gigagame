@@ -2,12 +2,13 @@ using Game.Combat;
 using Game.Combat.Hits;
 using Game.Combat.Weapons;
 using Game.Net.Protocol;
+using Game.Net.Transport;
 using Game.Simulation;
 using Game.Simulation.Packing;
 
 namespace Game.Net.Messages;
 
-/// <summary>Server to client, reliable: one <see cref="CombatEvent"/>.</summary>
+/// <summary>Server to client: one <see cref="CombatEvent"/>, on the channel <see cref="ChannelFor"/> gives.</summary>
 public static class CombatEventMessage
 {
     /// <summary>Damage is never bigger.</summary>
@@ -15,6 +16,13 @@ public static class CombatEventMessage
 
     private const int LastKind = (int)CombatEventKind.Attacked;
     private const AttackKind LastAttack = AttackKind.Strike;
+
+    /// <summary>
+    /// Reliable, but <see cref="CombatEventKind.Attacked"/> (others' tracer and sound) is unreliable: a lost one is
+    /// only a missing effect, and on the ordered reliable channel it would hold back the hits and kills behind it.
+    /// </summary>
+    public static Channel ChannelFor(CombatEventKind kind) =>
+        kind == CombatEventKind.Attacked ? Channel.Unreliable : Channel.Reliable;
 
     public static void Write(ref BitWriter writer, in CombatEvent combatEvent)
     {

@@ -1,4 +1,3 @@
-using Game.Client;
 using Game.Simulation;
 
 using System;
@@ -25,7 +24,7 @@ public static class LagCompensation
     /// interpolation delay.
     /// </summary>
     public static double EstimateViewDelayTicks(long inputTick, long newestSnapshotTick) =>
-        inputTick - newestSnapshotTick + SnapshotHistory.InterpolationDelayTicks;
+        inputTick - newestSnapshotTick + PlayerInterpolation.InterpolationDelayTicks;
 
     public static ViewDelayRefusal WhyRefused(ushort claimed, double estimateTicks)
     {

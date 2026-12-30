@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="3_character"]
+[ext_resource type="Script" uid="uid://cj54f5c04nqqt" path="res://Combat/Weapons/WorldmodelSetup.cs" id="1_setup"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/AssaultRifle1/Model.tscn" id="AssaultRifle1_2_gun"]
+[ext_resource type="AnimationLibrary" uid="uid://crqjb7dnrplj8" path="res://Combat/Weapons/Guns/AssaultRifle1/Grip.tres" id="AssaultRifle1_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/AssaultRifle2/Model.tscn" id="AssaultRifle2_2_gun"]
+[ext_resource type="AnimationLibrary" path="res://Combat/Weapons/Guns/AssaultRifle2/Grip.tres" id="AssaultRifle2_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Bullpup1/Model.tscn" id="Bullpup1_2_gun"]
+[ext_resource type="AnimationLibrary" path="res://Combat/Weapons/Guns/Bullpup1/Grip.tres" id="Bullpup1_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Pistol1/Model.tscn" id="Pistol1_2_gun"]
+[ext_resource type="AnimationLibrary" path="res://Combat/Weapons/Guns/Pistol1/Grip.tres" id="Pistol1_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Revolver1/Model.tscn" id="Revolver1_2_gun"]
+[ext_resource type="AnimationLibrary" path="res://Combat/Weapons/Guns/Revolver1/Grip.tres" id="Revolver1_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Shotgun1/Model.tscn" id="Shotgun1_2_gun"]
+[ext_resource type="AnimationLibrary" uid="uid://0m20pxlmi50y" path="res://Combat/Weapons/Guns/Shotgun1/Grip.tres" id="Shotgun1_4_grip"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/SniperRifle1/Model.tscn" id="SniperRifle1_2_gun"]
+[ext_resource type="AnimationLibrary" path="res://Combat/Weapons/Guns/SniperRifle1/Grip.tres" id="SniperRifle1_4_grip"]
+[ext_resource type="Script" uid="uid://b6vleucv4xol2" path="res://Combat/Weapons/WeaponPicker.cs" id="0_picker"]
+
+[node name="Worldmodel" type="Node3D"]
+script = ExtResource("0_picker")
+
+[node name="Character" parent="." instance=ExtResource("3_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="AssaultRifle1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="AssaultRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013, 1.5294, 0.0662)
+
+[node name="Gun" parent="AssaultRifle1/Chest" instance=ExtResource("AssaultRifle1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.135939, -0.245837)
+
+[node name="RightHand" type="Marker3D" parent="AssaultRifle1/Chest/Gun"]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.02203441, 0.119316906)
+
+[node name="LeftHand" type="Marker3D" parent="AssaultRifle1/Chest/Gun"]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.036325, -0.27851)
+
+[node name="RightElbow" type="Marker3D" parent="AssaultRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="AssaultRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="AssaultRifle1"]
+root_node = NodePath("../..")
+libraries/ = ExtResource("AssaultRifle1_4_grip")
+
+[node name="AssaultRifle2" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="AssaultRifle2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013, 1.5294, 0.0662)
+
+[node name="Gun" parent="AssaultRifle2/Chest" instance=ExtResource("AssaultRifle2_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.130639, -0.318237)
+
+[node name="RightHand" type="Marker3D" parent="AssaultRifle2/Chest/Gun"]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.03720365, 0.1090996)
+
+[node name="LeftHand" type="Marker3D" parent="AssaultRifle2/Chest/Gun"]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.064325, -0.27851)
+
+[node name="RightElbow" type="Marker3D" parent="AssaultRifle2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="AssaultRifle2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="AssaultRifle2"]
+root_node = NodePath("../..")
+libraries/ = ExtResource("AssaultRifle2_4_grip")
+
+[node name="Bullpup1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="Bullpup1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013, 1.5294, 0.0662)
+
+[node name="Gun" parent="Bullpup1/Chest" instance=ExtResource("Bullpup1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.095639, -0.438237)
+
+[node name="RightHand" type="Marker3D" parent="Bullpup1/Chest/Gun"]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.019881297, 0.1090996)
+
+[node name="LeftHand" type="Marker3D" parent="Bullpup1/Chest/Gun"]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.055325, -0.16051)
+
+[node name="RightElbow" type="Marker3D" parent="Bullpup1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="Bullpup1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="Bullpup1"]
+root_node = NodePath("../..")
+libraries = {
+&"": ExtResource("Bullpup1_4_grip")
+}
+
+[node name="Pistol1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="Pistol1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013, 1.5294, 0.0662)
+
+[node name="Gun" parent="Pistol1/Chest" instance=ExtResource("Pistol1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0386655, 0.190639, -0.526237)
+
+[node name="RightHand" type="Marker3D" parent="Pistol1/Chest/Gun"]
+transform = Transform3D(0.00297507, -0.01401064, -0.9998984, 0.979332, 0.2022591, 7.980407e-05, 0.2022371, -0.9792317, 0.01432281, 0.048596, -0.046062, 0.13655)
+
+[node name="LeftHand" type="Marker3D" parent="Pistol1/Chest/Gun"]
+transform = Transform3D(0.003, 0.014, 1, -0.979, 0.202, 0, -0.202, -0.979, 0.014, -0.03, -0.05, 0.1)
+
+[node name="RightElbow" type="Marker3D" parent="Pistol1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="Pistol1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="Pistol1"]
+root_node = NodePath("../..")
+libraries = {
+&"": ExtResource("Pistol1_4_grip")
+}
+
+[node name="Revolver1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="Revolver1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0013, 1.5294, 0.0662)
+
+[node name="Gun" parent="Revolver1/Chest" instance=ExtResource("Revolver1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0386655, 0.190639, -0.526237)
+
+[node name="RightHand" type="Marker3D" parent="Revolver1/Chest/Gun"]
+transform = Transform3D(0.00297507, -0.01401064, -0.9998984, 0.979332, 0.2022591, 7.980407e-05, 0.2022371, -0.9792317, 0.01432281, 0.06075, -0.057625, 0.17075)
+
+[node name="LeftHand" type="Marker3D" parent="Revolver1/Chest/Gun"]
+transform = Transform3D(0.003, 0.014, 1, -0.979, 0.202, 0, -0.202, -0.979, 0.014, -0.03, -0.05, 0.1)
+
+[node name="RightElbow" type="Marker3D" parent="Revolver1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="Revolver1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="Revolver1"]
+root_node = NodePath("../..")
+libraries = {
+&"": ExtResource("Revolver1_4_grip")
+}
+
+[node name="Shotgun1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="Shotgun1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00079131126, 1.5293951, 0.06711758)
+
+[node name="Gun" parent="Shotgun1/Chest" instance=ExtResource("Shotgun1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.210639, -0.325237)
+
+[node name="RightHand" type="Marker3D" parent="Shotgun1/Chest/Gun"]
+transform = Transform3D(0.00297507, -0.01401065, -0.9998984, 0.979332, 0.2022592, 7.980399e-05, 0.2022371, -0.9792316, 0.01432281, 0.02964898, -0.03795906, 0.1508966)
+
+[node name="LeftHand" type="Marker3D" parent="Shotgun1/Chest/Gun"]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, -0.057675, -0.27251)
+
+[node name="RightElbow" type="Marker3D" parent="Shotgun1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="Shotgun1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="Shotgun1"]
+root_node = NodePath("../..")
+libraries/ = ExtResource("Shotgun1_4_grip")
+
+[node name="SniperRifle1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
+
+[node name="Chest" type="Node3D" parent="SniperRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00079131126, 1.5293951, 0.06711758)
+
+[node name="Gun" parent="SniperRifle1/Chest" instance=ExtResource("SniperRifle1_2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.166139, -0.462237)
+
+[node name="RightHand" type="Marker3D" parent="SniperRifle1/Chest/Gun"]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.0379, -0.0465, 0.1364)
+
+[node name="LeftHand" type="Marker3D" parent="SniperRifle1/Chest/Gun"]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, -0.0046746, -0.13651)
+
+[node name="RightElbow" type="Marker3D" parent="SniperRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="SniperRifle1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="SniperRifle1"]
+root_node = NodePath("../..")
+libraries/ = ExtResource("SniperRifle1_4_grip")

@@ -1,7 +1,6 @@
 using Game.Combat;
 using Game.Combat.Hits;
 using Game.Combat.Weapons;
-using Game.Net.Messages;
 
 namespace Game.UI;
 

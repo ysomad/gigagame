@@ -38,6 +38,7 @@ public partial class WeaponStatsTuning : Resource
         FragmentRange = stats.FragmentRange;
         FragmentDamage = stats.FragmentDamage;
         BlastRadius = stats.BlastRadius;
+        BulletRadius = stats.BulletRadius;
         HipSpread = stats.HipSpread;
         ScopedSpread = stats.ScopedSpread;
         ScopeInTime = SimulationRate.ToSeconds(stats.ScopeInTicks);
@@ -151,4 +152,7 @@ public partial class WeaponStatsTuning : Resource
 
     [Export(PropertyHint.Range, "0,10,0.25,suffix:m")]
     public float BlastRadius { get; set; } = Defaults.BlastRadius;
+
+    [Export(PropertyHint.Range, "0,0.5,0.01,suffix:m")]
+    public float BulletRadius { get; set; } = Defaults.BulletRadius;
 }

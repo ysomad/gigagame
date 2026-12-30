@@ -10,7 +10,6 @@ public enum PoseClip : byte
     Aim,
     Reload,
     Run,
-    Sprint,
     Jump,
     CrouchIdle,
     CrouchMove,

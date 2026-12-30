@@ -220,10 +220,10 @@ public partial class PhysicsCheck : Node3D
         var started = Stopwatch.GetTimestamp();
         for (var tick = 1; tick <= MovementTicks; tick++)
         {
-            // Jumps, and sprints, slides and crouches now and then, so every hull moves.
+            // Jumps, and slides and crouches now and then, so every hull moves.
             var buttons = tick % 90 < 10 ? InputButtons.Jump : InputButtons.None;
             var cycle = tick % 400;
-            buttons |= cycle is >= 150 and < 230 or >= 234 and < 300 ? InputButtons.Sprint : InputButtons.None;
+            buttons |= cycle is >= 150 and < 230 or >= 234 and < 300 ? InputButtons.Slide : InputButtons.None;
             buttons |= cycle > 300 ? InputButtons.Crouch : InputButtons.None;
             var input = new PlayerInput(tick, 127, (sbyte)(tick % 200 - 100), (ushort)(tick * 97), 0, buttons);
             PlayerMovement.Step(ref onAnalytic, input, _analytic);

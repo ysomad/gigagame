@@ -211,6 +211,18 @@ public static class PlayerCombat
     }
 
     /// <summary>
+    /// A weapon picked up into an empty slot goes to the holster, loaded, and the weapon in hand stays in hand. Only
+    /// with the holster empty and <paramref name="weapon"/> of the other slot than the one in hand.
+    /// </summary>
+    public static void Holster(ref PlayerState state, WeaponId weapon)
+    {
+        state.HasHolstered = true;
+        state.HolsteredWeapon = weapon;
+        state.HolsteredAmmo = WeaponCatalog.Stats(weapon).Magazine;
+        state.HolsteredSkillReadyTick = 0;
+    }
+
+    /// <summary>
     /// A weapon picked up goes in hand, loaded. One of the slot in hand replaces it; one of the other slot sends the
     /// weapon in hand to the holster, and whatever was holstered of the picked slot is gone.
     /// </summary>

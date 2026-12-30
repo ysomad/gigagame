@@ -1,4 +1,3 @@
-using Game.Assets;
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Hits;
@@ -7,8 +6,9 @@ using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Net.Messages;
-using Game.Net.Players;
 using Game.Net.Protocol;
+using Game.Net.Transport;
+using Game.Players;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Simulation.Poses;
@@ -22,6 +22,15 @@ namespace Game.Tests.Net.Messages;
 
 public class MessageRoundTripTests
 {
+    [TestCase(CombatEventKind.Hit, Channel.Reliable)]
+    [TestCase(CombatEventKind.Killed, Channel.Reliable)]
+    [TestCase(CombatEventKind.Spawned, Channel.Reliable)]
+    [TestCase(CombatEventKind.Attacked, Channel.Unreliable)]
+    public void OnlyAttackedEventsMayBeLost(CombatEventKind kind, Channel expected)
+    {
+        Assert.That(CombatEventMessage.ChannelFor(kind), Is.EqualTo(expected));
+    }
+
     private static readonly WeaponStats Pistol = WeaponCatalog.Stats(WeaponId.Pistol1);
     private const long SnapshotTick = 5000;
 
@@ -31,7 +40,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(28));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(29));
     }
 
     [Test]
@@ -115,7 +124,7 @@ public class MessageRoundTripTests
         {
             new PlayerInput(100, 127, -128, 65535, PitchAngle.Max, InputButtons.All, ushort.MaxValue),
             new PlayerInput(
-                99, -5, 3, 0, -PitchAngle.MaxDown, InputButtons.Fire | InputButtons.Crouch | InputButtons.Sprint, 5000),
+                99, -5, 3, 0, -PitchAngle.MaxDown, InputButtons.Fire | InputButtons.Crouch | InputButtons.Slide, 5000),
             new PlayerInput(98, 0, 0, 1234, -77, InputButtons.Jump),
         };
         var writer = new BitWriter(_buffer);
@@ -227,7 +236,6 @@ public class MessageRoundTripTests
         owner.RespawnTick = 0;
         owner.SlideReadyTick = 0;
         owner.SlideEasyUntilTick = 0;
-        owner.SlideTapUntilTick = 0;
         owner.CrouchOwedUntilTick = 0;
         owner.SkillReadyTick = 0;
         owner.StrikeReadyTick = 0;
@@ -251,7 +259,7 @@ public class MessageRoundTripTests
         int[] timers =
         {
             WeaponSettings.RespawnTicks, Pistol.ReloadTicks, Pistol.ShotTicks,
-            MovementSettings.SlideCooldownTicks, MovementSettings.SlideTapWindowTicks, MovementSettings.SlideEasyTicks,
+            MovementSettings.SlideCooldownTicks, MovementSettings.SlideEasyTicks,
             MovementSettings.CrouchCostLimitTicks, MaxSkillCooldownTicks(), MaxDrawTicks(),
         };
         foreach (var ticks in timers)
@@ -472,12 +480,11 @@ public class MessageRoundTripTests
             Position = new Vector3(1.23f, 0f, -31.5f),
             Velocity = new Vector3(-7.9f, 0f, 0.01f),
             Yaw = 4321,
-            HeldButtons = InputButtons.Jump | InputButtons.Reload | InputButtons.Scope | InputButtons.Sprint
+            HeldButtons = InputButtons.Jump | InputButtons.Reload | InputButtons.Scope | InputButtons.Slide
                 | InputButtons.SecondarySlot,
             Stance = Stance.Crawling,
             SlideReadyTick = SnapshotTick + 200,
             SlideEasyUntilTick = SnapshotTick + MovementSettings.SlideEasyTicks,
-            SlideTapUntilTick = SnapshotTick + MovementSettings.SlideTapWindowTicks,
             CrouchOwedUntilTick = SnapshotTick + MovementSettings.CrouchCostLimitTicks,
             LifeState = LifeState.Alive,
             Health = 63,

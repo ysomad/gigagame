@@ -68,9 +68,6 @@ public static class MovementSettings
     /// <summary>Ground speed, and the speed air strafing works with.</summary>
     public static float WalkSpeed { get; private set; } = 320f / UnitsPerMeter;
 
-    /// <summary>Ground speed while Sprint is held and the player moves.</summary>
-    public static float SprintSpeed { get; private set; } = 480f / UnitsPerMeter;
-
     public static float StopSpeed { get; private set; } = 100f / UnitsPerMeter;
 
     public static float Gravity { get; private set; } = 800f / UnitsPerMeter;
@@ -94,7 +91,7 @@ public static class MovementSettings
     /// <summary>Ground speed limit while crouching, and the most a slide can steer to.</summary>
     public static float CrouchSpeed { get; private set; } = 4f;
 
-    /// <summary>A slide starts on the ground at this speed or faster, from a sprint only.</summary>
+    /// <summary>A slide starts on the ground at this speed or faster.</summary>
     public static float SlideStartSpeed { get; private set; } = 8f;
 
     /// <summary>A slide ends below this speed.</summary>
@@ -122,12 +119,6 @@ public static class MovementSettings
 
     /// <summary>Speed added along the movement when a slide starts.</summary>
     public static float SlideBoost { get; private set; } = 5f;
-
-    /// <summary>
-    /// A slide starts when Sprint is released while sprinting and pressed again within this time, and only
-    /// at <see cref="SlideStartSpeed"/> or faster.
-    /// </summary>
-    public static int SlideTapWindowTicks { get; private set; } = SimulationRate.ToTicks(0.25);
 
     /// <summary>After a slide ends, this long before the next can start; crouching meanwhile only crouches.</summary>
     public static int SlideCooldownTicks { get; private set; } = SimulationRate.ToTicks(3.0);
@@ -171,7 +162,6 @@ public static class MovementSettings
     public static void Apply(MovementTuning tuning)
     {
         WalkSpeed = tuning.WalkSpeed;
-        SprintSpeed = tuning.SprintSpeed;
         StopSpeed = tuning.StopSpeed;
         Gravity = tuning.Gravity;
         JumpSpeed = tuning.JumpSpeed;
@@ -188,7 +178,6 @@ public static class MovementSettings
         SlideTurnRate = tuning.SlideTurnRate;
         SlideLookLimit = tuning.SlideLookLimit;
         SlideBoost = tuning.SlideBoost;
-        SlideTapWindowTicks = SimulationRate.ToTicks(tuning.SlideTapWindow);
         SlideCooldownTicks = SimulationRate.ToTicks(tuning.SlideCooldown);
         CrouchCostTicks = SimulationRate.ToTicks(tuning.CrouchCost);
     }

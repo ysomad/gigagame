@@ -1,13 +1,13 @@
-using Game.Assets;
 using Game.Audio;
-using Game.Client.FirstPerson;
+using Game.Characters;
 using Game.Combat;
 using Game.Combat.Explosions;
 using Game.Combat.Hits;
 using Game.Combat.Pickups;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
-using Game.Combat.Weapons.Skills;
+using Game.Controls;
+using Game.Effects;
 using Game.Maps;
 using Game.Movement;
 using Game.Net.Messages;
@@ -60,6 +60,11 @@ public partial class ClientHost : Node3D
     /// <summary>The camera leans this far left while sliding, in radians (about 3 degrees).</summary>
     private const float SlideRoll = 0.05f;
 
+    /// <summary>Radians the view jerks up, and at most rolls as it shakes, when the own strike lands.</summary>
+    private const float StrikePunchPitch = 0.035f;
+    private const float StrikePunchRoll = 0.02f;
+    private const float StrikePunchHertz = 24f;
+
     private const float RollSmoothingPerSecond = 10f;
     private const float DeadEyeHeight = 0.3f;
     private const float LandingSpeed = 4f;
@@ -95,7 +100,7 @@ public partial class ClientHost : Node3D
     private readonly GameSettings _settings;
     private readonly Action<string> _ended;
     private readonly InputReader _input;
-    private readonly PlayerAvatar[] _avatars = new PlayerAvatar[MatchLimits.MaxPlayers - 1];
+    private readonly Character[] _characters = new Character[MatchLimits.MaxPlayers - 1];
     private readonly PlayerState[] _others = new PlayerState[MatchLimits.MaxPlayers];
 
     /// <summary>Per shown other: whose state the slot held last frame and whether they slid then.</summary>
@@ -104,15 +109,15 @@ public partial class ClientHost : Node3D
     private int _othersShown;
     private readonly Camera3D _camera = new();
     private readonly Viewmodel _viewmodel = new();
-    private readonly PlayerAvatar _ownBody = new(CharacterView.OwnBody);
-    private readonly PlayerAvatar _ownShadow = new(CharacterView.OwnShadow);
+    private readonly Character _ownBody = new(CharacterView.OwnBody);
+    private readonly Character _ownShadow = new(CharacterView.OwnShadow);
     private readonly ShotEffects _effects = new();
     private readonly PickupViews _pickupViews = new();
     private readonly GunBlast _gunBlast = new();
     private readonly SoundPlayer _sounds = new();
-    private readonly Crosshair _crosshair = new();
-    private readonly ScopeOverlay _scopeOverlay = new();
-    private readonly Hud _hud = new();
+    private readonly Crosshair _crosshair = Crosshair.Create();
+    private readonly ScopeOverlay _scopeOverlay = ScopeOverlay.Create();
+    private readonly Hud _hud = Hud.Create();
     private readonly SettingsMenu _menu;
     private readonly Scoreboard _scoreboard;
     private readonly ColorRect _cover = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -127,6 +132,11 @@ public partial class ClientHost : Node3D
     /// <summary>Looking through a telescopic sight: the lens fills the view, the weapon is hidden.</summary>
     private bool _throughScope;
     private float _slideRoll;
+
+    /// <summary>
+    /// The own last strike looked to land: its hit is heard and felt at once, not when the server answers.
+    /// </summary>
+    private bool _ownStrikeLands;
     private byte _faceSpawnSerial;
 
     /// <summary>An error ended the connection: nothing more runs until the host is freed.</summary>
@@ -158,8 +168,8 @@ public partial class ClientHost : Node3D
         _settings = settings;
         _ended = ended;
         _input = new InputReader(settings);
-        _menu = new SettingsMenu(settings, () => _ended(string.Empty));
-        _scoreboard = new Scoreboard(NameOf, _session.ColorOf);
+        _menu = SettingsMenu.Create(settings, () => _ended(string.Empty));
+        _scoreboard = Scoreboard.Create(NameOf, _session.ColorOf);
     }
 
     public override void _Ready()
@@ -179,10 +189,10 @@ public partial class ClientHost : Node3D
         AddChild(_sounds);
         AddChild(_ownBody);
         AddChild(_ownShadow);
-        for (var i = 0; i < _avatars.Length; i++)
+        for (var i = 0; i < _characters.Length; i++)
         {
-            _avatars[i] = new PlayerAvatar();
-            AddChild(_avatars[i]);
+            _characters[i] = new Character();
+            AddChild(_characters[i]);
         }
 
         var ui = new CanvasLayer();
@@ -268,7 +278,7 @@ public partial class ClientHost : Node3D
             _settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds,
             _session.Stats.SnapshotLossPercent, delta);
         _scoreboard.Refresh(
-            Input.IsPhysicalKeyPressed(Key.Tab) && !_menu.Visible, _session.Scores, _session.ScoreboardVersion,
+            Input.IsActionPressed(InputActions.Scoreboard) && !_menu.Visible, _session.Scores, _session.ScoreboardVersion,
             _session.OwnEntityId);
         LogStatsEverySecond(delta);
     }
@@ -294,25 +304,18 @@ public partial class ClientHost : Node3D
         var steady = stats.ScopeInTicks > 0 ? own.ScopeTicks / (float)stats.ScopeInTicks : 1f;
         _scopeOverlay.Show(Mathf.Clamp(lens, 0f, 1f), steady, delta);
         _crosshair.ShowDot(_scope < ScopeDotHidden && !_throughScope);
-        _crosshair.ShowSpread(SpreadRadius(ShotSpread.Degrees(own, stats)));
-    }
-
-    /// <summary>Pixels on screen from the centre to a shot <paramref name="degrees"/> off the aim.</summary>
-    private float SpreadRadius(float degrees)
-    {
-        var halfHeight = GetViewport().GetVisibleRect().Size.Y / 2f;
-        return Mathf.Tan(Mathf.DegToRad(degrees)) / Mathf.Tan(Mathf.DegToRad(_camera.Fov) / 2f) * halfHeight;
     }
 
     private void ApplySettings()
     {
         _camera.Fov = _settings.Fov;
         ViewmodelMaterial.SetFov(_settings.Graphics.ViewmodelFov);
+        _viewmodel.ShowArms = _settings.ShowHands;
     }
 
     /// <summary>
-    /// The own body (torso and legs) plays the clips others see, set further back while low; the shadow is the
-    /// whole body, where the player is.
+    /// The own body (torso and legs) plays the clips others see, set further back while low, and is drawn unless
+    /// the settings hide the legs (its steps are still heard); the shadow is the whole body, where the player is.
     /// </summary>
     private void ShowOwnBody(in PlayerState own)
     {
@@ -329,6 +332,7 @@ public partial class ClientHost : Node3D
         var body = own;
         body.Position += new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw)) * behind - _ownBody.HipsOffset;
         _ownBody.Show(body, color);
+        _ownBody.Visible = _ownBody.Visible && _settings.ShowLegs;
     }
 
     /// <summary>
@@ -418,12 +422,14 @@ public partial class ClientHost : Node3D
         var slideRoll = own.Stance == Stance.Sliding ? SlideRoll : 0f;
         _slideRoll = Mathf.Lerp(_slideRoll, slideRoll, 1f - Mathf.Exp(-RollSmoothingPerSecond * delta));
         var roll = own.IsAlive ? _slideRoll : 0.5f;
-        _camera.Rotation = new Vector3(_input.PitchRadians, _input.YawRadians, roll);
+        var punch = Mathf.Ease(_viewmodel.StrikeImpact, 2f);
+        var shake = Mathf.Sin(punch * StrikePunchHertz) * StrikePunchRoll * punch;
+        _camera.Rotation = new Vector3(_input.PitchRadians + StrikePunchPitch * punch, _input.YawRadians, roll + shake);
     }
 
     /// <summary>
-    /// The first frames after joining draw, under a black cover, what only a fight shows: another player
-    /// with both weapons, and the own shot's flash and tracer. The GPU builds their pipelines now; built
+    /// The first frames after joining draw, under a black cover, what only a fight shows: both bodies, every
+    /// gun's viewmodel, and the own shot's flash and tracer. The GPU builds their pipelines now; built
     /// in a fight, they froze the game for up to a tenth of a second. False once done.
     /// </summary>
     private bool WarmUp(float delta)
@@ -438,8 +444,11 @@ public partial class ClientHost : Node3D
         _cover.Visible = _warmUpFrames <= WarmUpFrames || _warmUpSeconds <= WarmUpSeconds;
         if (!_cover.Visible)
         {
+            _viewmodel.EndWarmUp();
             return false;
         }
+
+        _viewmodel.WarmUp();
 
         var eye = _camera.GlobalPosition;
         var forward = -_camera.GlobalBasis.Z;
@@ -449,7 +458,7 @@ public partial class ClientHost : Node3D
         var side = _camera.GlobalBasis.X * WarmUpSpacing;
         foreach (var body in Enum.GetValues<BodyId>())
         {
-            _avatars[(int)body].WarmUp(feet + side * (int)body, _input.YawRadians, body);
+            _characters[(int)body].WarmUp(feet + side * (int)body, _input.YawRadians, body);
         }
 
         if (_warmUpFrames == 1)
@@ -464,7 +473,7 @@ public partial class ClientHost : Node3D
     {
         var count = _session.GetDrawnOtherPlayers(_others);
         _othersShown = count;
-        for (var i = 0; i < _avatars.Length; i++)
+        for (var i = 0; i < _characters.Length; i++)
         {
             if (i < count)
             {
@@ -472,17 +481,17 @@ public partial class ClientHost : Node3D
             }
             else
             {
-                _avatars[i].Visible = false;
+                _characters[i].Visible = false;
             }
         }
     }
 
     private void ShowOther(int index)
     {
-        var avatar = _avatars[index];
+        var character = _characters[index];
         ref readonly var other = ref _others[index];
-        avatar.Show(other, _session.ColorOf(other.EntityId));
-        if (avatar.TookStep)
+        character.Show(other, _session.ColorOf(other.EntityId));
+        if (character.TookStep)
         {
             _sounds.PlayAt(SoundId.Footstep, other.Position, StepVolumeDb(other.Stance));
         }
@@ -502,8 +511,8 @@ public partial class ClientHost : Node3D
         : 0f;
 
     /// <summary>
-    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound; a strike swings the weapon aside with
-    /// a whoosh. Damage waits for the server.
+    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound; a strike is a buttstroke with a
+    /// whoosh, and one that looks to land on someone drawn stops on them with a thud. Damage waits for the server.
     /// </summary>
     private void PlayOwnAttacks()
     {
@@ -511,8 +520,13 @@ public partial class ClientHost : Node3D
         {
             if (attack.Kind == AttackKind.Strike)
             {
-                _viewmodel.Strike();
+                _ownStrikeLands = StrikeLands();
+                _viewmodel.Strike(_ownStrikeLands);
                 _sounds.Play(SoundId.StrikeSwing);
+                if (_ownStrikeLands)
+                {
+                    _sounds.PlayLater(SoundId.StrikeHit, _viewmodel.StrikeImpactSeconds, flat: true);
+                }
             }
             else if (attack.Kind == AttackKind.Shot)
             {
@@ -530,7 +544,7 @@ public partial class ClientHost : Node3D
                     _effects.Fire(muzzle, ShotEnd(direction, range), range);
                 }
 
-                _sounds.Play(weapon.ShotSound);
+                _sounds.Play(weapon.ShotSound, weapon.ShotVolumeDb);
                 PlayCycle(weapon, flat: true, muzzle);
             }
         }
@@ -548,7 +562,10 @@ public partial class ClientHost : Node3D
         _sounds.PlayLater(cycle, ViewmodelMotion.Of(weapon.Family).CycleStart * shotSeconds, flat, at);
     }
 
-    /// <summary>A weapon lying in the own player's reach, to offer it; null when none.</summary>
+    /// <summary>
+    /// A weapon lying in the own player's reach that the use key would take, to offer it; null when none. One whose
+    /// slot is free is taken on touch, so never offered.
+    /// </summary>
     private WeaponId? PickupInReach(in PlayerState own, uint onMap)
     {
         if (!own.IsAlive)
@@ -559,7 +576,8 @@ public partial class ClientHost : Node3D
         var pickups = _pickupViews.Pickups;
         for (var i = 0; i < pickups.Length; i++)
         {
-            if ((onMap & (1u << i)) != 0 && PickupRules.IsInReach(own, pickups[i]))
+            if ((onMap & (1u << i)) != 0 && PickupRules.IsInReach(own, pickups[i])
+                && !PickupRules.IsSlotFree(own, pickups[i].Weapon))
             {
                 return pickups[i].Weapon;
             }
@@ -647,11 +665,9 @@ public partial class ClientHost : Node3D
         }
     }
 
-    /// <summary>A self kill by a gun blowing up: a shot of one that can, or its skill on purpose.</summary>
+    /// <summary>A self kill by a gun blowing up: a shot of one that can.</summary>
     private static bool IsGunBlast(in CombatEvent killed) =>
-        killed.Attack == AttackKind.Skill
-            ? WeaponCatalog.Of(killed.Weapon).Skill == WeaponSkill.Explosion
-            : killed.Attack == AttackKind.Shot && GunExplosion.CanExplode(killed.Weapon);
+        killed.Attack == AttackKind.Shot && GunExplosion.CanExplode(killed.Weapon);
 
     /// <summary>
     /// Another player's shot: flash, tracer and sound from their drawn pistol to where the server says it
@@ -670,16 +686,16 @@ public partial class ClientHost : Node3D
             return;
         }
 
-        for (var i = 0; i < _othersShown && i < _avatars.Length; i++)
+        for (var i = 0; i < _othersShown && i < _characters.Length; i++)
         {
-            if (_others[i].EntityId == attack.AttackerId && _avatars[i].Visible)
+            if (_others[i].EntityId == attack.AttackerId && _characters[i].Visible)
             {
                 var weapon = WeaponCatalog.Of(attack.Weapon);
                 var stats = weapon.Stats;
-                var muzzle = _avatars[i].Muzzle;
+                var muzzle = _characters[i].Muzzle;
                 var toEnd = attack.Position - muzzle;
                 var distance = toEnd.Length();
-                var aim = distance > 1e-4f ? toEnd / distance : -_avatars[i].GlobalBasis.Z;
+                var aim = distance > 1e-4f ? toEnd / distance : -_characters[i].GlobalBasis.Z;
                 var spread = stats.PelletSpreadFor(_others[i].Scoped);
                 var range = stats.RangeFor(_others[i].Scoped);
                 for (var pellet = 0; pellet < stats.Pellets; pellet++)
@@ -688,7 +704,7 @@ public partial class ClientHost : Node3D
                     _effects.Fire(muzzle, muzzle + direction * distance, range);
                 }
 
-                _sounds.PlayAt(weapon.ShotSound, muzzle, GunfireCarryDb);
+                _sounds.PlayAt(weapon.ShotSound, muzzle, GunfireCarryDb + weapon.ShotVolumeDb);
                 PlayCycle(weapon, flat: false, muzzle);
                 return;
             }
@@ -714,22 +730,22 @@ public partial class ClientHost : Node3D
             return;
         }
 
-        for (var i = 0; i < _othersShown && i < _avatars.Length; i++)
+        for (var i = 0; i < _othersShown && i < _characters.Length; i++)
         {
             if (_others[i].EntityId != killed.VictimId)
             {
                 continue;
             }
 
-            var avatar = _avatars[i];
-            if (!avatar.TryGetHeldWeapon(out var gun))
+            var character = _characters[i];
+            if (!character.TryGetHeldWeapon(out var gun))
             {
                 var eye = Aim.Eye(_others[i]);
-                gun = new Transform3D(avatar.GlobalBasis, GunExplosion.Origin(eye, -avatar.GlobalBasis.Z));
+                gun = new Transform3D(character.GlobalBasis, GunExplosion.Origin(eye, -character.GlobalBasis.Z));
             }
 
             _gunBlast.Burst(killed.Weapon, gun, _session.MatchSeed, killed.VictimId, _others[i].SpawnSerial);
-            avatar.BlowUpWeapon();
+            character.BlowUpWeapon();
             at = gun.Origin;
             break;
         }
@@ -739,7 +755,12 @@ public partial class ClientHost : Node3D
 
     private void OnHit(in CombatEvent hit, int ownId)
     {
-        if (hit.Attack == AttackKind.Strike)
+        if (hit.Attack == AttackKind.Strike && hit.AttackerId == ownId && !_ownStrikeLands)
+        {
+            _viewmodel.StrikeLanded();
+            _sounds.Play(SoundId.StrikeHit);
+        }
+        else if (hit.Attack == AttackKind.Strike && hit.AttackerId != ownId)
         {
             _sounds.Play(SoundId.StrikeHit);
         }
@@ -754,6 +775,17 @@ public partial class ClientHost : Node3D
         {
             _crosshair.ShowDamage(ScreenAngleTo(hit.Position));
         }
+    }
+
+    /// <summary>
+    /// The own strike reaches someone as drawn now, the way the server judges it against what the striker saw
+    /// (<see cref="StrikeRules.FindTarget"/>).
+    /// </summary>
+    private bool StrikeLands()
+    {
+        var own = _session.PredictedState;
+        var others = _others.AsSpan(0, _othersShown);
+        return StrikeRules.FindTarget(Aim.Eye(own), -_camera.GlobalBasis.Z, _world, others, out _) >= 0;
     }
 
     /// <summary>Clockwise from straight ahead, as seen from above.</summary>

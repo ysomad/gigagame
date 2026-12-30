@@ -1,3 +1,4 @@
+using Game.Combat;
 using Game.Combat.Pickups;
 using Game.Combat.Weapons;
 using Game.Simulation;
@@ -22,6 +23,47 @@ public class PickupRulesTests
         Assert.That(player.Weapon, Is.EqualTo(WeaponId.Shotgun1));
         Assert.That(player.Ammo, Is.EqualTo(WeaponCatalog.Stats(WeaponId.Shotgun1).Magazine));
         Assert.That(back, Is.EqualTo(10 + WeaponSettings.PickupRespawnTicks));
+    }
+
+    [Test]
+    public void TouchingAWeaponOfAnEmptySlotHolstersItFull()
+    {
+        var player = Alive(Shotgun.Position);
+        Assert.That(PickupRules.TakesOnTouch(player, Shotgun, 0, 10), Is.True, "a pistol in hand, nothing holstered");
+
+        var back = PickupRules.Holster(ref player, Shotgun, 10);
+
+        Assert.That(player.Weapon, Is.EqualTo(WeaponCatalog.Loadout), "the weapon in hand stays");
+        Assert.That(player.HasHolstered, Is.True);
+        Assert.That(player.HolsteredWeapon, Is.EqualTo(WeaponId.Shotgun1));
+        Assert.That(player.HolsteredAmmo, Is.EqualTo(WeaponCatalog.Stats(WeaponId.Shotgun1).Magazine));
+        Assert.That(back, Is.EqualTo(10 + WeaponSettings.PickupRespawnTicks));
+    }
+
+    [Test]
+    public void AWeaponOfATakenSlotWaitsForTheUseKey()
+    {
+        var holding = Alive(Shotgun.Position);
+        PlayerCombat.Arm(ref holding, WeaponId.AssaultRifle1);
+        var holstered = Alive(Shotgun.Position);
+        PlayerCombat.Holster(ref holstered, WeaponId.SniperRifle1);
+        var pistol = new WeaponPickup(Shotgun.Position, WeaponId.Revolver1);
+
+        Assert.That(PickupRules.TakesOnTouch(holding, Shotgun, 0, 1), Is.False, "a primary in hand");
+        Assert.That(PickupRules.TakesOnTouch(holstered, Shotgun, 0, 1), Is.False, "a primary holstered");
+        Assert.That(PickupRules.TakesOnTouch(holding, pistol, 0, 1), Is.True, "no pistol carried");
+        Assert.That(PickupRules.CanPickUp(holding, Shotgun, 0, 1), Is.True, "the use key still takes it");
+    }
+
+    [Test]
+    public void NothingIsTakenOnTouchWhenItCouldNotBePickedUp()
+    {
+        var dead = Alive(Shotgun.Position);
+        dead.LifeState = LifeState.Dead;
+        var player = Alive(Shotgun.Position);
+
+        Assert.That(PickupRules.TakesOnTouch(dead, Shotgun, 0, 1), Is.False);
+        Assert.That(PickupRules.TakesOnTouch(player, Shotgun, 50, 49), Is.False, "not back yet");
     }
 
     [Test]

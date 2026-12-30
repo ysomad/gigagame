@@ -1,4 +1,3 @@
-using Game.Assets;
 using Game.Combat.Weapons;
 using Game.UI;
 
@@ -18,7 +17,7 @@ namespace Game.Tools;
 public partial class WeaponIconBaker : Node
 {
     /// <summary>Written last: the build bakes again when any weapon file is newer.</summary>
-    public const string Stamp = WeaponIcons.Folder + "stamp.txt";
+    public const string Stamp = "res://Combat/Weapons/Guns/IconsBaked.txt";
 
     /// <summary>Grid cells per icon pixel, each way.</summary>
     private const int CellsPerPixel = 4;
@@ -28,7 +27,6 @@ public partial class WeaponIconBaker : Node
 
     public override void _Ready()
     {
-        DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath(WeaponIcons.Folder));
         var failed = false;
         foreach (var weapon in Enum.GetValues<WeaponId>())
         {
@@ -41,7 +39,7 @@ public partial class WeaponIconBaker : Node
             stamp.StoreLine(Time.GetDatetimeStringFromSystem(true));
         }
 
-        GD.Print(failed ? "weapon icons: failed" : "weapon icons baked into " + WeaponIcons.Folder);
+        GD.Print(failed ? "weapon icons: failed" : "weapon icons baked into the gun folders");
         GetTree().Quit(failed ? 1 : 0);
     }
 

@@ -1,0 +1,124 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" uid="uid://bb14nxhip1kvq" path="res://UI/Hud/Hud.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://UI/KillFeed/KillFeed.tscn" id="2_kill_feed"]
+[ext_resource type="PackedScene" path="res://UI/WeaponPanel/WeaponPanel.tscn" id="3_weapons"]
+[ext_resource type="PackedScene" path="res://UI/PickUpPrompt/PickUpPrompt.tscn" id="4_pick_up"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slide_back"]
+bg_color = Color(0, 0, 0, 0.5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slide_fill"]
+bg_color = Color(1, 1, 1, 0.85)
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_behavior_recursive = 1
+script = ExtResource("1_script")
+
+[node name="Health" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -56.0
+offset_right = 24.0
+offset_bottom = -56.0
+theme_override_font_sizes/font_size = 28
+
+[node name="SlideBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 6)
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -72.0
+offset_right = 144.0
+offset_bottom = -66.0
+theme_override_styles/background = SubResource("StyleBoxFlat_slide_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_slide_fill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Weapons" parent="." instance=ExtResource("3_weapons")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = -60.0
+offset_right = -24.0
+offset_bottom = -60.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Ammo" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = -56.0
+offset_right = -24.0
+offset_bottom = -56.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 2
+
+[node name="Respawn" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = 60.0
+offset_right = -120.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 36
+
+[node name="PickUp" parent="." instance=ExtResource("4_pick_up")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Fps" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 6.0
+offset_bottom = 4.0
+theme_override_font_sizes/font_size = 10
+
+[node name="Network" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 16.0
+offset_right = 6.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 10
+
+[node name="KillFeed" parent="." instance=ExtResource("2_kill_feed")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = 16.0

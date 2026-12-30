@@ -17,14 +17,20 @@ public static class Hitboxes
 {
     /// <summary>
     /// The first body part a shot from <paramref name="from"/> along <paramref name="motion"/> enters, and at
-    /// what <paramref name="fraction"/> of the motion; false if it misses every part.
+    /// what <paramref name="fraction"/> of the motion; false if it misses every part. A shot
+    /// <paramref name="bulletRadius"/> thick hits a part it passes that close to.
     /// </summary>
     public static bool TryHit(
-        in PlayerState target, Vector3 from, Vector3 motion, out BodyPart part, out float fraction)
+        in PlayerState target,
+        Vector3 from,
+        Vector3 motion,
+        float bulletRadius,
+        out BodyPart part,
+        out float fraction)
     {
         Span<Vector3> ends = stackalloc Vector3[PoseBank.For(target.Body).CapsuleCount * 2];
         var posed = false;
-        return TryHit(target, from, motion, ends, ref posed, out part, out fraction);
+        return TryHit(target, from, motion, bulletRadius, ends, ref posed, out part, out fraction);
     }
 
     /// <summary>
@@ -35,6 +41,7 @@ public static class Hitboxes
         in PlayerState target,
         Vector3 from,
         Vector3 motion,
+        float bulletRadius,
         Span<Vector3> ends,
         ref bool posed,
         out BodyPart part,
@@ -48,7 +55,8 @@ public static class Hitboxes
         part = BodyPart.Chest;
         fraction = float.MaxValue;
         bank.Bounds(pose, out var min, out var max);
-        if (!AttackResolver.TryEnter(min, max, localFrom, localMotion, out _))
+        var grow = Vector3.One * bulletRadius;
+        if (!AttackResolver.TryEnter(min - grow, max + grow, localFrom, localMotion, out _))
         {
             return false;
         }
@@ -61,7 +69,8 @@ public static class Hitboxes
 
         for (var i = 0; i < bank.CapsuleCount; i++)
         {
-            if (TryEnterCapsule(ends[i * 2], ends[i * 2 + 1], bank.Radius(i), localFrom, localMotion, out var enter)
+            if (TryEnterCapsule(
+                    ends[i * 2], ends[i * 2 + 1], bank.Radius(i) + bulletRadius, localFrom, localMotion, out var enter)
                 && enter < fraction)
             {
                 part = bank.Part(i);

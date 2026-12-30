@@ -30,9 +30,9 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
 - **Scope:** hold right mouse to raise the sights to the eye; view zooms by the weapon's scope zoom and mouse
   turning slows in step, in any stance. `PlayerState.Scoped` set by `PlayerCombat` (`WhyCannotScope`: dead,
   reloading), public in the snapshot. No slowdown or accuracy change. macOS turns Ctrl+click into right
-  click and Ctrl crouches: while Ctrl is held any click fires and scope waits (`Client/MouseButtons`).
+  click and Ctrl crouches: while Ctrl is held any click fires and scope waits (`Controls/MouseButtons`).
 - **Weapon types:** `WeaponType` (Pistol) owns the hold, clips and first-person poses; `Weapon` (Pistol1)
-  is only its scene (`Assets/Weapons/Pistol1.tscn`: model, `RearSight`, `FrontSight`, `Muzzle`). Scoped,
+  is only its scene (`Combat/Weapons/Guns/Pistol1/Model.tscn`: model, `RearSight`, `FrontSight`, `Muzzle`). Scoped,
   code puts the sight line on the view axis (`Scoped` marker gives only its distance); kick goes straight
   back and pitches about the rear sight, so the sights stay centered.
 - **Weapon catalog:** `Combat/WeaponCatalog` is the one place a weapon is defined. Per `WeaponId` (in
@@ -54,28 +54,34 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   `--pose-check` (engine test) holds them within 1 cm. Bank hash is in `Tuning.Hash`. Without model or rig,
   and in tests, `PoseBank.CreateDefault` is a still body from the hull, lowered per stance. F5 (debug) draws
   the capsules.
-- **Hold and viewmodel layout: one scene per gun, every place a node (2026-12-29 rewrite).** `Assets/Holds/<WeaponId>
-  .tscn` (`WeaponHold`): `Gun` at the origin, `RightHand`/`LeftHand` (wrist bones in the gun's space) of the own arms;
-  `FirstPerson` = the eye at the hip with `Aim` (scoped distance), `RightShoulder`, `LeftShoulder`, `RightElbow`,
-  `LeftElbow` and a preview camera; `HandPose` (AnimationPlayer, library `<WeaponId>Grip.tres`, animations `grip` and
-  `third_person_grip`): finger bone rotations keyed in the skeleton editor on the `ThirdPerson` character (editor only).
-  Arms use Godot's own `TwoBoneIK3D` (pole = elbow node) + `CopyTransformModifier3D` (hand turn) aimed at the nodes
-  (`ArmRig`), fingers by `HandPoseModifier`; all run in the editor, so dragging a node moves both views live through the
+- **Gun layout: every place a node, tuned by eye (current state, 2026-12-30).** Per gun in
+  `Combat/Weapons/Guns/<WeaponId>/`: class (stats, sounds), `Model.tscn` (model, `RearSight`, `FrontSight`,
+  `Muzzle`, stock), `Grip.tres` (finger bone rotations keyed in the skeleton editor: animations `grip` and
+  `third_person_grip`) and the baked `Icon.tres`. All guns share two scenes, each a `WeaponPicker` root with one child
+  per `WeaponId` (`Weapon` picks the one shown in the editor, only it draws a preview; the game takes its gun's child
+  with `WeaponPicker.Take`):
+  - `Combat/Weapons/Viewmodel.tscn`, children `ViewmodelSetup`: `RightHand`/`LeftHand` (wrist bones in the gun's
+    space) and `FirstPerson` = the eye at the hip with `Aim` (scoped distance), `RightShoulder`, `LeftShoulder`,
+    `RightElbow`, `LeftElbow` and a preview camera.
+  - `Combat/Weapons/Worldmodel.tscn`, children `WorldmodelSetup`: `Chest/Gun` (the gun in the character's axes, on an
+    anchor kept at the upper chest bone by `ChestAnchor`, so it follows crouch and run yet points ahead whatever the
+    clip twists the torso to), `RightHand`/`LeftHand` under it, `RightElbow`/`LeftElbow` poles, a `HandPose` with
+    `root_node = ../..` keyed on the root's shared male `Character` (`ShowGrip` off while keying). Previews any
+    `PoseClip` at a phase or playing, either body, any gun held through `WeaponInHand`.
+
+  Arms use Godot's `TwoBoneIK3D` (pole = elbow node) + `CopyTransformModifier3D` (hand turn) aimed at the nodes
+  (`ArmRig`), fingers by `HandPoseModifier`; all run in the editor, so dragging a node moves the view live through the
   game's own code (`ViewmodelArms`, `ArmRig`, `ChestAnchor`). A shoulder slides straight ahead when its hand is out of
   reach (scoped, long guns), but never into view at the weapon FOV: past the screen's bottom edge it goes down along it
-  instead, so the arm always runs off the screen (`ViewmodelArms.KeepCutOutOfView`). Other players hold each gun by its
-  own third-person nodes, tuned apart from first person: `ThirdPerson/Chest/Gun` (the gun, in the character's axes, on
-  an anchor kept at the upper chest bone by `ChestAnchor` so it follows crouch and run yet points ahead whatever the
-  clip twists the torso to), `RightHand`/`LeftHand` under it, `RightElbow`/`LeftElbow` poles, the `third_person_grip`
-  fingers. Long guns sit with the stock in the right shoulder, the support hand as far forward as the arm reaches;
-  pistols in both hands. A view without a `LeftHand` leaves the left arm on the clip. The support hand holds a long
-  gun as in Counter-Strike: palm up under the handguard, knuckles just right of its underside, fingers curled up the
-  right side, thumb along the left. `ForearmRoll` turns the forearm about its length to the hand's twist, so a wrist
-  only bends; the first-person right shoulder sits high and behind the eye (`FirstPerson/RightShoulder`) so the
-  forearm runs into the grip, not up from below. Editor previews show imported
-  materials; `GameLook` turns on the game's shader with `WorldFov`/`WeaponFov` through the preview camera.
-  `--hold-check` (engine test): every hold has its nodes and grips, hands within 1 cm in both views, the gun at real
-  size in both.
+  instead, so the arm always runs off the screen (`ViewmodelArms.KeepCutOutOfView`). Long guns sit with the stock in
+  the right shoulder, the support hand as far forward as the arm reaches; pistols in both hands. A view without a
+  `LeftHand` leaves the left arm on the clip. The support hand holds a long gun as in Counter-Strike: palm up under the
+  handguard, knuckles just right of its underside, fingers curled up the right side, thumb along the left.
+  `ForearmRoll` turns the forearm about its length to the hand's twist, so a wrist only bends; the first-person right
+  shoulder sits high and behind the eye so the forearm runs into the grip, not up from below. Editor previews show
+  imported materials; `GameLook` turns on the game's shader with `WorldFov`/`WeaponFov` through the preview camera.
+  `--weapon-setup-check` (engine test): every viewmodel and worldmodel has its nodes and grips, hands within 1 cm in
+  both, the gun at real size in both.
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.
 
 - **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
@@ -95,7 +101,7 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   (`FragmentCount` 32, 6 m, 45 each) fly from the gun as rays against the rewound targets; anyone within
   `BlastRadius` (3 m) of the gun with no wall between dies outright. **No new networking:**
   piece directions hash the match seed, the holder's id and spawn serial (`GunExplosion.FragmentDirection`), all
-  known to every client, so `Client/GunBlast` breaks the gun's own mesh (`MeshShatter`) into pieces that fly
+  known to every client, so `Effects/GunBlast` breaks the gun's own mesh (`MeshShatter`) into pieces that fly
   where the server's went; damage comes in the usual hit and kill events.
 - **Fall damage:** a landing stopping more than `SafeFallSpeed` (22 m/s, about a 10 m drop) costs
   `FallDamagePerSpeed` (10) per m/s; below y −50 is death. Server only; a self kill without an attack (so it is

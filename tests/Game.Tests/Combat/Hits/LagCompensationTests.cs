@@ -1,5 +1,3 @@
-using Game.Client;
-using Game.Combat;
 using Game.Combat.Hits;
 using Game.Simulation;
 
@@ -16,7 +14,7 @@ public class LagCompensationTests
     {
         Assert.That(
             LagCompensation.EstimateViewDelayTicks(120, 105),
-            Is.EqualTo(15 + SnapshotHistory.InterpolationDelayTicks));
+            Is.EqualTo(15 + PlayerInterpolation.InterpolationDelayTicks));
     }
 
     [Test]

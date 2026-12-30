@@ -1,4 +1,3 @@
-using Game.Assets;
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Explosions;
@@ -7,13 +6,13 @@ using Game.Combat.Pickups;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
-using Game.Combat.Weapons.Skills;
 using Game.Movement;
 using Game.Net.Messages;
-using Game.Net.Players;
+using Game.Net.Ping;
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Physics;
+using Game.Players;
 using Game.Simulation;
 
 using System;
@@ -216,6 +215,11 @@ public sealed class ServerSession
     {
         _transport.Poll();
         _arrivedSeconds = _time.NowSeconds;
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            _slots[i].InputPacketsThisTick = 0;
+        }
+
         while (_transport.TryReceive(_receiveBuffer, out var packet))
         {
             if (packet.Kind == TransportEventKind.Disconnected)
@@ -242,11 +246,25 @@ public sealed class ServerSession
             HandleHello(peerId, version, ref reader);
         }
         else if (type == MessageType.Input
+            && TakeInputPacket(peerId)
             && InputMessage.TryRead(
                 ref reader, _receivedInputs, out var count, out var newestSnapshotTick, out var snapshotHeld))
         {
             HandleInputs(peerId, count, newestSnapshotTick, snapshotHeld);
         }
+    }
+
+    /// <summary>Counts an input packet from a player; false past this tick's budget, or from no player.</summary>
+    private bool TakeInputPacket(int peerId)
+    {
+        var slot = FindSlot(peerId);
+        if (slot == null || slot.InputPacketsThisTick >= InputRules.MaxInputPacketsPerTick)
+        {
+            return false;
+        }
+
+        slot.InputPacketsThisTick++;
+        return true;
     }
 
     private void HandleHello(int peerId, int protocolVersion, ref BitReader reader)
@@ -602,11 +620,6 @@ public sealed class ServerSession
 
         if (attack == AttackKind.Skill)
         {
-            if (definition.Skill == WeaponSkill.Explosion)
-            {
-                Explode(attackerSlot, attack, Aim.Eye(attacker), aim, targets);
-            }
-
             return;
         }
 
@@ -628,7 +641,8 @@ public sealed class ServerSession
         {
             var pelletDirection = PelletPattern.Direction(direction, pellet, stats.Pellets, spread);
             var hit = AttackResolver.FindTarget(
-                eye, pelletDirection, range, _world, targets, _hitboxes, pellet == 0, out var part, out var end);
+                eye, pelletDirection, range, stats.BulletRadius, _world, targets, _hitboxes, pellet == 0, out var part,
+                out var end);
             center = pellet == 0 ? end : center;
             if (hit >= 0)
             {
@@ -698,7 +712,7 @@ public sealed class ServerSession
         {
             var direction = GunExplosion.FragmentDirection(_matchSeed, holder.EntityId, holder.SpawnSerial, i);
             var hit = AttackResolver.FindTarget(
-                origin, direction, stats.FragmentRange, _world, targets, _hitboxes, false, out var part, out _);
+                origin, direction, stats.FragmentRange, 0f, _world, targets, _hitboxes, false, out var part, out _);
             if (hit >= 0)
             {
                 AddDamage(_targetSlots[hit], stats.FragmentDamage, part);
@@ -775,8 +789,9 @@ public sealed class ServerSession
     }
 
     /// <summary>
-    /// Living players pressing the use key with a weapon lying in reach take it, in slot order, one each. After
-    /// attacks, so this tick's shots were judged with the weapon they were fired from.
+    /// Living players with a weapon lying in reach take it, in slot order, one each: on touch into the holster when
+    /// they carry none of its slot, else in hand with a press of the use key. After attacks, so this tick's shots
+    /// were judged with the weapon they were fired from.
     /// </summary>
     private void PickUpWeapons()
     {
@@ -784,7 +799,20 @@ public sealed class ServerSession
         {
             for (var i = 0; i < _slots.Length; i++)
             {
-                if (_slots[i].IsPlaying && _usePressed[i]
+                if (!_slots[i].IsPlaying)
+                {
+                    continue;
+                }
+
+                if (PickupRules.TakesOnTouch(_players[i], _pickups[p], _pickupReadyTicks[p], CurrentTick))
+                {
+                    _pickupReadyTicks[p] = PickupRules.Holster(ref _players[i], _pickups[p], CurrentTick);
+                    _slots[i].Holstered();
+                    _usePressed[i] = false;
+                    break;
+                }
+
+                if (_usePressed[i]
                     && PickupRules.CanPickUp(_players[i], _pickups[p], _pickupReadyTicks[p], CurrentTick))
                 {
                     var heldBefore = _players[i].Weapon;
@@ -931,7 +959,7 @@ public sealed class ServerSession
     {
         var writer = new BitWriter(_sendBuffer);
         CombatEventMessage.Write(ref writer, combatEvent);
-        Send(peerId, writer);
+        Send(peerId, writer, CombatEventMessage.ChannelFor(combatEvent.Kind));
     }
 
     private void Broadcast(in CombatEvent combatEvent)
@@ -943,23 +971,23 @@ public sealed class ServerSession
     {
         var writer = new BitWriter(_sendBuffer);
         CombatEventMessage.Write(ref writer, combatEvent);
-        BroadcastExcept(skippedPeerId, writer);
+        BroadcastExcept(skippedPeerId, writer, CombatEventMessage.ChannelFor(combatEvent.Kind));
     }
 
-    private void BroadcastExcept(int skippedPeerId, BitWriter writer)
+    private void BroadcastExcept(int skippedPeerId, BitWriter writer, Channel channel = Channel.Reliable)
     {
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_slots[i].IsPlaying && _slots[i].PeerId != skippedPeerId)
             {
-                Send(_slots[i].PeerId, writer);
+                Send(_slots[i].PeerId, writer, channel);
             }
         }
     }
 
-    private void Send(int peerId, BitWriter writer)
+    private void Send(int peerId, BitWriter writer, Channel channel = Channel.Reliable)
     {
-        _transport.Send(peerId, Channel.Reliable, _sendBuffer.AsSpan(0, writer.BytesWritten));
+        _transport.Send(peerId, channel, _sendBuffer.AsSpan(0, writer.BytesWritten));
     }
 
     private ClientSlot? FindSlot(int peerId)

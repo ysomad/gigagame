@@ -6,7 +6,4 @@ namespace Game.Combat.Weapons.Skills;
 public enum WeaponSkill : byte
 {
     None,
-
-    /// <summary>The holder blows the gun up on purpose; see <see cref="ExplosionSkill"/>.</summary>
-    Explosion,
 }

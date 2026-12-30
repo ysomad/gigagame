@@ -10,9 +10,6 @@ namespace Game.Client;
 /// </summary>
 public sealed class SnapshotHistory
 {
-    /// <summary>Three snapshot intervals: one lost snapshot still leaves two to draw between.</summary>
-    public const int InterpolationDelayTicks = SimulationRate.TicksPerSnapshot * 3;
-
     /// <summary>Further behind than this, the render clock jumps forward instead of speeding up.</summary>
     private const int MaxRenderLagTicks = SimulationRate.TicksPerSecond / 4;
 
@@ -50,7 +47,7 @@ public sealed class SnapshotHistory
 
         if (NewestTick == long.MinValue)
         {
-            _renderTick = tick - InterpolationDelayTicks;
+            _renderTick = tick - PlayerInterpolation.InterpolationDelayTicks;
         }
 
         NewestTick = tick;
@@ -68,7 +65,7 @@ public sealed class SnapshotHistory
             return;
         }
 
-        var target = NewestTick - InterpolationDelayTicks;
+        var target = NewestTick - PlayerInterpolation.InterpolationDelayTicks;
         if (_renderTick < target - MaxRenderLagTicks)
         {
             _renderTick = target;

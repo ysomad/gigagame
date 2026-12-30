@@ -1,14 +1,12 @@
-using Game.Assets;
 using Game.Audio;
-using Game.Combat;
 using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Net.Messages;
-using Game.Net.Players;
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Physics;
+using Game.Players;
 using Game.Server;
 using Game.Simulation;
 using Game.Tests.Fakes;
@@ -114,6 +112,23 @@ public class ServerSessionTests
 
         PlayerSimulation.Step(ref expected, input, new CollisionScene(_world, default, expected.EntityId));
         Assert.That(player, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void InputsPastThePacketBudgetAreDropped()
+    {
+        var client = Join(out var entityId);
+        var tick = _server.CurrentTick + 1;
+        for (var i = 0; i < InputRules.MaxInputPacketsPerTick; i++)
+        {
+            SendInputs(client, new PlayerInput(tick + 1 + i, 0, 0, 0));
+        }
+
+        SendInputs(client, new PlayerInput(tick, PlayerInput.AxisMax, 0, 0));
+        _server.Tick();
+        _server.TryGetPlayer(entityId, out var player);
+
+        Assert.That(player.Velocity.Z, Is.Zero, "the forward input past the budget moved the player");
     }
 
     [Test]

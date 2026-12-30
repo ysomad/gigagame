@@ -1,4 +1,3 @@
-using Game.Combat;
 using Game.Combat.Spawning;
 using Game.Physics;
 using Game.Simulation;

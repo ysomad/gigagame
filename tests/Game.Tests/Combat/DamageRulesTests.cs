@@ -95,12 +95,12 @@ public class DamageRulesTests
     public void DeathFellsTheBodyFromWhateverItDid()
     {
         var victim = Alive();
-        victim.Pose = new PlayerPose { Clip = PoseClip.Sprint };
+        victim.Pose = new PlayerPose { Clip = PoseClip.Run };
 
         DamageRules.Apply(ref victim, 500, 10);
 
         Assert.That(victim.Pose.Clip, Is.EqualTo(PoseClip.Death));
-        Assert.That(victim.Pose.FromClip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(victim.Pose.FromClip, Is.EqualTo(PoseClip.Run));
     }
 
     [Test]

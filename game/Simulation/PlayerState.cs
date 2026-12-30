@@ -1,4 +1,3 @@
-using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Simulation.Poses;
 
@@ -31,9 +30,6 @@ public struct PlayerState
     public InputButtons HeldButtons { get; set; }
 
     public Stance Stance { get; set; }
-
-    /// <summary>A Sprint press before this tick starts a slide: set when Sprint is let go while sprinting.</summary>
-    public long SlideTapUntilTick { get; set; }
 
     /// <summary>No slide starts before this tick: set when a slide ends, 0 once passed.</summary>
     public long SlideReadyTick { get; set; }

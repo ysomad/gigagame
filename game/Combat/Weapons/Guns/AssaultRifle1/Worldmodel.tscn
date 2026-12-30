@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://ddhk2kajyo8pj"]
+
+[ext_resource type="Script" uid="uid://cj54f5c04nqqt" path="res://Combat/Weapons/WorldmodelSetup.cs" id="1_setup"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/AssaultRifle1/Model.tscn" id="2_gun"]
+[ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="3_character"]
+[ext_resource type="AnimationLibrary" uid="uid://crqjb7dnrplj8" path="res://Combat/Weapons/Guns/AssaultRifle1/Grip.tres" id="4_grip"]
+
+[node name="AssaultRifle1Worldmodel" type="Node3D" unique_id=303091589]
+script = ExtResource("1_setup")
+
+[node name="Character" parent="." unique_id=477881761 instance=ExtResource("3_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Chest" type="Node3D" parent="." unique_id=644314229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0007913695, 1.5293951, 0.06711758)
+
+[node name="Gun" parent="Chest" unique_id=1034450958 instance=ExtResource("2_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0486655, 0.135939, -0.245837)
+
+[node name="RightHand" type="Marker3D" parent="Chest/Gun" unique_id=930474829]
+transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.02203441, 0.119316906)
+
+[node name="LeftHand" type="Marker3D" parent="Chest/Gun" unique_id=939341426]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.036325, -0.27851)
+
+[node name="RightElbow" type="Marker3D" parent="." unique_id=683245020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.25, 0.35)
+
+[node name="LeftElbow" type="Marker3D" parent="." unique_id=633956570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.1, 0)
+
+[node name="HandPose" type="AnimationPlayer" parent="." unique_id=1570241019]
+libraries/ = ExtResource("4_grip")

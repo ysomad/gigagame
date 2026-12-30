@@ -1,9 +1,9 @@
 using Game.Debug;
 using Game.Maps;
 using Game.Net.LinkSim;
-using Game.Net.Players;
 using Game.Net.Transport;
 using Game.Physics;
+using Game.Players;
 using Game.Settings;
 using Game.Simulation;
 using Game.UI;
@@ -40,7 +40,7 @@ public partial class ClientRoot : Node
         _maps = maps;
         _settings = settings;
         _options = options;
-        _screen = new ConnectScreen(settings, () => Connect(_settings.Address, _settings.Port));
+        _screen = ConnectScreen.Create(settings, () => Connect(_settings.Address, _settings.Port));
     }
 
     public override void _Ready()

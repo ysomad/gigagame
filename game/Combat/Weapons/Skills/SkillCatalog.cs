@@ -8,7 +8,6 @@ public static class SkillCatalog
     private static readonly SkillDefinition[] All =
     {
         new(WeaponSkill.None, string.Empty, string.Empty),
-        ExplosionSkill.Definition,
     };
 
     public static SkillDefinition Of(WeaponSkill skill) => All[(int)skill];

@@ -13,7 +13,7 @@ namespace Game.Physics;
 public sealed class AnalyticPhysicsWorld : IPhysicsWorld
 {
     private readonly List<Solid> _boxes = new();
-    private readonly List<HalfSpace> _halfSpaces = new();
+    private readonly List<Plane> _halfSpaces = new();
 
     public void AddBox(Vector3 center, Vector3 halfExtents)
     {
@@ -25,8 +25,7 @@ public sealed class AnalyticPhysicsWorld : IPhysicsWorld
     /// </summary>
     public void AddHalfSpace(Vector3 normal, Vector3 point)
     {
-        var unit = normal.Normalized();
-        _halfSpaces.Add(new HalfSpace(unit, unit.Dot(point)));
+        _halfSpaces.Add(new Plane(normal.Normalized(), point));
     }
 
     public bool RayCast(Vector3 from, Vector3 to, uint collisionMask, out PhysicsHit hit)
@@ -127,13 +126,10 @@ public sealed class AnalyticPhysicsWorld : IPhysicsWorld
     }
 
     /// <summary>Distance from the shape to the plane; negative when it crosses it.</summary>
-    private static float Gap(in HalfSpace plane, Vector3 halfExtents, Vector3 center)
+    private static float Gap(in Plane plane, Vector3 halfExtents, Vector3 center)
     {
-        var reach = halfExtents.Dot(plane.Normal.Abs());
-        return plane.Normal.Dot(center) - plane.Distance - reach;
+        return plane.DistanceTo(center) - halfExtents.Dot(plane.Normal.Abs());
     }
 
     private readonly record struct Solid(Vector3 Min, Vector3 Max);
-
-    private readonly record struct HalfSpace(Vector3 Normal, float Distance);
 }

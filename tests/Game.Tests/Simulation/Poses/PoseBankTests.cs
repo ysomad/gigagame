@@ -1,4 +1,3 @@
-using Game.Combat;
 using Game.Combat.Hits;
 using Game.Simulation;
 using Game.Simulation.Poses;
@@ -10,6 +9,7 @@ using NUnit.Framework;
 
 namespace Game.Tests.Simulation.Poses;
 
+[NonParallelizable] // swaps the process-wide PoseBank
 public class PoseBankTests
 {
     /// <summary>
@@ -122,9 +122,9 @@ public class PoseBankTests
             var from = new Vector3(-5f, 1.9f, 0f);
             var motion = new Vector3(10f, 0f, 0f);
 
-            Assert.That(Hitboxes.TryHit(female, from, motion, out var part, out _), Is.True);
+            Assert.That(Hitboxes.TryHit(female, from, motion, 0f, out var part, out _), Is.True);
             Assert.That(part, Is.EqualTo(BodyPart.Hands));
-            var maleHit = Hitboxes.TryHit(male, from, motion, out var malePart, out _);
+            var maleHit = Hitboxes.TryHit(male, from, motion, 0f, out var malePart, out _);
             Assert.That(maleHit && malePart == BodyPart.Hands, Is.False);
         }
         finally

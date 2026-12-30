@@ -51,16 +51,16 @@ public class ServerTickBenchmark
         Assert.That(match.Server.PlayerCount, Is.EqualTo(MatchLimits.MaxPlayers));
     }
 
-    /// <summary>Everyone runs and turns, fires a press every few ticks, crouches now and then, and half sprint
-    /// with a short gap each second, which slides.</summary>
+    /// <summary>Everyone runs and turns, fires a press every few ticks, crouches now and then, and half hold
+    /// Slide with a short gap each second, so the press after it slides.</summary>
     private static void SetInputs(MatchHarness match, int tick)
     {
         for (var i = 0; i < MatchLimits.MaxPlayers; i++)
         {
             var buttons = (tick + i) % 8 == 0 ? InputButtons.Fire : InputButtons.None;
             buttons |= (tick / 256 + i) % 4 == 0 ? InputButtons.Crouch : InputButtons.None;
-            var sprintGap = tick % SimulationRate.TicksPerSecond is >= 100 and < 104;
-            buttons |= i % 2 == 0 && !sprintGap ? InputButtons.Sprint : InputButtons.None;
+            var slideGap = tick % SimulationRate.TicksPerSecond is >= 100 and < 104;
+            buttons |= i % 2 == 0 && !slideGap ? InputButtons.Slide : InputButtons.None;
             var yaw = (ushort)(i * 6000 + tick * 40);
             match.SetInput(i, new PlayerInput(0, 127, (sbyte)(i * 20 - 90), yaw, 0, buttons));
         }

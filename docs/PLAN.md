@@ -4,7 +4,7 @@ A fast first-person PvP arena with guns for PC.
 
 ## Game
 
-- **Movement:** Quake-like: air strafing, bunny hopping, high speed. Walk, sprint, crouch, and an Apex-style slide from a sprint.
+- **Movement:** Quake-like: air strafing, bunny hopping, high speed. Walk, crouch, and an Apex-style slide on Shift.
 - **Combat:** guns, starting with a pistol. Health only, seen only by its owner. Players collide. Melee (light swing, charged heavy, block, throw) was built in milestone 4 and removed on 2026-12-28 for simplicity; it comes back later.
 - **Loadout:** pick melee before spawning. Guns on the map.
 - **Modes:**
@@ -34,7 +34,7 @@ Art style is undecided; default CC0 models for now.
 - **Netcode:** clients send inputs and the server simulates. Clients predict their own player and correct when the server disagrees. Other players are smoothed between snapshots. The server rewinds hitboxes to judge hits fairly under lag.
 - **Tick:** always 128 Hz simulation, 64 Hz snapshots (every second tick). One constant in `SimulationRate`; client and server use the same.
 - **Transport:** Godot ENet behind our own `ITransport` interface. Unreliable channel for inputs and snapshots, reliable channel for events. Can be swapped if garbage-collection hitches show up.
-- **Packets:** custom bit-packing with quantization and deltas for inputs and snapshots. A simple format for lobby and chat. Version check on connect.
+- **Packets:** custom bit-packing with quantization for inputs and snapshots; snapshots are full state (no deltas yet, fine at 10 players). A simple format for lobby and chat. Version check on connect.
 - **Servers:** dedicated game servers only; players never host. Clients find a server in the browser and connect to it.
 - **Backend:** ASP.NET Core + PostgreSQL:
   - Accounts: name + password. No email for now.

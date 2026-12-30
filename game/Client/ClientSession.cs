@@ -1,13 +1,12 @@
-using Game.Assets;
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Scores;
 using Game.Movement;
 using Game.Net.Messages;
-using Game.Net.Players;
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Physics;
+using Game.Players;
 using Game.Simulation;
 
 using System;
@@ -460,7 +459,6 @@ public sealed class ClientSession
             && a.Stance == b.Stance
             && a.SlideReadyTick == b.SlideReadyTick
             && a.SlideEasyUntilTick == b.SlideEasyUntilTick
-            && a.SlideTapUntilTick == b.SlideTapUntilTick
             && a.CrouchOwedUntilTick == b.CrouchOwedUntilTick
             && a.LifeState == b.LifeState
             && a.SpawnSerial == b.SpawnSerial

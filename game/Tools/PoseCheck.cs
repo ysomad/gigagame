@@ -1,4 +1,5 @@
 using Game.Assets;
+using Game.Characters;
 using Game.Simulation;
 using Game.Simulation.Poses;
 
@@ -95,7 +96,7 @@ public partial class PoseCheck : Node3D
         }
 
         var half = (byte)(PlayerAnimation.BlendTicks / 2);
-        Compare(body, capsules, Pose(PoseClip.Sprint, 0.2f, PoseClip.Idle, 0.6f, half));
+        Compare(body, capsules, Pose(PoseClip.Run, 0.2f, PoseClip.Idle, 0.6f, half));
         Compare(body, capsules, Pose(PoseClip.Slide, 0.4f, PoseClip.SlideStart, 0.9f, half));
         Compare(body, capsules, Pose(PoseClip.GetUp, 0.3f, PoseClip.Death, 0.5f, half));
     }

@@ -259,12 +259,35 @@ public static class ModelLoader
         }
     }
 
-    /// <summary>Holds <paramref name="clip"/>'s first frame: the pose shows without playing.</summary>
-    public static void FreezeAtStart(AnimationPlayer animations, StringName clip)
+    /// <summary>
+    /// Holds <paramref name="clip"/> <paramref name="fraction"/> of the way through (0 its first frame, 1 its last):
+    /// the pose shows without playing.
+    /// </summary>
+    public static void FreezeAt(AnimationPlayer animations, StringName clip, float fraction)
     {
         animations.Play(clip);
-        animations.Seek(0.0, true);
+        animations.Seek(Mathf.Clamp(fraction, 0f, 1f) * animations.GetAnimation(clip).Length, true);
         animations.Pause();
+    }
+
+    /// <summary>
+    /// Editor only: frees every node under <paramref name="root"/> its scene does not save, what a preview added, out
+    /// of the tree at once so a new preview does not find the stale one.
+    /// </summary>
+    public static void FreeUnsaved(Node root)
+    {
+        foreach (var child in root.GetChildren())
+        {
+            if (child.Owner == null)
+            {
+                root.RemoveChild(child);
+                child.QueueFree();
+            }
+            else
+            {
+                FreeUnsaved(child);
+            }
+        }
     }
 
     public static void UseNearestFiltering(Node3D model)

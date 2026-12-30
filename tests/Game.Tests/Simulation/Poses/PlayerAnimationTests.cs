@@ -21,7 +21,6 @@ public class PlayerAnimationTests
     {
         Assert.That(Played(Input(0, 0), 10), Is.EqualTo(PoseClip.Idle));
         Assert.That(Played(Input(Full, 0), OneSecond), Is.EqualTo(PoseClip.Run));
-        Assert.That(Played(Input(Full, 0, InputButtons.Sprint), OneSecond), Is.EqualTo(PoseClip.Sprint));
         Assert.That(Played(Input(0, 0, InputButtons.Crouch), 10), Is.EqualTo(PoseClip.CrouchIdle));
         Assert.That(Played(Input(Full, 0, InputButtons.Crouch), OneSecond), Is.EqualTo(PoseClip.CrouchMove));
         Assert.That(Played(Input(0, 0, InputButtons.Scope), 10), Is.EqualTo(PoseClip.Aim));
@@ -69,21 +68,6 @@ public class PlayerAnimationTests
     }
 
     [Test]
-    public void SprintingBackwardsRunsTheJogBackwards()
-    {
-        var forwards = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
-        var backwards = Standing(new Vector3(0f, 0f, MovementSettings.SprintSpeed));
-        Step(ref forwards);
-        Step(ref backwards);
-        var phase = backwards.Pose.Phase;
-        Step(ref backwards);
-
-        Assert.That(forwards.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
-        Assert.That(backwards.Pose.Clip, Is.EqualTo(PoseClip.Run));
-        Assert.That((short)(backwards.Pose.Phase - phase), Is.LessThan(0), "played backwards");
-    }
-
-    [Test]
     public void ChangingDirectionWithAMoveKeyHeldKeepsWalking()
     {
         var held = Standing(new Vector3(MovementSettings.WalkSpeed, 0f, 0f));
@@ -114,36 +98,6 @@ public class PlayerAnimationTests
     }
 
     [Test]
-    public void ASprintKeepsOnPastWhereItStarts()
-    {
-        var middle = (MovementSettings.WalkSpeed + MovementSettings.SprintSpeed) / 2f;
-        var sprinting = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
-        Step(ref sprinting);
-        var running = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
-        Step(ref running);
-
-        var slower = new Vector3(0f, 0f, -(middle + MovementSettings.WalkSpeed) / 2f);
-        sprinting.Velocity = slower;
-        running.Velocity = slower;
-        Step(ref sprinting);
-        Step(ref running);
-        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
-        Assert.That(running.Pose.Clip, Is.EqualTo(PoseClip.Run));
-
-        var aside = Along(120f, MovementSettings.SprintSpeed);
-        sprinting.Velocity = aside;
-        running.Velocity = aside;
-        Step(ref sprinting);
-        Step(ref running);
-        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Sprint), "turned less than the margin");
-        Assert.That(running.Pose.Clip, Is.EqualTo(PoseClip.Run), "too far back to start");
-
-        sprinting.Velocity = Along(150f, MovementSettings.SprintSpeed);
-        Step(ref sprinting);
-        Assert.That(sprinting.Pose.Clip, Is.EqualTo(PoseClip.Run), "past the margin");
-    }
-
-    [Test]
     public void StrafingWalksForwards()
     {
         var state = Standing(Along(100f, MovementSettings.WalkSpeed));
@@ -165,11 +119,11 @@ public class PlayerAnimationTests
         }
 
         var phase = state.Pose.Phase;
-        state.Velocity = new Vector3(0f, 0f, -MovementSettings.SprintSpeed);
-        Step(ref state);
+        state.Stance = Stance.Crouching;
+        Step(ref state, Stance.Crouching);
 
-        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
-        Assert.That(state.Pose.Phase, Is.EqualTo((ushort)(phase + StepsPerTick)));
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.CrouchMove));
+        Assert.That(state.Pose.Phase, Is.Not.EqualTo(phase), "the stride goes on");
         Assert.That(state.Pose.FromClip, Is.EqualTo(PoseClip.Run));
     }
 
@@ -180,11 +134,11 @@ public class PlayerAnimationTests
         Step(ref state);
         state.Velocity = new Vector3(0f, 0f, -MovementSettings.WalkSpeed);
         Step(ref state);
-        state.Velocity = new Vector3(0f, 0f, -MovementSettings.SprintSpeed);
+        state.Stance = Stance.Crouching;
 
-        Step(ref state);
+        Step(ref state, Stance.Crouching);
 
-        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Sprint));
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.CrouchMove));
         Assert.That(state.Pose.FromClip, Is.EqualTo(PoseClip.Idle), "idle still shows the most");
         Assert.That(state.Pose.BlendTicks, Is.EqualTo(PlayerAnimation.BlendTicks - 1));
     }
@@ -192,7 +146,7 @@ public class PlayerAnimationTests
     [Test]
     public void GoingLowEntersTheSlideAndGettingUpExitsIt()
     {
-        var state = Standing(new Vector3(0f, 0f, -MovementSettings.SprintSpeed));
+        var state = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
         state.Stance = Stance.Sliding;
 
         Step(ref state, Stance.Standing);
@@ -352,9 +306,9 @@ public class PlayerAnimationTests
         var first = Settled(world, Vector3.Zero);
         var second = first;
 
-        var tick = Run(ref first, world, Input(Full, 1000, InputButtons.Sprint), OneSecond);
+        var tick = Run(ref first, world, Input(Full, 1000, InputButtons.Slide), OneSecond);
         Run(ref first, world, Input(0, 1000, InputButtons.Crouch), 20, tick);
-        tick = Run(ref second, world, Input(Full, 1000, InputButtons.Sprint), OneSecond);
+        tick = Run(ref second, world, Input(Full, 1000, InputButtons.Slide), OneSecond);
         Run(ref second, world, Input(0, 1000, InputButtons.Crouch), 20, tick);
 
         Assert.That(first.Pose, Is.EqualTo(second.Pose));

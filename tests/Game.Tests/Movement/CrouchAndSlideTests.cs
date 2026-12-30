@@ -16,7 +16,7 @@ namespace Game.Tests.Movement;
 public class CrouchAndSlideTests
 {
     private const InputButtons Crouch = InputButtons.Crouch;
-    private const InputButtons Sprint = InputButtons.Sprint;
+    private const InputButtons Slide = InputButtons.Slide;
 
     [Test]
     public void CrouchWalksAtCrouchSpeedAndLowersTheEye()
@@ -71,11 +71,11 @@ public class CrouchAndSlideTests
     {
         var world = TestMaps.Obstacles();
         var state = Settled(world, new Vector3(0f, 0f, TestMaps.FenceZ + 8f));
-        var tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond / 4);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var tick = Run(ref state, world, Input(Full, 0, Slide), OneSecond / 4);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         while (state.Position.Z > TestMaps.FenceZ && tick < OneSecond * 3)
         {
-            tick = Run(ref state, world, Input(Full, 0, Sprint), 1, tick);
+            tick = Run(ref state, world, Input(Full, 0, Slide), 1, tick);
         }
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding), "under the fence");
@@ -97,11 +97,11 @@ public class CrouchAndSlideTests
     {
         var world = TestMaps.Obstacles();
         var state = Settled(world, new Vector3(0f, 0f, TestMaps.FenceZ + 8f));
-        var tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond / 4);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var tick = Run(ref state, world, Input(Full, 0, Slide), OneSecond / 4);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         while (state.Position.Z > TestMaps.FenceZ && tick < OneSecond * 3)
         {
-            tick = Run(ref state, world, Input(Full, 0, Sprint), 1, tick);
+            tick = Run(ref state, world, Input(Full, 0, Slide), 1, tick);
         }
 
         state.Velocity = Vector3.Zero;
@@ -173,39 +173,39 @@ public class CrouchAndSlideTests
     }
 
     [Test]
-    public void SlideStartsFromASprintWithTheBoost()
+    public void SlideStartsFromAWalkWithTheBoost()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
+        var state = Walking(world, out var tick);
 
-        SlideTap(ref state, world, Full, 0, tick);
+        SlidePress(ref state, world, Full, 0, tick);
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
-        var boosted = MovementSettings.WalkSpeed + MovementSettings.SlideBoost;
-        Assert.That(Horizontal(state.Velocity), Is.GreaterThan(boosted));
+        var boosted = MovementSettings.WalkSpeed + MovementSettings.SlideBoost * 0.9f;
+        Assert.That(Horizontal(state.Velocity), Is.GreaterThan(boosted), "a tick of slide friction taken");
     }
 
     [Test]
     public void NextSlideWaitsForTheCooldown()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick, startZ: TestMaps.ArenaHalfSize - 4f);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick, startZ: TestMaps.ArenaHalfSize - 4f);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         tick = Run(ref state, world, Input(Full, 0), 1, tick);
         var endedAt = tick - 1;
         Assert.That(state.SlideReadyTick, Is.EqualTo(endedAt + MovementSettings.SlideCooldownTicks));
 
-        tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond / 2, tick);
+        tick = Run(ref state, world, Input(Full, 0, Slide), OneSecond / 2, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Standing));
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Standing), "no slide during the cooldown");
 
-        // Waits standing: sprinting through the whole cooldown would reach the arena's wall.
+        // Waits standing: walking through the whole cooldown would reach the arena's wall.
         tick = Run(ref state, world, Input(0, 0), MovementSettings.SlideCooldownTicks, tick);
         Assert.That(state.SlideReadyTick, Is.Zero);
-        tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick);
+        tick = Run(ref state, world, Input(Full, 0, Slide), OneSecond, tick);
         var before = Horizontal(state.Velocity);
-        SlideTap(ref state, world, Full, 0, tick);
+        SlidePress(ref state, world, Full, 0, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
         Assert.That(Horizontal(state.Velocity), Is.GreaterThan(before + MovementSettings.SlideBoost * 0.5f));
     }
@@ -214,9 +214,9 @@ public class CrouchAndSlideTests
     public void JumpOutOfASlideStartsTheCooldown()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
-        Run(ref state, world, Input(Full, 0, Sprint | InputButtons.Jump), 1, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
+        Run(ref state, world, Input(Full, 0, Slide | InputButtons.Jump), 1, tick);
 
         Assert.That(state.Stance, Is.Not.EqualTo(Stance.Sliding));
         Assert.That(state.SlideReadyTick, Is.EqualTo(tick + MovementSettings.SlideCooldownTicks));
@@ -239,15 +239,15 @@ public class CrouchAndSlideTests
     public void SlideSlowsOnFlatGroundAndEndsInACrouch()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         var started = Horizontal(state.Velocity);
 
-        tick = Run(ref state, world, Input(0, 0, Sprint | Crouch), OneSecond / 2, tick);
+        tick = Run(ref state, world, Input(0, 0, Slide | Crouch), OneSecond / 2, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
         Assert.That(Horizontal(state.Velocity), Is.LessThan(started));
 
-        Run(ref state, world, Input(0, 0, Sprint | Crouch), OneSecond * 3, tick);
+        Run(ref state, world, Input(0, 0, Slide | Crouch), OneSecond * 3, tick);
         Assert.That(state.Stance, Is.EqualTo(Stance.Crouching));
     }
 
@@ -255,8 +255,8 @@ public class CrouchAndSlideTests
     public void TurningTheViewDoesNotSteerASlide()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         var start = new Vector2(state.Velocity.X, state.Velocity.Z).Normalized();
 
         // The view kept a quarter turn left of the slide, pushing forward.
@@ -264,7 +264,7 @@ public class CrouchAndSlideTests
         {
             var heading = MathF.Atan2(-state.Velocity.X, -state.Velocity.Z);
             var yaw = YawAngle.FromRadians(heading + MathF.PI / 2f);
-            Run(ref state, world, Input(Full, yaw, Sprint), 1, tick);
+            Run(ref state, world, Input(Full, yaw, Slide), 1, tick);
         }
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
@@ -276,10 +276,10 @@ public class CrouchAndSlideTests
     public void HoldingForwardDoesNotKeepASlideGoing()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
 
-        Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick);
+        Run(ref state, world, Input(Full, 0, Slide), OneSecond, tick);
 
         Assert.That(state.Stance, Is.Not.EqualTo(Stance.Sliding));
     }
@@ -288,19 +288,19 @@ public class CrouchAndSlideTests
     public void FrictionRisesOnceTheEasyPartOfASlideIsOver()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         Assert.That(state.SlideEasyUntilTick, Is.GreaterThan(tick));
 
         var easyFrom = Horizontal(state.Velocity);
-        tick = Run(ref state, world, Input(0, 0, Sprint), 10, tick);
+        tick = Run(ref state, world, Input(0, 0, Slide), 10, tick);
         var easyDrop = easyFrom - Horizontal(state.Velocity);
-        tick = Run(ref state, world, Input(0, 0, Sprint), (int)(state.SlideEasyUntilTick - tick) + 1, tick);
+        tick = Run(ref state, world, Input(0, 0, Slide), (int)(state.SlideEasyUntilTick - tick) + 1, tick);
         Assert.That(state.SlideEasyUntilTick, Is.Zero);
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
 
         var lateFrom = Horizontal(state.Velocity);
-        Run(ref state, world, Input(0, 0, Sprint), 10, tick);
+        Run(ref state, world, Input(0, 0, Slide), 10, tick);
         var lateDrop = lateFrom - Horizontal(state.Velocity);
         Assert.That(lateDrop, Is.GreaterThan(easyDrop * 2f));
     }
@@ -309,14 +309,14 @@ public class CrouchAndSlideTests
     public void StrafingTurnsASlideWithoutSpeedingItUp()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         var start = new Vector2(state.Velocity.X, state.Velocity.Z);
         var turnSeconds = 0.25f;
         var straight = state;
-        Run(ref straight, world, Input(0, 0, Sprint), (int)(OneSecond * turnSeconds), tick);
+        Run(ref straight, world, Input(0, 0, Slide), (int)(OneSecond * turnSeconds), tick);
 
-        var right = new PlayerInput(0, 0, Full, 0, 0, Sprint);
+        var right = new PlayerInput(0, 0, Full, 0, 0, Slide);
         Run(ref state, world, right, (int)(OneSecond * turnSeconds), tick);
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
@@ -330,12 +330,12 @@ public class CrouchAndSlideTests
     public void TheViewTurnsNoFurtherThanTheLookLimitFromASlide()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
         var heading = MathF.Atan2(-state.Velocity.X, -state.Velocity.Z);
         var tooFar = YawAngle.FromRadians(heading + (MovementSettings.SlideLookLimit + 60f) * MathF.PI / 180f);
 
-        Run(ref state, world, Input(0, tooFar, Sprint), 1, tick);
+        Run(ref state, world, Input(0, tooFar, Slide), 1, tick);
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
         var turned = YawAngle.Difference(YawAngle.FromRadians(heading), state.Yaw) * 180f / MathF.PI;
@@ -346,7 +346,7 @@ public class CrouchAndSlideTests
     public void TheViewIsFreeOutsideASlide()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out _);
+        var state = Walking(world, out _);
         var behind = (ushort)(state.Yaw + 32768);
 
         Assert.That(PlayerMovement.LimitYaw(state, behind), Is.EqualTo(behind));
@@ -369,11 +369,11 @@ public class CrouchAndSlideTests
         var flat = Settled(floor, new Vector3(0f, 0f, -20f), yaw: FacePlusZ);
         flat.Velocity = new Vector3(0f, 0f, horizontalSpeed);
 
-        var slopeTick = SlideTap(ref state, world, Full, FacePlusZ, tick);
-        var flatTick = SlideTap(ref flat, floor, Full, FacePlusZ, tick);
+        var slopeTick = SlidePress(ref state, world, Full, FacePlusZ, tick);
+        var flatTick = SlidePress(ref flat, floor, Full, FacePlusZ, tick);
         var started = state.Velocity.Length();
-        Run(ref state, world, Input(0, FacePlusZ, Sprint), OneSecond * 2, slopeTick);
-        Run(ref flat, floor, Input(0, FacePlusZ, Sprint), OneSecond * 2, flatTick);
+        Run(ref state, world, Input(0, FacePlusZ, Slide), OneSecond * 2, slopeTick);
+        Run(ref flat, floor, Input(0, FacePlusZ, Slide), OneSecond * 2, flatTick);
 
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding), "downhill keeps sliding");
         Assert.That(flat.Stance, Is.Not.EqualTo(Stance.Sliding), "flat ends");
@@ -385,10 +385,10 @@ public class CrouchAndSlideTests
     {
         var world = TestMaps.Obstacles();
         var state = Settled(world, new Vector3(0f, 0f, TestMaps.FenceZ + 8f));
-        var tick = Run(ref state, world, Input(Full, 0, Sprint), OneSecond / 4);
-        tick = SlideTap(ref state, world, Full, 0, tick);
+        var tick = Run(ref state, world, Input(Full, 0, Slide), OneSecond / 4);
+        tick = SlidePress(ref state, world, Full, 0, tick);
 
-        Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick);
+        Run(ref state, world, Input(Full, 0, Slide), OneSecond, tick);
 
         Assert.That(state.Position.Z, Is.LessThan(TestMaps.FenceZ - 1f));
     }
@@ -397,9 +397,9 @@ public class CrouchAndSlideTests
     public void JumpingOutOfASlideKeepsItsSpeed()
     {
         var world = TestMaps.Floor();
-        var state = Sprinting(world, out var tick);
-        tick = SlideTap(ref state, world, Full, 0, tick);
-        tick = Run(ref state, world, Input(Full, 0, Sprint), 10, tick);
+        var state = Walking(world, out var tick);
+        tick = SlidePress(ref state, world, Full, 0, tick);
+        tick = Run(ref state, world, Input(Full, 0, Slide), 10, tick);
         var sliding = Horizontal(state.Velocity);
 
         Run(ref state, world, Input(Full, 0, InputButtons.Jump), 1, tick);
@@ -415,12 +415,12 @@ public class CrouchAndSlideTests
         var world = TestMaps.Floor();
         var other = Settled(world, new Vector3(0f, 0f, -4f), 2);
         var hulls = new[] { PlayerHull.Of(other) };
-        var state = Sprinting(world, out var tick);
+        var state = Walking(world, out var tick);
         state.Position = Vector3.Zero with { Y = state.Position.Y };
 
-        tick = SlideTap(ref state, world, Full, 0, tick, hulls);
+        tick = SlidePress(ref state, world, Full, 0, tick, hulls);
         Assert.That(state.Stance, Is.EqualTo(Stance.Sliding));
-        Run(ref state, world, Input(Full, 0, Sprint), OneSecond, tick, hulls);
+        Run(ref state, world, Input(Full, 0, Slide), OneSecond, tick, hulls);
 
         Assert.That(state.Position.Z - other.Position.Z, Is.GreaterThanOrEqualTo(MovementSettings.HullHalfWidth * 2f));
     }

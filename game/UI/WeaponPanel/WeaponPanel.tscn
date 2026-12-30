@@ -1,0 +1,98 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b8cvkqndvaca1" path="res://UI/WeaponPanel/WeaponPanel.cs" id="1_script"]
+
+[node name="WeaponPanel" type="VBoxContainer"]
+alignment = 2
+script = ExtResource("1_script")
+
+[node name="Abilities" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 2
+
+[node name="Strike" type="HBoxContainer" parent="Abilities"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 2
+
+[node name="StrikeKey" type="Label" parent="Abilities/Strike"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="StrikeIcon" type="TextureRect" parent="Abilities/Strike"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StrikeShade" type="ColorRect" parent="Abilities/Strike/StrikeIcon"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Skill" type="HBoxContainer" parent="Abilities"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+alignment = 2
+
+[node name="SkillKey" type="Label" parent="Abilities/Skill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="SkillIcon" type="TextureRect" parent="Abilities/Skill"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkillShade" type="ColorRect" parent="Abilities/Skill/SkillIcon"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Primary" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+alignment = 2
+
+[node name="PrimaryKey" type="Label" parent="Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="PrimaryIcon" type="TextureRect" parent="Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+stretch_mode = 5
+
+[node name="PrimaryName" type="Label" parent="Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Secondary" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+alignment = 2
+
+[node name="SecondaryKey" type="Label" parent="Secondary"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="SecondaryIcon" type="TextureRect" parent="Secondary"]
+unique_name_in_owner = true
+layout_mode = 2
+stretch_mode = 5
+
+[node name="SecondaryName" type="Label" parent="Secondary"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16

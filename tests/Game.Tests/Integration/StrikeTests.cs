@@ -2,7 +2,6 @@ using Game.Client;
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Net.LinkSim;
-using Game.Net.Messages;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Tests.Combat;

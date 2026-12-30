@@ -202,7 +202,7 @@ public class AttackResolverTests
                 var plain = AttackResolver.FindTarget(
                     Eye, direction, Range, _world, targets, out var part, out var end);
                 var cached = AttackResolver.FindTarget(
-                    Eye, direction, Range, _world, targets, hitboxes, true, out var cachedPart, out var cachedEnd);
+                    Eye, direction, Range, 0f, _world, targets, hitboxes, true, out var cachedPart, out var cachedEnd);
 
                 Assert.That((cached, cachedPart), Is.EqualTo((plain, part)), $"{turn} {pitch}");
                 Assert.That(cachedEnd.DistanceTo(end), Is.LessThan(1e-4f));
@@ -218,10 +218,43 @@ public class AttackResolverTests
         var aside = Aim.Direction(YawAngle.FromRadians(0.3f), 0);
 
         Assert.That(
-            AttackResolver.FindTarget(Eye, aside, Range, world, targets, null, false, out _, out _), Is.EqualTo(-1));
+            AttackResolver.FindTarget(Eye, aside, Range, 0f, world, targets, null, false, out _, out _),
+            Is.EqualTo(-1));
         Assert.That(world.Rays, Is.Zero);
-        AttackResolver.FindTarget(Eye, aside, Range, world, targets, null, true, out _, out _);
+        AttackResolver.FindTarget(Eye, aside, Range, 0f, world, targets, null, true, out _, out _);
         Assert.That(world.Rays, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AThickShotHitsWhereAThinOneJustMisses()
+    {
+        const float thick = 0.1f;
+        var targets = new[] { Target(-10f) };
+        var turn = 0f;
+        while (AttackResolver.FindTarget(Eye, Turned(turn), Range, 0f, _world, targets, null, false, out _, out _) == 0)
+        {
+            turn += 0.001f;
+        }
+
+        Assert.That(
+            AttackResolver.FindTarget(Eye, Turned(turn), Range, thick, _world, targets, null, false, out _, out _),
+            Is.Zero);
+        var farOff = Turned(turn + 2f * thick / 10f);
+        Assert.That(
+            AttackResolver.FindTarget(Eye, farOff, Range, thick, _world, targets, null, false, out _, out _),
+            Is.EqualTo(-1),
+            "twice its thickness away");
+    }
+
+    [Test]
+    public void AWallStopsAThickShot()
+    {
+        _world.AddBox(new Vector3(0f, 1f, -5f), new Vector3(2f, 1f, 0.1f));
+        var targets = new[] { Target(-10f) };
+
+        Assert.That(
+            AttackResolver.FindTarget(Eye, Forward, Range, 0.1f, _world, targets, null, true, out _, out _),
+            Is.EqualTo(-1));
     }
 
     [Test]
@@ -231,9 +264,10 @@ public class AttackResolverTests
         var targets = new[] { Target(-10f) };
 
         Assert.That(
-            AttackResolver.FindTarget(Eye, Forward, Range, _world, targets, null, false, out _, out _), Is.EqualTo(-1));
+            AttackResolver.FindTarget(Eye, Forward, Range, 0f, _world, targets, null, false, out _, out _),
+            Is.EqualTo(-1));
         Assert.That(
-            AttackResolver.FindTarget(Eye, Forward, 20f, _world, new[] { Target(-4f) }, null, false, out _, out _),
+            AttackResolver.FindTarget(Eye, Forward, 20f, 0f, _world, new[] { Target(-4f) }, null, false, out _, out _),
             Is.Zero,
             "the wall is behind this one");
     }
@@ -278,6 +312,8 @@ public class AttackResolverTests
             _ => PoseClip.Idle,
         },
     };
+
+    private static Vector3 Turned(float radians) => Aim.Direction(YawAngle.FromRadians(radians), 0);
 
     private static PlayerState Target(float z, float x = 0f, ushort yaw = 0, PlayerPose pose = default) => new()
     {

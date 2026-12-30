@@ -1,4 +1,3 @@
-using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation.Poses;

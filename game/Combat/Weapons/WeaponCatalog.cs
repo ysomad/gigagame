@@ -13,7 +13,7 @@ namespace Game.Combat.Weapons;
 public static class WeaponCatalog
 {
     /// <summary>Sent in snapshots: the largest magazine of any weapon. A change is a protocol change.</summary>
-    public const int MaxMagazine = 30;
+    public const int MaxMagazine = 35;
 
     /// <summary>The last id, for sending ids in range.</summary>
     public const WeaponId LastId = WeaponId.SniperRifle1;

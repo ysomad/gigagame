@@ -1,10 +1,9 @@
-using Game.Assets;
 using Game.Audio;
-using Game.Combat;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
-using Game.Net.Players;
+using Game.Net.Ping;
+using Game.Players;
 using Game.Simulation;
 
 using System;
@@ -34,6 +33,9 @@ public sealed class ClientSlot
 
     /// <summary>Input of the last simulated tick; repeated when the next one is missing.</summary>
     public PlayerInput LastInput { get; set; }
+
+    /// <summary>Input packets read this tick, against <see cref="InputRules.MaxInputPacketsPerTick"/>.</summary>
+    public int InputPacketsThisTick { get; set; }
 
     /// <summary>Newest input tick received, capped at the accepted lead; null before the first input.</summary>
     public long? NewestInputTick { get; set; }
@@ -91,6 +93,12 @@ public sealed class ClientSlot
             : player.HolsteredWeapon == heldBefore ? ShotsWithWeapon
             : ShotsWithHolstered;
         ShotsWithWeapon = 0;
+    }
+
+    /// <summary>A weapon picked up on touch went to the empty holster: it starts from none.</summary>
+    public void Holstered()
+    {
+        ShotsWithHolstered = 0;
     }
 
     public void Start(int peerId, string name, int deathVoice, int color)

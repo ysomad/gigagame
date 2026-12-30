@@ -1,7 +1,7 @@
 using Game.Audio;
 using Game.Net.Messages;
-using Game.Net.Players;
 using Game.Net.Transport;
+using Game.Players;
 using Game.Simulation;
 
 using System.Collections.Generic;
@@ -57,6 +57,12 @@ public sealed class GameSettings
 
     public bool ShowPing { get; set; }
 
+    /// <summary>The own arms holding the weapon in first person; off, the weapon floats alone.</summary>
+    public bool ShowHands { get; set; } = true;
+
+    /// <summary>The own body below the view, torso and legs; its shadow shows either way.</summary>
+    public bool ShowLegs { get; set; } = true;
+
     public GraphicsSettings Graphics { get; } = new();
 
     public static GameSettings Load()
@@ -84,6 +90,8 @@ public sealed class GameSettings
         settings.InterfaceVolume = LoadVolume(config, "interface", settings.InterfaceVolume);
         settings.ShowFps = config.GetValue(View, "show_fps", settings.ShowFps).AsBool();
         settings.ShowPing = config.GetValue(View, "show_ping", settings.ShowPing).AsBool();
+        settings.ShowHands = config.GetValue(View, "show_hands", settings.ShowHands).AsBool();
+        settings.ShowLegs = config.GetValue(View, "show_legs", settings.ShowLegs).AsBool();
         settings.Graphics.Load(config);
         return settings;
     }
@@ -105,6 +113,8 @@ public sealed class GameSettings
         config.SetValue(Sound, "interface", InterfaceVolume);
         config.SetValue(View, "show_fps", ShowFps);
         config.SetValue(View, "show_ping", ShowPing);
+        config.SetValue(View, "show_hands", ShowHands);
+        config.SetValue(View, "show_legs", ShowLegs);
         Graphics.Save(config);
         config.Save(Path);
     }
@@ -162,9 +172,8 @@ public sealed class GameSettings
         var size = ResolutionChoices(root, _choices);
         if (root.Size != size)
         {
-            var usable = DisplayServer.ScreenGetUsableRect(root.CurrentScreen);
             root.Size = size;
-            root.Position = usable.Position + (usable.Size - size) / 2;
+            root.MoveToCenter();
         }
     }
 
@@ -207,6 +216,6 @@ public sealed class GameSettings
         }
 
         AudioServer.SetBusMute(index, volume <= 0f);
-        AudioServer.SetBusVolumeDb(index, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
+        AudioServer.SetBusVolumeLinear(index, volume);
     }
 }

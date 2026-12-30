@@ -12,7 +12,7 @@ public enum InputButtons : ushort
     Fire = 1 << 2,
     Reload = 1 << 3,
     Scope = 1 << 4,
-    Sprint = 1 << 5,
+    Slide = 1 << 5,
 
     /// <summary>The held weapon's skill.</summary>
     Skill = 1 << 6,
@@ -29,5 +29,5 @@ public enum InputButtons : ushort
     /// <summary>A press strikes whoever is in reach with whatever is in hand.</summary>
     Strike = 1 << 10,
 
-    All = Jump | Crouch | Fire | Reload | Scope | Sprint | Skill | PrimarySlot | SecondarySlot | Use | Strike,
+    All = Jump | Crouch | Fire | Reload | Scope | Slide | Skill | PrimarySlot | SecondarySlot | Use | Strike,
 }

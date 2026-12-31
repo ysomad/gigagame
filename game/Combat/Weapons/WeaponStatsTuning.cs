@@ -52,6 +52,15 @@ public partial class WeaponStatsTuning : Resource
         ScopedRange = stats.ScopedRange;
         SkillCooldown = SimulationRate.ToSeconds(stats.SkillCooldownTicks);
         DrawTime = SimulationRate.ToSeconds(stats.DrawTicks);
+        ProjectileSpeed = stats.ProjectileSpeed;
+        ProjectileRadius = stats.ProjectileRadius;
+        ProjectileLifetime = SimulationRate.ToSeconds(stats.ProjectileLifetimeTicks);
+        DirectDamage = stats.DirectDamage;
+        SplashDamage = stats.SplashDamage;
+        SplashRadius = stats.SplashRadius;
+        SelfDamageScale = stats.SelfDamageScale;
+        BlastKnockback = stats.BlastKnockback;
+        SelfKnockbackScale = stats.SelfKnockbackScale;
     }
 
     /// <summary>Which weapon this tunes.</summary>
@@ -155,4 +164,32 @@ public partial class WeaponStatsTuning : Resource
 
     [Export(PropertyHint.Range, "0,0.5,0.01,suffix:m")]
     public float BulletRadius { get; set; } = Defaults.BulletRadius;
+
+    [ExportGroup("Projectile")]
+    [Export(PropertyHint.Range, "0,100,0.5,suffix:m/s")]
+    public float ProjectileSpeed { get; set; } = Defaults.ProjectileSpeed;
+
+    [Export(PropertyHint.Range, "0,0.5,0.01,suffix:m")]
+    public float ProjectileRadius { get; set; } = Defaults.ProjectileRadius;
+
+    [Export(PropertyHint.Range, "0,10,0.1,suffix:s")]
+    public float ProjectileLifetime { get; set; } = SimulationRate.ToSeconds(Defaults.ProjectileLifetimeTicks);
+
+    [Export(PropertyHint.Range, "0,200,1")]
+    public int DirectDamage { get; set; } = Defaults.DirectDamage;
+
+    [Export(PropertyHint.Range, "0,200,1")]
+    public int SplashDamage { get; set; } = Defaults.SplashDamage;
+
+    [Export(PropertyHint.Range, "0,10,0.1,suffix:m")]
+    public float SplashRadius { get; set; } = Defaults.SplashRadius;
+
+    [Export(PropertyHint.Range, "0,1,0.05,suffix:x")]
+    public float SelfDamageScale { get; set; } = Defaults.SelfDamageScale;
+
+    [Export(PropertyHint.Range, "0,40,0.5,suffix:m/s")]
+    public float BlastKnockback { get; set; } = Defaults.BlastKnockback;
+
+    [Export(PropertyHint.Range, "0,2,0.05,suffix:x")]
+    public float SelfKnockbackScale { get; set; } = Defaults.SelfKnockbackScale;
 }

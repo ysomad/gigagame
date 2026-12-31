@@ -124,7 +124,7 @@ public static class PoseBaker
 
             var length = (float)animations.GetAnimation(name).Length;
             animations.Play(name);
-            var frames = Math.Max(2, (int)MathF.Ceiling(length * PoseBank.FramesPerSecond) + 1);
+            var frames = PoseBank.FrameCount(length);
             var turns = new Quaternion[frames * bones.Count];
             var places = new Vector3[frames * bones.Count];
             for (var frame = 0; frame < frames; frame++)

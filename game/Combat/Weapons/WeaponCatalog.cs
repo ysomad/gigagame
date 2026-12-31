@@ -16,7 +16,7 @@ public static class WeaponCatalog
     public const int MaxMagazine = 35;
 
     /// <summary>The last id, for sending ids in range.</summary>
-    public const WeaponId LastId = WeaponId.SniperRifle1;
+    public const WeaponId LastId = WeaponId.RocketLauncher1;
 
     /// <summary>What every player spawns with; the rest are picked up off the map.</summary>
     public const WeaponId Loadout = WeaponId.Pistol1;
@@ -33,6 +33,7 @@ public static class WeaponCatalog
         Bullpup1.Definition,
         Shotgun1.Definition,
         SniperRifle1.Definition,
+        RocketLauncher1.Definition,
     };
 
     public static ReadOnlySpan<WeaponDefinition> Definitions => All;

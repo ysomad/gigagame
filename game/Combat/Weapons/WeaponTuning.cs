@@ -50,6 +50,10 @@ public partial class WeaponTuning : Resource
     [Export(PropertyHint.Range, "0,15,0.5,suffix:m/s")]
     public float StrikeLift { get; set; } = WeaponSettings.StrikeLift;
 
+    [ExportGroup("Projectiles")]
+    [Export(PropertyHint.Range, "0,0.2,0.005,suffix:s")]
+    public float ProjectileCatchUp { get; set; } = SimulationRate.ToSeconds(WeaponSettings.ProjectileCatchUpTicks);
+
     /// <summary>A weapon without an entry plays with its catalog values.</summary>
     [ExportGroup("Weapons")]
     [Export]

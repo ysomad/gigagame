@@ -4,6 +4,7 @@ using Game.Combat;
 using Game.Combat.Explosions;
 using Game.Combat.Hits;
 using Game.Combat.Pickups;
+using Game.Combat.Projectiles;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
 using Game.Controls;
@@ -52,6 +53,9 @@ public partial class ClientHost : Node3D
     /// <summary>A gun blowing up is the loudest thing in the game, near or far.</summary>
     private const float ExplosionVolumeDb = 12f;
 
+    /// <summary>A projectile's fireball swells to this share of its splash radius.</summary>
+    private const float BlastFireballShare = 0.4f;
+
     /// <summary>The eye drops fast, so a crouch answers at once, and rises a little slower.</summary>
     private const float EyeDropPerSecond = 20f;
 
@@ -60,10 +64,14 @@ public partial class ClientHost : Node3D
     /// <summary>The camera leans this far left while sliding, in radians (about 3 degrees).</summary>
     private const float SlideRoll = 0.05f;
 
-    /// <summary>Radians the view jerks up, and at most rolls as it shakes, when the own strike lands.</summary>
-    private const float StrikePunchPitch = 0.035f;
-    private const float StrikePunchRoll = 0.02f;
-    private const float StrikePunchHertz = 24f;
+    /// <summary>
+    /// Radians the view jerks up, and at most rolls as it shakes, when the own strike lands; and the share the field
+    /// of view narrows, a lurch into the blow.
+    /// </summary>
+    private const float StrikePunchPitch = 0.08f;
+    private const float StrikePunchRoll = 0.045f;
+    private const float StrikePunchHertz = 30f;
+    private const float StrikePunchZoom = 0.08f;
 
     private const float RollSmoothingPerSecond = 10f;
     private const float DeadEyeHeight = 0.3f;
@@ -114,6 +122,9 @@ public partial class ClientHost : Node3D
     private readonly ShotEffects _effects = new();
     private readonly PickupViews _pickupViews = new();
     private readonly GunBlast _gunBlast = new();
+    private readonly ProjectileTracks _projectiles = new();
+    private readonly ProjectileViews _projectileViews = new();
+    private readonly ProjectileBlast[] _blasts = new ProjectileBlast[ProjectileTracks.Capacity];
     private readonly SoundPlayer _sounds = new();
     private readonly Crosshair _crosshair = Crosshair.Create();
     private readonly ScopeOverlay _scopeOverlay = ScopeOverlay.Create();
@@ -186,6 +197,7 @@ public partial class ClientHost : Node3D
         AddChild(_effects);
         AddChild(_pickupViews);
         AddChild(_gunBlast);
+        AddChild(_projectileViews);
         AddChild(_sounds);
         AddChild(_ownBody);
         AddChild(_ownShadow);
@@ -271,6 +283,7 @@ public partial class ClientHost : Node3D
         PlayOwnAttacks();
         PlayWeaponSounds(own);
         HandleEvents();
+        ShowProjectiles((float)delta);
         PlayMovementSounds(_session.PredictedState, onGround);
         var tick = _session.CurrentTick;
         _hud.Show(own, tick, RespawnSeconds(own), PlayerMovement.SlideCooldownLeft(own, tick));
@@ -295,7 +308,8 @@ public partial class ClientHost : Node3D
         var stats = weapon.Stats;
         var halfWidth = Mathf.Tan(Mathf.DegToRad(_settings.Fov) / 2f);
         var zoom = Mathf.Lerp(1f, stats.ScopeZoom, _scope);
-        _camera.Fov = Mathf.RadToDeg(2f * Mathf.Atan(halfWidth / zoom));
+        var punch = 1f + StrikePunchZoom * _viewmodel.StrikeImpact;
+        _camera.Fov = Mathf.RadToDeg(2f * Mathf.Atan(halfWidth / (zoom * punch)));
         _input.LookScale = 1f / zoom;
         var lens = own.IsAlive && weapon.Optic == WeaponOptic.Scope
             ? Mathf.InverseLerp(ScopeOverlayFadeFrom, ScopeOverlayShown, _scope)
@@ -511,8 +525,9 @@ public partial class ClientHost : Node3D
         : 0f;
 
     /// <summary>
-    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound; a strike is a buttstroke with a
-    /// whoosh, and one that looks to land on someone drawn stops on them with a thud. Damage waits for the server.
+    /// Predicted shots show at once: kick, flash, a tracer per pellet and sound; a strike is a kick (the own body
+    /// plays it) with a whoosh, and one that looks to land on someone drawn jolts the camera with a thud. Damage
+    /// waits for the server.
     /// </summary>
     private void PlayOwnAttacks()
     {
@@ -527,6 +542,10 @@ public partial class ClientHost : Node3D
                 {
                     _sounds.PlayLater(SoundId.StrikeHit, _viewmodel.StrikeImpactSeconds, flat: true);
                 }
+            }
+            else if (attack.Kind == AttackKind.Shot && attack.HasProjectile)
+            {
+                LaunchOwn(attack.Projectile);
             }
             else if (attack.Kind == AttackKind.Shot)
             {
@@ -548,6 +567,56 @@ public partial class ClientHost : Node3D
                 PlayCycle(weapon, flat: true, muzzle);
             }
         }
+    }
+
+    /// <summary>
+    /// The own projectile shows at once: kick, flash and sound, and the projectile leaving the drawn muzzle on the line
+    /// the server will fly it on.
+    /// </summary>
+    private void LaunchOwn(in Projectile projectile)
+    {
+        var weapon = WeaponCatalog.Of(projectile.Weapon);
+        _viewmodel.Kick();
+        var muzzle = ViewmodelMaterial.SeenByMain(_camera, _viewmodel.Muzzle);
+        _effects.Fire(muzzle, muzzle, 0f);
+        var index = _projectiles.AddOwn(projectile, _world);
+        if (index >= 0)
+        {
+            _projectileViews.StartAtMuzzle(index, muzzle - projectile.Origin);
+        }
+
+        _sounds.Play(weapon.ShotSound, weapon.ShotVolumeDb);
+    }
+
+    /// <summary>
+    /// What the server said about projectiles, then each where it is at the time others are drawn at; one that got to
+    /// where it exploded bursts there, as loud as a gun going off.
+    /// </summary>
+    private void ShowProjectiles(float delta)
+    {
+        var ownId = _session.OwnEntityId;
+        while (_session.ProjectileEvents.TryDequeue(out var projectileEvent))
+        {
+            var projectile = projectileEvent.Projectile;
+            if (projectileEvent.Kind == ProjectileEventKind.Launched && projectile.OwnerEntityId != ownId)
+            {
+                var weapon = WeaponCatalog.Of(projectile.Weapon);
+                _sounds.PlayAt(weapon.ShotSound, projectile.Origin, GunfireCarryDb + weapon.ShotVolumeDb);
+            }
+
+            _projectiles.Apply(projectileEvent, ownId, _world);
+        }
+
+        var time = _session.OthersDrawTime;
+        var count = _projectiles.Advance(time, _blasts);
+        for (var i = 0; i < count; i++)
+        {
+            var blast = _blasts[i];
+            _gunBlast.Flash(blast.Position, WeaponCatalog.Stats(blast.Weapon).SplashRadius * BlastFireballShare);
+            _sounds.PlayAt(SoundId.GunExplosion, blast.Position, ExplosionVolumeDb);
+        }
+
+        _projectileViews.Show(_projectiles, time, delta);
     }
 
     /// <summary>A pump or bolt worked after a shot, heard as the viewmodel works it.</summary>

@@ -91,7 +91,7 @@ public class GunExplosionTests
     public void TheBlastReachesOnlyItsRadius(float away, bool reached)
     {
         var target = new PlayerState { Position = new Vector3(away, 0f, 0f) };
-        var origin = GunExplosion.BlastPoint(target) - new Vector3(away, 0f, 0f);
+        var origin = Blast.Point(target) - new Vector3(away, 0f, 0f);
 
         Assert.That(Shotgun.BlastRadius, Is.EqualTo(3f));
         Assert.That(GunExplosion.IsInBlast(Shotgun, origin, target), Is.EqualTo(reached));

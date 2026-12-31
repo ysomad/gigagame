@@ -85,14 +85,15 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.
 
 - **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
-  version; launchers out, they need projectiles): Pistol1, Revolver1 (family Pistol), AssaultRifle1,
+  version; launchers out, a rocket launcher of plain shapes stands in, see Projectiles): Pistol1, Revolver1 (family Pistol), AssaultRifle1,
   AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle); SubmachineGun1 dropped
   2026-12-30, too like the bullpup. The library has
   pistol clips only, so long guns play them too: one pose bank for all. `WeaponStats.Automatic` fires while held.
   Pellets: a fixed pattern (`PelletPattern`), no randomness; the server sums a victim's pellets into one hit.
 - **Pickups, not switching:** everyone spawns with the pistol. Map markers `Pickup<WeaponId>[_x]` (`MapPickups`,
-  read by server and client in name order); walking into one swaps the weapon in hand for it, full, and it comes
-  back after `PickupRespawnTime` (20 s). Server only (`PickupRules`); the owner is corrected by the snapshot,
+  read by server and client in name order); walking into one whose slot is free takes it in hand, full, the weapon
+  held going to the holster (2026-12-31; before, it went to the holster); one of a taken slot waits for the use key,
+  which swaps it for the weapon of its slot. It comes back after `PickupRespawnTime` (20 s). Server only (`PickupRules`); the owner is corrected by the snapshot,
   which carries a bit per pickup (at most 32). Protocol 22.
 - **Shotgun mishap (hidden):** the shotgun is overpowered (10 pellets × 35 chest / 70 head, 30 m; three chest
   pellets kill, scoped too) but from its third shot after a pickup (`MishapSafeShots` 2) any shot blows it up at
@@ -103,6 +104,28 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   piece directions hash the match seed, the holder's id and spawn serial (`GunExplosion.FragmentDirection`), all
   known to every client, so `Effects/GunBlast` breaks the gun's own mesh (`MeshShatter`) into pieces that fly
   where the server's went; damage comes in the usual hit and kill events.
+- **Projectiles (2026-12-31): rocket launcher, Quake style.** `RocketLauncher1` fires slow rockets
+  (`ProjectileStats` in `WeaponStats`: 28 m/s, 100 direct, 100 splash over 3.75 m falling off in a straight line,
+  half the splash and the full push to oneself, 16 m/s push at the middle). Server only (`Combat/Projectiles/`,
+  `ServerSession.StepProjectiles`); a rocket flies straight, so its position is a function of time, and it is
+  swept every tick (one ray against the map, body boxes grown by its radius; never its owner) against the bodies
+  as they are now, not rewound. Splash: `Explosions/Blast` (also the shotgun's), a wall between shields; the push
+  is the rocket jump. Hurt is a `Blast` attack, credited to the shooter for the weapon that fired, wherever they are.
+  - **Lag (A2, Quake Live's "lag haxx"):** a new rocket is flown ahead at once by the shooter's `ViewDelay`, capped
+    at `ProjectileCatchUp` (0.1 s), so it meets the bodies as they are now where the shooter saw it meet them on
+    screen; a shooter lagging more leads the rest. Not A1 (aim by ping) nor per-tick rewind (unfair to dodgers).
+  - **Network:** no snapshot data. Reliable `ProjectileMessage`: `Launched` (origin, yaw, pitch, fire tick,
+    catch-up: all its flight follows from), `Exploded` (id, where), `Vanished` (its shooter left). Joining
+    players get those in flight after Welcome. Protocol 30.
+  - **Client:** every rocket is drawn at the time the other players are drawn at (`OthersDrawTime`), so on screen it
+    meets them where the server's met them. The own one starts from the own prediction at once and the server's
+    launch takes its place by fire tick (`ProjectileTracks`); it stops hidden at the map until the server says where
+    it exploded, and bursts when it gets there (`GunBlast.Flash`, the gun explosion's sound).
+  - **Own knockback (B1):** not predicted; the push reaches the shooter in the next snapshot and replays as any
+    correction, a round trip late, as in Quake 3 and TF2. Predicting it against the map (B2) is the next step if
+    playtests want it. Standing still, a rocket at the feet throws the shooter 1.5 m up for 35 damage.
+  - Placeholder model of plain shapes, the shotgun's hand layout and grip, and the shotgun's recordings pitched
+    down; Boxyard has one at (-17, 0, -20). 10 players on rockets: 30 us a tick in Release, 0 bytes.
 - **Fall damage:** a landing stopping more than `SafeFallSpeed` (22 m/s, about a 10 m drop) costs
   `FallDamagePerSpeed` (10) per m/s; below y −50 is death. Server only; a self kill without an attack (so it is
   never drawn as a blown-up gun). Boxyard spawns on its wall and pillar tops (8 m, safe) and one 24 m up: a

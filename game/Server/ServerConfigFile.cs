@@ -8,12 +8,15 @@ using Godot;
 namespace Game.Server;
 
 /// <summary>
-/// Reads <see cref="ServerConfig"/> from <c>dev.cfg</c>: next to the executable in an export, in the project
-/// folder in an editor run, or where <c>--config PATH</c> says. A missing file is written with the defaults.
+/// Reads <see cref="ServerConfig"/> from a file: <c>dev.cfg</c> in the project folder in an editor run (development,
+/// this machine only, <see cref="NetworkPort.Development"/>), <c>local.cfg</c> next to the executable in an export
+/// (hosting, every address, <see cref="NetworkPort.Default"/>), or where <c>--config PATH</c> says. A missing file is
+/// written with its defaults.
 /// </summary>
 public static class ServerConfigFile
 {
-    public const string FileName = "dev.cfg";
+    public const string DevelopmentFileName = "dev.cfg";
+    public const string HostingFileName = "local.cfg";
     private const string EditorFeature = "editor";
     private const string ServerSection = "server";
     private const string PortKey = "port";
@@ -32,13 +35,20 @@ public static class ServerConfigFile
 
     public static string DefaultPath() =>
         OS.HasFeature(EditorFeature)
-            ? ProjectSettings.GlobalizePath("res://" + FileName)
-            : OS.GetExecutablePath().GetBaseDir().PathJoin(FileName);
+            ? ProjectSettings.GlobalizePath("res://" + DevelopmentFileName)
+            : OS.GetExecutablePath().GetBaseDir().PathJoin(HostingFileName);
+
+    /// <summary>
+    /// What a file leaves out, and a missing one is written with: development's for a <c>dev.cfg</c>, hosting's for
+    /// any other.
+    /// </summary>
+    public static ServerConfig DefaultsFor(string path) =>
+        path.GetFile() == DevelopmentFileName ? ServerConfig.Development : new ServerConfig();
 
     /// <summary>Why <paramref name="path"/> gives no config, or null with it in <paramref name="config"/>.</summary>
     public static string? WhyNotLoaded(string path, out ServerConfig config)
     {
-        config = new ServerConfig();
+        config = DefaultsFor(path);
         if (!FileAccess.FileExists(path))
         {
             WriteDefaults(path, config);

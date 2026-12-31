@@ -84,12 +84,15 @@ public static class ModelPaths
     public const string LeftUpperArmBone = "LeftUpperArm";
     public const string LeftLowerArmBone = "LeftLowerArm";
     public const string LeftHandBone = "LeftHand";
+    public const string LeftUpperLegBone = "LeftUpperLeg";
+    public const string LeftLowerLegBone = "LeftLowerLeg";
     public const string LeftFootBone = "LeftFoot";
 
     /// <summary>The fingers of each hand, thumb to little finger, each joint from the knuckle out.</summary>
     public static readonly string[][] RightFingerBones = FingerBones("Right");
 
     public static readonly string[][] LeftFingerBones = FingerBones("Left");
+    public const string RightUpperLegBone = "RightUpperLeg";
     public const string RightFootBone = "RightFoot";
 
     private static string[][] FingerBones(string side) => new[]
@@ -115,7 +118,12 @@ public static class ModelPaths
     public const string SlideExitClip = "Slide_Exit";
     public const string DeathClip = "Death01";
     public const string GetUpClip = "LayToIdle";
-    public const string StrikeClip = "Melee_Hook";
+
+    /// <summary>The strike's kick: built at load (<see cref="KickClip"/>), not in the animation files.</summary>
+    public const string StrikeClip = "Kick";
+
+    /// <summary>The clip the kick starts from: its first pose, the gun held.</summary>
+    public const string KickBaseClip = PistolIdleClip;
 
     /// <summary>
     /// Held poses that need looping set by hand. Clips named <c>..._Loop</c> in the file are looped by the

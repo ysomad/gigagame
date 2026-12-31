@@ -8,6 +8,7 @@ export_presets.cfg.bak
 server.pipe
 # a dedicated server run from the editor writes its defaults here
 game/dev.cfg
+game/local.cfg
 
 # .NET
 bin/

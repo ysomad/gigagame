@@ -31,6 +31,7 @@ public partial class GunBlast : Node3D
     private const float FlashRange = 6f;
     private const float FireballSeconds = 0.2f;
     private const float FireballRadius = 0.3f;
+    private const float FlashRangePerRadius = 6f;
 
     /// <summary>Pieces for a gun that throws none, so something still bursts.</summary>
     private const int FallbackPieces = 8;
@@ -91,7 +92,7 @@ public partial class GunBlast : Node3D
 
         CreateTween().TweenMethod(Callable.From<float>(hot => Cool(glow, hot)), 1f, 0f, GlowSeconds);
 
-        Flash(gun * source.Center);
+        Flash(gun * source.Center, FireballRadius);
     }
 
     private MeshShatter.Source Source(WeaponId weapon)
@@ -145,13 +146,17 @@ public partial class GunBlast : Node3D
         tween.TweenCallback(Callable.From(body.QueueFree));
     }
 
-    private void Flash(Vector3 at)
+    /// <summary>
+    /// A fireball of <paramref name="radius"/> meters and a flash of light at <paramref name="at"/>, the light reaching
+    /// farther for a bigger one: a gun going off, or an explosion without a gun.
+    /// </summary>
+    public void Flash(Vector3 at, float radius)
     {
         var flash = new OmniLight3D
         {
             LightColor = FireColor,
             LightEnergy = FlashEnergy,
-            OmniRange = FlashRange,
+            OmniRange = Mathf.Max(FlashRange, radius * FlashRangePerRadius),
             ShadowEnabled = false,
         };
         var fireball = new MeshInstance3D
@@ -168,14 +173,14 @@ public partial class GunBlast : Node3D
         // The flash fades over its time; the fireball swells fast, then thins out.
         var tween = CreateTween().SetParallel();
         tween.TweenProperty(flash, OmniLight3D.PropertyName.LightEnergy.ToString(), 0f, FlashSeconds);
-        tween.TweenMethod(Callable.From<float>(grown => Swell(fireball, grown)), 0f, 1f, FireballSeconds);
+        tween.TweenMethod(Callable.From<float>(grown => Swell(fireball, grown, radius)), 0f, 1f, FireballSeconds);
         tween.Chain().TweenCallback(Callable.From(flash.QueueFree));
         tween.TweenCallback(Callable.From(fireball.QueueFree));
     }
 
-    private static void Swell(MeshInstance3D fireball, float grown)
+    private static void Swell(MeshInstance3D fireball, float grown, float radius)
     {
-        fireball.Scale = Vector3.One * Mathf.Lerp(0.1f, FireballRadius, Mathf.Sqrt(grown));
+        fireball.Scale = Vector3.One * Mathf.Lerp(0.1f, radius, Mathf.Sqrt(grown));
         fireball.Transparency = grown * grown;
     }
 }

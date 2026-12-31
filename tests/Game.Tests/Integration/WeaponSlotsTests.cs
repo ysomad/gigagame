@@ -17,8 +17,7 @@ namespace Game.Tests.Integration;
 
 /// <summary>
 /// Carrying two weapons and the sniper's scope, between clients at the baseline bad network: 100 ms ping, 2% loss.
-/// Every spawn has a sniper rifle lying on it, taken on touch into the holster; both players draw it, the pistol
-/// going to the holster.
+/// Every spawn has a sniper rifle lying on it, taken in hand on touch, the pistol going to the holster.
 /// </summary>
 public class WeaponSlotsTests
 {
@@ -32,7 +31,7 @@ public class WeaponSlotsTests
     private const float Touching = MovementSettings.HullHalfWidth * 2f + 0.1f;
 
     [Test]
-    public void DrawingTheRifleHolstersThePistolAndASlotKeySwapsOnBothSides()
+    public void TakingTheRifleHolstersThePistolAndASlotKeySwapsOnBothSides()
     {
         var match = Joined();
         var id = match.Client(Shooter).OwnEntityId;
@@ -170,7 +169,6 @@ public class WeaponSlotsTests
 
         var match = new MatchHarness(2, LinkConditions.FromPing(100, 5, 2f), pickups);
         match.RunSeconds(1);
-        match.PressAll(InputButtons.PrimarySlot);
         return match;
     }
 }

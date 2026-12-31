@@ -13,4 +13,5 @@ public enum WeaponId : byte
     Bullpup1,
     Shotgun1,
     SniperRifle1,
+    RocketLauncher1,
 }

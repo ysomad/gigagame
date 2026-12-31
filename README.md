@@ -33,7 +33,7 @@ godot-mono --headless --path game -- --physics-check                      # Jolt
 Server and clients from a terminal:
 
 ```bash
-godot-mono --headless --path game -- --server     # dedicated server, settings in game/dev.cfg
+godot-mono --headless --path game -- --server     # development server, game/dev.cfg (127.0.0.1:27016)
 godot-mono --path game                            # client; hosts locally if no server is running
 deploy/export.sh                                  # release packages in export/: Windows client, Windows + macOS servers
 ```
@@ -43,12 +43,12 @@ Local release (editor is always debug), exported into `export/run/`:
 ```bash
 deploy/build-macos.sh [server|client]         # export both, or one
 deploy/build-windows.sh                       # Windows client, zipped for friends: export/run/gigagame-windows.zip
-deploy/run-macos-server.sh                    # macOS server with game/dev.cfg, keeps the Mac awake
+deploy/run-macos-server.sh                    # macOS server with game/local.cfg, keeps the Mac awake
 deploy/run-macos-client.sh --connect 127.0.0.1 # macOS client, arguments go to the game
 ```
 
 Hosting for friends: forward UDP 27015 to this Mac, run the server, friends `--connect` your public IP
-with the same build. Behind a full-tunnel VPN set `address` in `dev.cfg` to the Mac's LAN IP, so replies
+with the same build. Behind a full-tunnel VPN set `address` in `local.cfg` to the Mac's LAN IP, so replies
 leave past the VPN.
 
 Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
@@ -56,9 +56,15 @@ Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests ever
 ad-hoc signed, not notarized: on first launch right-click it and choose Open, or run
 `xattr -dr com.apple.quarantine gigagame.app`.
 
-The dedicated server reads `dev.cfg`: next to the executable in an export, `game/dev.cfg` in an editor run,
-or the path given with `--config PATH`. A missing file is written with the defaults and comments: `[server]`
-`port`, `map`; `[network_simulation]` `ping_ms`, `jitter_ms`, `loss_percent`. The server takes no other option.
+The dedicated server reads a config file, both gitignored:
+- `game/dev.cfg` in an editor run (development and tests): defaults to `127.0.0.1` port 27016, this machine only.
+  Editor-run clients connect to 27016 unless given `--port`, so F5 and `--connect 127.0.0.1` find it.
+- `local.cfg` next to the executable in an export (hosting): defaults to every address, port 27015.
+  `deploy/run-macos-server.sh` runs the release server with `game/local.cfg`.
+- Or the path given with `--config PATH`; a file named `dev.cfg` defaults to development, any other to hosting.
+
+A missing file is written with its defaults and comments: `[server]` `port`, `address`, `map`;
+`[network_simulation]` `ping_ms`, `jitter_ms`, `loss_percent`. The server takes no other option.
 
 Client options (after `--`): `--connect HOST`, `--port N`, `--name NAME`, `--sim-ping MS`,
 `--sim-jitter MS`, `--sim-loss PERCENT`. Example: `godot-mono --path game -- --sim-ping 100 --sim-loss 2`.
@@ -104,9 +110,7 @@ only the database with `docker compose -f deploy/docker-compose.yml up postgres`
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range
-- [x] убрать спринт?
 - [ ] забалансить спаун поинты оружий
-- [x] револьвер больше урона
-- [x] эмка быстрее стрельба, больше патронов
-- [x] авн больше projectile чтобы проще попадать было
 - [ ] projectil weapons? базука? урон от взрывов или от гранат
+- [ ] первое основное оружие сразу брать в руку, повторно через E
+- [ ] возможность убрать прицеливание у оружия

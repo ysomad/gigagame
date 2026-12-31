@@ -1,6 +1,8 @@
 using Game.Audio;
 using Game.Combat;
+using Game.Combat.Projectiles;
 using Game.Combat.Scores;
+using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Net.Messages;
 using Game.Net.Protocol;
@@ -29,6 +31,12 @@ public sealed class ClientSession
     private const float CorrectionThreshold = 0.001f;
 
     private const int EventCapacity = 32;
+
+    /// <summary>
+    /// Every projectile in flight can launch and end before the queue is read: Welcome sends a Launched for each, and
+    /// nothing reads the queue while the map loads. A full queue drops the oldest event, a rocket never drawn.
+    /// </summary>
+    private const int ProjectileEventCapacity = ProjectilePool.Capacity * 2;
 
     private readonly ITransport _transport;
     private readonly double _startedSeconds;
@@ -138,6 +146,16 @@ public sealed class ClientSession
     /// <summary>Attacks the own player made in predicted ticks, for effects drawn at once. Never replayed.</summary>
     public EventQueue<OwnAttack> OwnAttacks { get; } = new(EventCapacity);
 
+    /// <summary>Projectiles launched, exploded and gone, as the server tells, oldest first.</summary>
+    public EventQueue<ProjectileEvent> ProjectileEvents { get; } = new(ProjectileEventCapacity);
+
+    /// <summary>
+    /// The server time, in ticks, other players are drawn at now; projectiles are drawn at it too, the own ones
+    /// included, so they meet the bodies on screen where the server's meet them (<see cref="ProjectileFlight"/>).
+    /// </summary>
+    public double OthersDrawTime =>
+        _snapshots.NewestTick == long.MinValue ? CurrentTick : _snapshots.DrawTime(_loop.TickFraction);
+
     /// <summary>Whether the predicted own player stands on walkable ground. Runs a physics query.</summary>
     public bool IsOwnPlayerOnGround() =>
         PlayerMovement.TryFindGround(Scene(), _predicted.Stance, _predicted.Position, _predicted.Velocity, out _);
@@ -231,7 +249,11 @@ public sealed class ClientSession
         var attack = PlayerSimulation.Step(ref _predicted, input, Scene());
         if (attack != AttackKind.None)
         {
-            OwnAttacks.Enqueue(new OwnAttack(attack, CurrentTick, _predicted.ShotSpread, _predicted.Scoped));
+            var projectile = attack == AttackKind.Shot && WeaponCatalog.Stats(_predicted.Weapon).FiresProjectiles
+                ? ProjectileFlight.Launch(0, 0, _predicted, input.WithYaw(_predicted.Yaw))
+                : default;
+            OwnAttacks.Enqueue(
+                new OwnAttack(attack, CurrentTick, _predicted.ShotSpread, _predicted.Scoped, projectile));
         }
 
         _states.Set(CurrentTick, _predicted);
@@ -336,6 +358,10 @@ public sealed class ClientSession
         else if (type == MessageType.CombatEvent && CombatEventMessage.TryRead(ref reader, out var combatEvent))
         {
             Events.Enqueue(combatEvent);
+        }
+        else if (type == MessageType.Projectile && ProjectileMessage.TryRead(ref reader, out var projectileEvent))
+        {
+            ProjectileEvents.Enqueue(projectileEvent);
         }
         else if (type == MessageType.PlayerInfo
             && PlayerInfoMessage.TryRead(ref reader, out var slot, out var info))

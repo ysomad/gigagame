@@ -376,7 +376,7 @@ public class PlayerCombatTests
         Assert.That(PlayerCombat.WhyCannotStrike(state, 3), Is.EqualTo(StrikeRefusal.Cooldown));
         Assert.That(Step(ref state, 4, InputButtons.Strike), Is.EqualTo(AttackKind.None));
         Step(ref state, 5, InputButtons.None);
-        var ready = 1 + WeaponSettings.StrikeCooldownTicks;
+        var ready = 1 + PlayerCombat.StrikeReadyAfter;
         Assert.That(Step(ref state, ready, InputButtons.Strike), Is.EqualTo(AttackKind.Strike));
     }
 
@@ -391,6 +391,15 @@ public class PlayerCombatTests
         Assert.That(PlayerCombat.WhyCannotFire(state, recovered - 1), Is.EqualTo(FireRefusal.Cooldown));
         Step(ref state, recovered - 1, InputButtons.None);
         Assert.That(Step(ref state, recovered, InputButtons.Fire), Is.EqualTo(AttackKind.Shot));
+    }
+
+    [Test]
+    public void AStrikeFollowsAShotAtOnce()
+    {
+        var state = Armed();
+        Assert.That(Step(ref state, 1, InputButtons.Fire), Is.EqualTo(AttackKind.Shot));
+
+        Assert.That(Step(ref state, 2, InputButtons.Strike), Is.EqualTo(AttackKind.Strike));
     }
 
     [Test]

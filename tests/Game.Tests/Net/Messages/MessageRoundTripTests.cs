@@ -2,6 +2,7 @@ using Game.Audio;
 using Game.Combat;
 using Game.Combat.Hits;
 using Game.Combat.Pickups;
+using Game.Combat.Projectiles;
 using Game.Combat.Scores;
 using Game.Combat.Weapons;
 using Game.Movement;
@@ -40,7 +41,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(29));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(30));
     }
 
     [Test]
@@ -404,7 +405,7 @@ public class MessageRoundTripTests
         StateQuantization.Snap(ref state);
         position = state.Position;
         var sent = new CombatEvent(
-            CombatEventKind.Killed, 4, 5, WeaponCatalog.LastId, AttackKind.Skill, 50, BodyPart.Legs, position,
+            CombatEventKind.Killed, 4, 5, WeaponCatalog.LastId, AttackKind.Blast, 50, BodyPart.Legs, position,
             NoScope: true);
         var writer = new BitWriter(_buffer);
         CombatEventMessage.Write(ref writer, sent);
@@ -412,6 +413,44 @@ public class MessageRoundTripTests
         var reader = Read(writer, MessageType.CombatEvent);
         Assert.That(CombatEventMessage.TryRead(ref reader, out var received), Is.True);
         Assert.That(received, Is.EqualTo(sent));
+    }
+
+    [Test]
+    public void ProjectileLaunch()
+    {
+        var projectile = new Projectile
+        {
+            Id = 255,
+            OwnerEntityId = MatchLimits.MaxEntityId,
+            Weapon = WeaponId.RocketLauncher1,
+            Origin = StateQuantization.SnapPosition(new Vector3(-12.3f, 1.6f, 30.01f)),
+            Yaw = 40000,
+            Pitch = (short)-PitchAngle.MaxDown,
+            FireTick = SnapshotTick,
+            CatchUp = ushort.MaxValue,
+        };
+        var sent = new ProjectileEvent(ProjectileEventKind.Launched, projectile, projectile.Origin);
+        var writer = new BitWriter(_buffer);
+        ProjectileMessage.Write(ref writer, sent);
+
+        var reader = Read(writer, MessageType.Projectile);
+        Assert.That(ProjectileMessage.TryRead(ref reader, out var received), Is.True);
+        Assert.That(received, Is.EqualTo(sent));
+    }
+
+    [TestCase(ProjectileEventKind.Exploded)]
+    [TestCase(ProjectileEventKind.Vanished)]
+    public void ProjectileEnd(ProjectileEventKind kind)
+    {
+        var at = StateQuantization.SnapPosition(new Vector3(3.3f, 0.05f, -7.7f));
+        var flown = new Projectile { Id = 9, Weapon = WeaponId.Bullpup1, FireTick = SnapshotTick };
+        var writer = new BitWriter(_buffer);
+        ProjectileMessage.Write(ref writer, new ProjectileEvent(kind, flown, at));
+
+        var reader = Read(writer, MessageType.Projectile);
+        Assert.That(ProjectileMessage.TryRead(ref reader, out var received), Is.True);
+        var expected = new ProjectileEvent(kind, new Projectile { Id = 9 }, at);
+        Assert.That(received, Is.EqualTo(expected), "id and where only");
     }
 
     [Test]

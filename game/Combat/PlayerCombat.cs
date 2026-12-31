@@ -145,7 +145,10 @@ public static class PlayerCombat
     public static bool CanUseSkill(in PlayerState state, long tick) =>
         WhyCannotUseSkill(state, tick) == SkillRefusal.None;
 
-    /// <summary>A strike needs no weapon: only its own cooldown holds it back; it cuts a reload short.</summary>
+    /// <summary>
+    /// A strike needs no weapon: only its own cooldown, which outlasts its kick, holds it back; it cuts a reload
+    /// short.
+    /// </summary>
     public static StrikeRefusal WhyCannotStrike(in PlayerState state, long tick)
     {
         if (!state.IsAlive)
@@ -208,18 +211,6 @@ public static class PlayerCombat
         state.NextAttackTick = 0;
         state.SkillReadyTick = 0;
         Lower(ref state);
-    }
-
-    /// <summary>
-    /// A weapon picked up into an empty slot goes to the holster, loaded, and the weapon in hand stays in hand. Only
-    /// with the holster empty and <paramref name="weapon"/> of the other slot than the one in hand.
-    /// </summary>
-    public static void Holster(ref PlayerState state, WeaponId weapon)
-    {
-        state.HasHolstered = true;
-        state.HolsteredWeapon = weapon;
-        state.HolsteredAmmo = WeaponCatalog.Stats(weapon).Magazine;
-        state.HolsteredSkillReadyTick = 0;
     }
 
     /// <summary>
@@ -305,10 +296,14 @@ public static class PlayerCombat
         state.BloomMilliDegrees = Math.Max(0, state.BloomMilliDegrees - perTick);
     }
 
-    /// <summary>The cooldown starts, the reload stops, the sights drop, and no shot comes until it is over.</summary>
+    /// <summary>Ticks from one strike to the next: its cooldown, but never less than its kick.</summary>
+    public static int StrikeReadyAfter =>
+        Math.Max(WeaponSettings.StrikeCooldownTicks, WeaponSettings.StrikeRecoveryTicks);
+
+    /// <summary>Kick and cooldown start, the reload stops, the sights drop; no shot until the kick ends.</summary>
     private static void Strike(ref PlayerState state, long tick)
     {
-        state.StrikeReadyTick = tick + WeaponSettings.StrikeCooldownTicks;
+        state.StrikeReadyTick = tick + StrikeReadyAfter;
         state.ReloadEndTick = 0;
         state.Scoped = false;
         state.ScopeTicks = 0;

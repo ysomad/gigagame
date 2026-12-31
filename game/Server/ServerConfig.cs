@@ -6,9 +6,15 @@ using System.Globalization;
 
 namespace Game.Server;
 
-/// <summary>How a dedicated server runs; <see cref="ServerConfigFile"/> reads it from <c>dev.cfg</c>.</summary>
+/// <summary>
+/// How a dedicated server runs; <see cref="ServerConfigFile"/> reads it from <c>dev.cfg</c> in development or
+/// <c>local.cfg</c> when hosting. The defaults are hosting's.
+/// </summary>
 public sealed class ServerConfig
 {
+    /// <summary>Development's defaults: this machine only, on the development port.</summary>
+    public static ServerConfig Development => new() { Address = NetworkPort.Loopback, Port = NetworkPort.Development };
+
     public int Port { get; init; } = NetworkPort.Default;
 
     /// <summary>Local address to listen on, or <see cref="NetworkPort.AnyAddress"/> for all.</summary>

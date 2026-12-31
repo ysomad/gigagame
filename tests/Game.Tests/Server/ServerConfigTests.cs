@@ -21,6 +21,24 @@ public class ServerConfigTests
         Assert.That(config.SimulatedNetwork.IsActive, Is.False);
     }
 
+    [Test]
+    public void DevelopmentListensOnThisMachineOnlyOnItsOwnPort()
+    {
+        var config = ServerConfig.Development;
+
+        Assert.That(config.WhyInvalid(), Is.Null);
+        Assert.That((config.Address, config.Port), Is.EqualTo((NetworkPort.Loopback, NetworkPort.Development)));
+        Assert.That(NetworkPort.Development, Is.Not.EqualTo(NetworkPort.Default), "apart from a hosted server");
+    }
+
+    [TestCase("/Users/me/gigagame/game/dev.cfg", NetworkPort.Development)]
+    [TestCase("/Users/me/gigagame/game/local.cfg", NetworkPort.Default)]
+    [TestCase("/srv/arena.cfg", NetworkPort.Default)]
+    public void ADevCfgDefaultsToDevelopmentAndAnyOtherFileToHosting(string path, int port)
+    {
+        Assert.That(ServerConfigFile.DefaultsFor(path).Port, Is.EqualTo(port));
+    }
+
     [TestCase(0)]
     [TestCase(-1)]
     [TestCase(65536)]

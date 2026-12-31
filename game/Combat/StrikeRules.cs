@@ -16,15 +16,13 @@ namespace Game.Combat;
 /// </summary>
 public static class StrikeRules
 {
-    /// <summary>A fist, knuckles up: white shapes in a 24 unit square, as a skill's icon is.</summary>
+    /// <summary>A footprint, sole and toes: white shapes in a 24 unit square, as a skill's icon is.</summary>
     public const string Icon =
-        "<g fill='#fff'><rect x='5' y='4' width='3.3' height='8' rx='1.6'/>"
-        + "<rect x='8.8' y='3.5' width='3.3' height='8' rx='1.6'/>"
-        + "<rect x='12.6' y='4' width='3.3' height='8' rx='1.6'/>"
-        + "<rect x='16.4' y='5' width='3.1' height='7' rx='1.5'/>"
-        + "<rect x='5' y='9.5' width='14.5' height='9' rx='3'/>"
-        + "<rect x='2.5' y='10.5' width='7' height='4' rx='2'/>"
-        + "<rect x='7.5' y='18' width='9.5' height='4.5' rx='1'/></g>";
+        "<g fill='#fff'><path d='M7 11.5C6.8 9.2 9 8.3 12 8.6C15.6 9 18.3 10.6 18 13.6C17.8 16 15.6 17 15.1 19.5"
+        + "C14.7 21.7 13.1 23 11 23C8.6 23 7.3 21.3 7.7 18.8C8 16.6 7.2 14.2 7 11.5Z'/>"
+        + "<ellipse cx='8.6' cy='4.9' rx='2.2' ry='2.6'/><circle cx='12.4' cy='4.3' r='1.55'/>"
+        + "<circle cx='15.2' cy='5.3' r='1.4'/><circle cx='17.5' cy='7.1' r='1.25'/>"
+        + "<circle cx='19.1' cy='9.6' r='1.1'/></g>";
 
     /// <summary>
     /// Index of the nearest target in <paramref name="targets"/> a strike from <paramref name="eye"/> along

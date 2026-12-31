@@ -40,6 +40,12 @@ public partial class Main : Node
             return;
         }
 
+        if (options.IsMapCheck)
+        {
+            AddChild(new MapCheck());
+            return;
+        }
+
         if (options.IsWeaponIconBake)
         {
             AddChild(new WeaponIconBaker());
@@ -105,11 +111,8 @@ public partial class Main : Node
                 StartDedicatedServer(config, configPath, world, maps);
                 return;
             }
-        }
 
-        if (options.StartsLocalServer)
-        {
-            StartLocalServer(options.Port, world, maps);
+            StartLocalServer(config.Address, options.Port, world, maps);
         }
 
         // Every error the client logs from here on pops up on screen as it came.
@@ -144,12 +147,12 @@ public partial class Main : Node
     }
 
     /// <summary>
-    /// Development only: a server in this process on the client's port, playing the map in
+    /// Development only: a server in this process on the client's port, on the address and playing the map in
     /// <c>dev.cfg</c>, unless one already listens there.
     /// </summary>
-    private void StartLocalServer(int port, GodotPhysicsWorld world, MapHost maps)
+    private void StartLocalServer(string address, int port, GodotPhysicsWorld world, MapHost maps)
     {
-        if (!EnetTransport.TryListen(port, out var transport) || transport == null)
+        if (!EnetTransport.TryListen(address, port, out var transport) || transport == null)
         {
             GD.Print("a server already listens on port ", port, ", joining it");
             return;
@@ -157,7 +160,7 @@ public partial class Main : Node
 
         _serverEnet = transport;
         AddServer(new CountingTransport(transport), world, maps);
-        GD.Print("local server listening on port ", port, ", map ", maps.CurrentName);
+        GD.Print("local server listening on ", address, " port ", port, ", map ", maps.CurrentName);
     }
 
     private void AddServer(CountingTransport transport, GodotPhysicsWorld world, MapHost maps)

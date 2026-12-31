@@ -46,6 +46,8 @@ public static class SoundPaths
         SoundId.SniperRifle1Shot => Folder + "sniperrifle1_shot.tres",
         SoundId.SniperRifle1Reload => Folder + "sniperrifle1_reload.tres",
         SoundId.SniperRifle1Bolt => Folder + "sniperrifle1_bolt.tres",
+        SoundId.RocketLauncher1Shot => Folder + "rocketlauncher1_shot.tres",
+        SoundId.RocketLauncher1Reload => Folder + "rocketlauncher1_reload.tres",
         SoundId.WeaponPickup => Folder + "weapon_pickup.tres",
         SoundId.WeaponDraw => Folder + "weapon_draw.tres",
         SoundId.StrikeSwing => Folder + "strike_swing.tres",

@@ -9,6 +9,6 @@ public static class MessageHeader
     public static bool TryRead(ref BitReader reader, out MessageType type)
     {
         type = (MessageType)reader.ReadBits(TypeBits);
-        return !reader.HasError && type <= MessageType.Scoreboard;
+        return !reader.HasError && type <= MessageType.Projectile;
     }
 }

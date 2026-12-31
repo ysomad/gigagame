@@ -15,7 +15,7 @@ public static class CombatEventMessage
     private const int MaxDamage = 255;
 
     private const int LastKind = (int)CombatEventKind.Attacked;
-    private const AttackKind LastAttack = AttackKind.Strike;
+    private const AttackKind LastAttack = AttackKind.Blast;
 
     /// <summary>
     /// Reliable, but <see cref="CombatEventKind.Attacked"/> (others' tracer and sound) is unreliable: a lost one is

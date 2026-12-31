@@ -15,7 +15,8 @@ public static class DamageRules
 {
     /// <summary>
     /// What <paramref name="weapon"/>'s <paramref name="attack"/> does to <paramref name="part"/>; a skill hurts
-    /// through what it sets off, not by itself; a strike hurts the same wherever it lands, whatever is in hand.
+    /// through what it sets off, not by itself; a strike hurts the same wherever it lands, whatever is in hand; a
+    /// blast by how near it went off (<see cref="Explosions.Blast"/>).
     /// </summary>
     public static int Damage(WeaponId weapon, AttackKind attack, BodyPart part) => attack switch
     {

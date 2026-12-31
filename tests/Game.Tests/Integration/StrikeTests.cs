@@ -1,5 +1,6 @@
 using Game.Client;
 using Game.Combat;
+using Game.Combat.Hits;
 using Game.Combat.Weapons;
 using Game.Net.LinkSim;
 using Game.Simulation;
@@ -102,9 +103,53 @@ public class StrikeTests
         Assert.That(match.Client(Striker).PredictedState.Health, Is.EqualTo(expected), "the killer knows");
     }
 
-    private static MatchHarness Joined()
+    [Test]
+    public void BothDieInATradeWhateverTheirSlots()
     {
-        var match = new MatchHarness(2, Baseline);
+        // No jitter or loss: both shots must reach the server in the same tick.
+        var match = Joined(LinkConditions.FromPing(100, 0, 0f));
+        var oneShot = Pistol.Damage(BodyPart.Chest);
+        HurtUntilOneShotLeft(match, Striker, Target, oneShot);
+        HurtUntilOneShotLeft(match, Target, Striker, oneShot);
+
+        var aimAtTarget = AimAt(match, Striker, AttackResolverTests.Chest);
+        var aimAtStriker = AimAt(match, Target, AttackResolverTests.Chest);
+        var scope = InputButtons.Scope;
+        for (var i = 0; i <= Pistol.ScopeInTicks + 1; i++)
+        {
+            var fire = i > Pistol.ScopeInTicks ? InputButtons.Fire : InputButtons.None;
+            match.SetInput(Striker, new PlayerInput(0, 0, 0, aimAtTarget.Yaw, aimAtTarget.Pitch, scope | fire));
+            match.SetInput(Target, new PlayerInput(0, 0, 0, aimAtStriker.Yaw, aimAtStriker.Pitch, scope | fire));
+            match.Step();
+        }
+
+        match.SetInput(Striker, default);
+        match.SetInput(Target, default);
+        match.RunSeconds(0.5);
+        match.Server.TryGetPlayer(match.Client(Striker).OwnEntityId, out var striker);
+        match.Server.TryGetPlayer(match.Client(Target).OwnEntityId, out var target);
+        Assert.That((striker.IsAlive, target.IsAlive), Is.EqualTo((false, false)), "no kill heal saves the lower slot");
+    }
+
+    private static void HurtUntilOneShotLeft(MatchHarness match, int from, int to, int oneShot)
+    {
+        var victimId = match.Client(to).OwnEntityId;
+        match.Server.TryGetPlayer(victimId, out var victim);
+        for (var i = 0; i < 10 && victim.Health > oneShot; i++)
+        {
+            Shoot(match, from, to);
+            match.RunSeconds(0.3);
+            match.Server.TryGetPlayer(victimId, out victim);
+        }
+
+        Assert.That(victim.Health, Is.InRange(1, oneShot), "one shot from death");
+    }
+
+    private static MatchHarness Joined() => Joined(Baseline);
+
+    private static MatchHarness Joined(LinkConditions link)
+    {
+        var match = new MatchHarness(2, link);
         match.RunSeconds(1);
         Drain(match.Client(Striker));
         Drain(match.Client(Target));

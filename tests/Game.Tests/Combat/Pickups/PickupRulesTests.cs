@@ -26,17 +26,16 @@ public class PickupRulesTests
     }
 
     [Test]
-    public void TouchingAWeaponOfAnEmptySlotHolstersItFull()
+    public void TouchingAWeaponOfAnEmptySlotTakesItInHandFullAndHolstersTheOneHeld()
     {
         var player = Alive(Shotgun.Position);
         Assert.That(PickupRules.TakesOnTouch(player, Shotgun, 0, 10), Is.True, "a pistol in hand, nothing holstered");
 
-        var back = PickupRules.Holster(ref player, Shotgun, 10);
+        var back = PickupRules.PickUp(ref player, Shotgun, 10);
 
-        Assert.That(player.Weapon, Is.EqualTo(WeaponCatalog.Loadout), "the weapon in hand stays");
-        Assert.That(player.HasHolstered, Is.True);
-        Assert.That(player.HolsteredWeapon, Is.EqualTo(WeaponId.Shotgun1));
-        Assert.That(player.HolsteredAmmo, Is.EqualTo(WeaponCatalog.Stats(WeaponId.Shotgun1).Magazine));
+        Assert.That(player.Weapon, Is.EqualTo(WeaponId.Shotgun1));
+        Assert.That(player.Ammo, Is.EqualTo(WeaponCatalog.Stats(WeaponId.Shotgun1).Magazine));
+        Assert.That((player.HasHolstered, player.HolsteredWeapon), Is.EqualTo((true, WeaponCatalog.Loadout)));
         Assert.That(back, Is.EqualTo(10 + WeaponSettings.PickupRespawnTicks));
     }
 
@@ -46,7 +45,8 @@ public class PickupRulesTests
         var holding = Alive(Shotgun.Position);
         PlayerCombat.Arm(ref holding, WeaponId.AssaultRifle1);
         var holstered = Alive(Shotgun.Position);
-        PlayerCombat.Holster(ref holstered, WeaponId.SniperRifle1);
+        PlayerCombat.PickUp(ref holstered, WeaponId.SniperRifle1);
+        PlayerCombat.PickUp(ref holstered, WeaponId.Revolver1);
         var pistol = new WeaponPickup(Shotgun.Position, WeaponId.Revolver1);
 
         Assert.That(PickupRules.TakesOnTouch(holding, Shotgun, 0, 1), Is.False, "a primary in hand");

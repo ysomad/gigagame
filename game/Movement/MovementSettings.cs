@@ -66,7 +66,7 @@ public static class MovementSettings
         ShapeDescription.Box(new Vector3(HullHalfWidth, LowHullHeight / 2f, HullHalfWidth));
 
     /// <summary>Ground speed, and the speed air strafing works with.</summary>
-    public static float WalkSpeed { get; private set; } = 320f / UnitsPerMeter;
+    public static float WalkSpeed { get; private set; } = 340f / UnitsPerMeter;
 
     public static float StopSpeed { get; private set; } = 100f / UnitsPerMeter;
 
@@ -121,7 +121,7 @@ public static class MovementSettings
     public static float SlideBoost { get; private set; } = 5f;
 
     /// <summary>After a slide ends, this long before the next can start; crouching meanwhile only crouches.</summary>
-    public static int SlideCooldownTicks { get; private set; } = SimulationRate.ToTicks(3.0);
+    public static int SlideCooldownTicks { get; private set; } = SimulationRate.ToTicks(1.0);
 
     /// <summary>
     /// Crouch spam, as in CS: each drop from standing into a crouch or slide costs this much time, and at most

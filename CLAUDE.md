@@ -17,7 +17,7 @@ dotnet test gigagame.slnx                              # all tests; engine tests
 dotnet test gigagame.slnx --filter Category!=Engine    # fast: no engine
 godot-mono --headless --path game --import             # fallback when the MCP is down: makes .uid files
 godot-mono --path game                                 # client
-godot-mono --headless --path game -- --server               # dedicated server, settings in game/dev.cfg
+godot-mono --headless --path game -- --server               # dev server: game/dev.cfg, 127.0.0.1:27016
 godot-mono --path game -- --sim-ping 100 --sim-loss 2  # client over a simulated bad network
 docker compose -f deploy/docker-compose.yml up         # backend + PostgreSQL
 deploy/export.sh                                       # release packages; CI does it, v* tag releases
@@ -67,7 +67,8 @@ deploy/export.sh                                       # release packages; CI do
     build; `Skills/`:
     weapon skills (F), `SkillCatalog`), `Hits/` (hitboxes, lag compensation, pellets, spread), `Scores/`, `Spawning/`,
     `Pickups/` (weapons on the map, taken with E),
-    `Explosions/` (the shotgun blowing up). `Simulation/`: `Poses/`, `Packing/` (quantization).
+    `Explosions/` (`Blast` rules; the shotgun blowing up), `Projectiles/` (rockets: flight, pool, events, the
+    client's `ProjectileTracks`). `Simulation/`: `Poses/`, `Packing/` (quantization).
   - `UI/`: one folder per screen or widget, `UI/<Screen>/<Screen>.tscn` + `<Screen>.cs`; shared `UI/Theme.tres`.
   - `Maps/`: every `*.tscn` is a map (`MapList`); `MapHost` holds the loaded one.
   - Tuning: `Movement/MovementTuning.tres`, `Combat/Weapons/WeaponTuning.tres`, edited in the inspector.
@@ -94,15 +95,17 @@ deploy/export.sh                                       # release packages; CI do
   `WeaponTuning.Weapons` (`WeaponStatsTuning`) via `WeaponStats.Apply`. Hull/packet numbers stay `const`.
   Hello carries `Tuning.Hash()`. New tunable = property with private setter + export of same name
   (seconds for ticks) + line in `Apply`; `TuningTests` pin the names.
-- **Server config is a file, not flags:** `dev.cfg` (`ServerConfigFile`, Godot `ConfigFile`) next to the
-  executable, `game/dev.cfg` in editor runs (gitignored), or `--config PATH`; written with defaults if
-  missing, unknown keys refused. Server rejects client flags (`--port`, `--sim-*`, `--connect`).
+- **Server config is a file, not flags** (`ServerConfigFile`, Godot `ConfigFile`, both gitignored):
+  `game/dev.cfg` in editor runs = development and tests, `127.0.0.1:27016` (`NetworkPort.Development`; editor
+  clients default to it); `local.cfg` next to an exported server = hosting, `*:27015`; or `--config PATH`.
+  Written with defaults if missing, unknown keys refused. Server rejects client flags (`--port`, `--sim-*`,
+  `--connect`). Smoke runs use `dev.cfg`: `--connect 127.0.0.1`, no `--port`.
 - **Transport behind `ITransport`.** ENet; unreliable for inputs/snapshots, reliable for events, lobby, chat.
   No ENet types outside the adapter.
 - **Tick 128 Hz, snapshots 64 Hz** — only in `SimulationRate` (`TickDt`, `ToTicks`); never repeat `128`,
   a `dt` or a tick count.
 - **Godot nodes only draw.** Rules (damage, cooldowns, choices) live in tested simulation classes.
-- **Maps:** server plays one (`map` in `dev.cfg`), names it in Welcome; client loads it (`ClientState.Loading`)
+- **Maps:** server plays one (`map` in its config), names it in Welcome; client loads it (`ClientState.Loading`)
   before predicting. Backend shares only protocol/contract types with the game.
 
 ## Hard constraints

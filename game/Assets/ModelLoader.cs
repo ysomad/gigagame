@@ -64,6 +64,12 @@ public static class ModelLoader
 
         if (_animations != null)
         {
+            var kick = KickClip.Build(_animations);
+            if (kick != null)
+            {
+                _animations.AddAnimation(ModelPaths.StrikeClip, kick);
+            }
+
             WarnMissing(_animations);
             LoopHeldClips(_animations);
         }

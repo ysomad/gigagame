@@ -45,16 +45,11 @@ public static class GunExplosion
     }
 
     /// <summary>
-    /// The point of <paramref name="target"/> a blast must reach: halfway from the feet to the eye of its stance.
-    /// </summary>
-    public static Vector3 BlastPoint(in PlayerState target) => (target.Position + Aim.Eye(target)) / 2f;
-
-    /// <summary>
     /// Whether <paramref name="target"/> stands within <paramref name="stats"/>' blast of a gun going off at
-    /// <paramref name="origin"/>; whether a wall shields it is the caller's to check.
+    /// <paramref name="origin"/>; whether a wall shields it is <see cref="Blast.IsShielded"/>.
     /// </summary>
     public static bool IsInBlast(WeaponStats stats, Vector3 origin, in PlayerState target) =>
-        origin.DistanceSquaredTo(BlastPoint(target)) <= stats.BlastRadius * stats.BlastRadius;
+        Blast.IsInRadius(origin, stats.BlastRadius, target);
 
     /// <summary>Unit direction of piece <paramref name="index"/>, spread evenly over the sphere by a hash.</summary>
     public static Vector3 FragmentDirection(uint matchSeed, int entityId, byte spawnSerial, int index)

@@ -11,4 +11,5 @@ public enum MessageType : byte
     PlayerInfo,
     CombatEvent,
     Scoreboard,
+    Projectile,
 }

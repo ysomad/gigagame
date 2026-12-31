@@ -64,7 +64,7 @@ public partial class WeaponPanel : VBoxContainer
         }
 
         _skill.ShowCooldown(own.SkillReadyTick, WeaponCatalog.Stats(own.Weapon).SkillCooldownTicks, tick);
-        _strike.ShowCooldown(own.StrikeReadyTick, WeaponSettings.StrikeCooldownTicks, tick);
+        _strike.ShowCooldown(own.StrikeReadyTick, PlayerCombat.StrikeReadyAfter, tick);
     }
 
     private void ShowSlots(in PlayerState own)

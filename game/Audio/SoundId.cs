@@ -40,4 +40,6 @@ public enum SoundId
     WeaponDraw,
     StrikeSwing,
     StrikeHit,
+    RocketLauncher1Shot,
+    RocketLauncher1Reload,
 }

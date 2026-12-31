@@ -28,13 +28,13 @@ public static class WeaponSettings
     /// <summary>Hit points a kill gives back to the killer, up to <see cref="MaxHealth"/>.</summary>
     public static int KillHeal { get; private set; } = 25;
 
-    /// <summary>Hit points a strike (a blow with whatever is in hand) takes, wherever it lands.</summary>
-    public static int StrikeDamage { get; private set; } = 50;
+    /// <summary>Hit points a strike (a kick) takes, wherever it lands.</summary>
+    public static int StrikeDamage { get; private set; } = 35;
 
-    /// <summary>A strike is ready again this long after the last one.</summary>
-    public static int StrikeCooldownTicks { get; private set; } = SimulationRate.ToTicks(4.0);
+    /// <summary>A strike is ready again this long after the last one, and never before its kick is over.</summary>
+    public static int StrikeCooldownTicks { get; private set; } = SimulationRate.ToTicks(1.5);
 
-    /// <summary>No shot this long after a strike: the body is busy with it.</summary>
+    /// <summary>How long a strike's kick lasts: no shot meanwhile, the body is busy with it.</summary>
     public static int StrikeRecoveryTicks { get; private set; } = SimulationRate.ToTicks(0.45);
 
     /// <summary>Meters from the eye a strike reaches.</summary>
@@ -52,6 +52,12 @@ public static class WeaponSettings
     /// <summary>Meters per second a strike lifts its victim.</summary>
     public static float StrikeLift { get; private set; } = 3f;
 
+    /// <summary>
+    /// The most a new projectile is flown ahead to make up for its shooter's lag (Quake Live's "lag haxx"): as far as
+    /// the others were drawn behind on the shooter's screen, up to this. A shooter lagging more leads the rest.
+    /// </summary>
+    public static int ProjectileCatchUpTicks { get; private set; } = SimulationRate.ToTicks(0.1);
+
     /// <summary>Once, before any tick: the tuning a match plays with.</summary>
     public static void Apply(WeaponTuning tuning)
     {
@@ -67,5 +73,6 @@ public static class WeaponSettings
         StrikeRadius = tuning.StrikeRadius;
         StrikeKnockback = tuning.StrikeKnockback;
         StrikeLift = tuning.StrikeLift;
+        ProjectileCatchUpTicks = SimulationRate.ToTicks(tuning.ProjectileCatchUp);
     }
 }

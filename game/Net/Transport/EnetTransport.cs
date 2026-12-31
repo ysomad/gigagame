@@ -44,10 +44,7 @@ public sealed class EnetTransport : ITransport, IDisposable
     }
 
     /// <summary>False when the port is taken, for example by a server already running.</summary>
-    public static bool TryListen(int port, out EnetTransport? transport) =>
-        TryListen(NetworkPort.AnyAddress, port, out transport);
-
-    private static bool TryListen(string address, int port, out EnetTransport? transport)
+    public static bool TryListen(string address, int port, out EnetTransport? transport)
     {
         transport = null;
         if (!IsUdpPortFree(port))

@@ -34,34 +34,16 @@ public class ShotgunTests
     private const int MaxShots = 40;
 
     [Test]
-    public void StandingOnAWeaponLeavesItUntilTheUseKeyIsPressed()
+    public void TouchingAWeaponOfAnEmptySlotTakesItInHandAndTheOwnerKnows()
     {
-        var spawns = TestMaps.ArenaSpawns();
-        var pickups = new WeaponPickup[spawns.Length];
-        for (var i = 0; i < spawns.Length; i++)
-        {
-            pickups[i] = new WeaponPickup(spawns[i].Feet, WeaponId.Shotgun1);
-        }
-
-        var match = new MatchHarness(2, LinkConditions.FromPing(100, 5, 2f), pickups);
-        match.RunSeconds(1);
-        match.Server.TryGetPlayer(match.Client(Holder).OwnEntityId, out var holder);
-
-        Assert.That(holder.Weapon, Is.EqualTo(WeaponId.Pistol1));
-    }
-
-    [Test]
-    public void TouchingAWeaponOfAnEmptySlotHolstersItAndTheOwnerKnows()
-    {
-        var match = Joined(draw: false);
+        var match = Joined();
         var id = match.Client(Holder).OwnEntityId;
         match.Server.TryGetPlayer(id, out var holder);
 
-        Assert.That(holder.Weapon, Is.EqualTo(WeaponCatalog.Loadout), "the weapon in hand stays");
-        Assert.That((holder.HolsteredWeapon, holder.HolsteredAmmo), Is.EqualTo((WeaponId.Shotgun1, Shotgun.Magazine)));
-        Assert.That(match.Client(Holder).PredictedState.HolsteredWeapon, Is.EqualTo(WeaponId.Shotgun1));
-        Assert.That(
-            match.Client(Holder).PickupsOnMap & (1u << SpawnIndex(holder.Position)), Is.Zero, "taken, not drawn");
+        Assert.That((holder.Weapon, holder.Ammo), Is.EqualTo((WeaponId.Shotgun1, Shotgun.Magazine)));
+        Assert.That(holder.HolsteredWeapon, Is.EqualTo(WeaponCatalog.Loadout), "the pistol to the holster");
+        Assert.That(match.Client(Holder).PredictedState.Weapon, Is.EqualTo(WeaponId.Shotgun1));
+        Assert.That(match.Client(Holder).PickupsOnMap & (1u << SpawnIndex(holder.Position)), Is.Zero, "taken");
     }
 
     [Test]
@@ -192,8 +174,8 @@ public class ShotgunTests
         return YawAngle.FromRadians(MathF.Atan2(-direction.X, -direction.Z));
     }
 
-    /// <summary>Two players on shotguns taken on touch, drawn unless <paramref name="draw"/> is false.</summary>
-    private static MatchHarness Joined(bool draw = true)
+    /// <summary>Two players with shotguns in hand, taken on touch.</summary>
+    private static MatchHarness Joined()
     {
         var spawns = TestMaps.ArenaSpawns();
         var pickups = new WeaponPickup[spawns.Length];
@@ -204,11 +186,6 @@ public class ShotgunTests
 
         var match = new MatchHarness(2, LinkConditions.FromPing(100, 5, 2f), pickups);
         match.RunSeconds(1);
-        if (draw)
-        {
-            match.PressAll(InputButtons.PrimarySlot);
-        }
-
         return match;
     }
 

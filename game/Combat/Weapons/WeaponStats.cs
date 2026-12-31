@@ -34,7 +34,8 @@ public sealed class WeaponStats
         float scopedRange = -1f,
         double skillCooldown = 0,
         double drawTime = 0.5,
-        float bulletRadius = 0f)
+        float bulletRadius = 0f,
+        ProjectileStats? projectile = null)
     {
         spread ??= new WeaponSpread();
         Magazine = magazine;
@@ -69,6 +70,16 @@ public sealed class WeaponStats
         ScopedRange = scopedRange < 0f ? range : scopedRange;
         SkillCooldownTicks = SimulationRate.ToTicks(skillCooldown);
         DrawTicks = SimulationRate.ToTicks(drawTime);
+        projectile ??= new ProjectileStats();
+        ProjectileSpeed = projectile.Speed;
+        ProjectileRadius = projectile.Radius;
+        ProjectileLifetimeTicks = SimulationRate.ToTicks(projectile.Lifetime);
+        DirectDamage = projectile.DirectDamage;
+        SplashDamage = projectile.SplashDamage;
+        SplashRadius = projectile.SplashRadius;
+        SelfDamageScale = projectile.SelfDamageScale;
+        BlastKnockback = projectile.Knockback;
+        SelfKnockbackScale = projectile.SelfKnockbackScale;
     }
 
     /// <summary>Sent in snapshots: at most <see cref="WeaponCatalog.MaxMagazine"/>.</summary>
@@ -163,6 +174,39 @@ public sealed class WeaponStats
     /// <summary>From taking the weapon in hand to its first shot.</summary>
     public int DrawTicks { get; private set; }
 
+    /// <summary>
+    /// Meters per second a shot flies as a projectile that explodes where it lands
+    /// (<see cref="Projectiles.ProjectileFlight"/>); 0 for a gun firing rays.
+    /// </summary>
+    public float ProjectileSpeed { get; private set; }
+
+    /// <summary>A projectile hits a body passing this close to its box; walls stop it along its middle.</summary>
+    public float ProjectileRadius { get; private set; }
+
+    /// <summary>A projectile that has hit nothing explodes this long after it was fired.</summary>
+    public int ProjectileLifetimeTicks { get; private set; }
+
+    /// <summary>What a projectile does to the body it hits, on top of no splash.</summary>
+    public int DirectDamage { get; private set; }
+
+    /// <summary>What an explosion does at its middle, falling off to nothing at <see cref="SplashRadius"/>.</summary>
+    public int SplashDamage { get; private set; }
+
+    public float SplashRadius { get; private set; }
+
+    /// <summary>The share of the splash its own shooter takes.</summary>
+    public float SelfDamageScale { get; private set; }
+
+    /// <summary>
+    /// Meters per second an explosion pushes a body away from it at its middle, falling off as the damage does.
+    /// </summary>
+    public float BlastKnockback { get; private set; }
+
+    /// <summary>The share of the push its own shooter gets: a rocket jump.</summary>
+    public float SelfKnockbackScale { get; private set; }
+
+    public bool FiresProjectiles => ProjectileSpeed > 0f;
+
     public float PelletSpreadFor(bool scoped) => scoped ? ScopedPelletSpread : PelletSpread;
 
     public float RangeFor(bool scoped) => scoped ? ScopedRange : Range;
@@ -208,5 +252,14 @@ public sealed class WeaponStats
         ScopedRange = tuning.ScopedRange;
         SkillCooldownTicks = SimulationRate.ToTicks(tuning.SkillCooldown);
         DrawTicks = SimulationRate.ToTicks(tuning.DrawTime);
+        ProjectileSpeed = tuning.ProjectileSpeed;
+        ProjectileRadius = tuning.ProjectileRadius;
+        ProjectileLifetimeTicks = SimulationRate.ToTicks(tuning.ProjectileLifetime);
+        DirectDamage = tuning.DirectDamage;
+        SplashDamage = tuning.SplashDamage;
+        SplashRadius = tuning.SplashRadius;
+        SelfDamageScale = tuning.SelfDamageScale;
+        BlastKnockback = tuning.BlastKnockback;
+        SelfKnockbackScale = tuning.SelfKnockbackScale;
     }
 }

@@ -19,6 +19,9 @@ public static class StateQuantization
         state.Velocity = SnapVector(state.Velocity, VelocityLimit, VelocityBits);
     }
 
+    /// <summary>A point in the world at the precision positions go on the wire.</summary>
+    public static Vector3 SnapPosition(Vector3 position) => SnapVector(position, PositionLimit, PositionBits);
+
     /// <summary>Position snapped on the side of <paramref name="toward"/> on every axis.</summary>
     public static Vector3 SnapPositionToward(Vector3 position, Vector3 toward)
     {

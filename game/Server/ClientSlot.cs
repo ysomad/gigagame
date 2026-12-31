@@ -95,12 +95,6 @@ public sealed class ClientSlot
         ShotsWithWeapon = 0;
     }
 
-    /// <summary>A weapon picked up on touch went to the empty holster: it starts from none.</summary>
-    public void Holstered()
-    {
-        ShotsWithHolstered = 0;
-    }
-
     public void Start(int peerId, string name, int deathVoice, int color)
     {
         IsPlaying = true;

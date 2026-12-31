@@ -29,32 +29,10 @@ public partial class Viewmodel : Node3D
     /// <summary>Scoped, the muzzle rises this part of the hip kick, turning about the rear sight.</summary>
     private const float ScopedKickPitch = 0.6f;
 
-    // A strike is a buttstroke, as parts of its time: drawn back, then the gun turns about its grip and drives its butt
-    // forward at the middle of the view; it stops dead there (bouncing back off a body it struck), and eases back. A
-    // long gun turns across the view, muzzle swinging left, its stock leading; a pistol tips muzzle up, the bottom of
-    // its grip leading. Turns are pitch, yaw and roll.
-    private const float StrikeWindUpEnd = 0.16f;
+    // A strike is a kick, drawn by the own body (the clip others see); the gun stays still. As parts of its time: the
+    // leg drives out until the impact, then draws back while the camera's jolt, if it struck someone, dies away.
     private const float StrikeThrustEnd = 0.3f;
-    private const float StrikeImpactEnd = 0.42f;
-    private static readonly StrikeMove LongGunStrike = new(
-        WindUpOffset: new Vector3(0.06f, -0.04f, 0.08f),
-        WindUpTurn: new Vector3(0.05f, -0.3f, 0.3f),
-        ThrustOffset: new Vector3(-0.12f, 0.06f, -0.24f),
-        ThrustTurn: new Vector3(0.1f, 1.75f, 0.25f));
-    private static readonly StrikeMove PistolStrike = new(
-        WindUpOffset: new Vector3(0.03f, 0.03f, 0.07f),
-        WindUpTurn: new Vector3(-0.35f, -0.1f, 0.2f),
-        ThrustOffset: new Vector3(-0.1f, 0f, -0.2f),
-        ThrustTurn: new Vector3(0.9f, 0.5f, 0.6f));
-
-    /// <summary>Struck a body: knocked back this far at the impact, shaking as it settles.</summary>
-    private static readonly Vector3 StrikeReboundOffset = new(0.015f, 0.01f, 0.05f);
-    private const float StrikeReboundPitch = -0.12f;
-    private const float StrikeShakeHertz = 38f;
-    private const float StrikeShake = 0.012f;
-
-    /// <summary>Missed: carried on a little past the end of the thrust by its own weight.</summary>
-    private static readonly Vector3 StrikeFollowThroughOffset = new(-0.02f, -0.01f, -0.04f);
+    private const float StrikeImpactEnd = 0.7f;
 
     private const float BobHeight = 0.012f;
     private const float BobSide = 0.015f;
@@ -169,18 +147,14 @@ public partial class Viewmodel : Node3D
         var bob = new Vector3(
             Mathf.Sin(_bobPhase) * BobSide, -Mathf.Abs(Mathf.Cos(_bobPhase)) * BobHeight, 0f) * _bobWeight;
         var motion = Mathf.Lerp(1f, ScopedMotion, scope);
-        StrikePose(out var strikeOffset, out var strikeTurn);
         _strikeLeft -= delta;
         _lateImpactLeft -= delta;
-        var offset = _motion.KickOffset.Lerp(ScopedKickOffset, scope) * kick + bob * motion + strikeOffset;
+        var offset = _motion.KickOffset.Lerp(ScopedKickOffset, scope) * kick + bob * motion;
         var pivot = new Vector3(0f, 0f, -_setup.SightDistance) * scope;
         var kickPitch = _motion.KickPitch * kick * Mathf.Lerp(1f, ScopedKickPitch, scope);
         var kickTurn = new Basis(Vector3.Right, kickPitch);
         var sway = Basis.FromEuler(new Vector3(_sway.Y, _sway.X, 0f) * motion);
-        var grip = _setup.Transform * _setup.Gun.Position;
-        var strike = Basis.FromEuler(strikeTurn);
         _rig.Transform = new Transform3D(Basis.Identity, offset)
-            * new Transform3D(strike, grip - strike * grip)
             * new Transform3D(kickTurn, pivot - kickTurn * pivot)
             * new Transform3D(sway, Vector3.Zero);
         _arms.Follow();
@@ -201,8 +175,8 @@ public partial class Viewmodel : Node3D
     }
 
     /// <summary>
-    /// A strike: a buttstroke that takes as long as no shot can come. <paramref name="connects"/>: it looks to land
-    /// on someone, so it stops on them with a jolt.
+    /// A strike: a kick that takes as long as no shot can come. <paramref name="connects"/>: it looks to land on
+    /// someone, so the camera jolts at its impact (<see cref="StrikeImpact"/>).
     /// </summary>
     public void Strike(bool connects)
     {
@@ -247,88 +221,6 @@ public partial class Viewmodel : Node3D
                 ? 0f
                 : 1f - (progress - StrikeThrustEnd) / (StrikeImpactEnd - StrikeThrustEnd);
         }
-    }
-
-    /// <summary>
-    /// Where the buttstroke is now, as an offset and a turn (pitch, yaw, roll) about the grip: wound up, thrust, the
-    /// impact, then eased back to rest; nothing when not striking.
-    /// </summary>
-    private void StrikePose(out Vector3 offset, out Vector3 turn)
-    {
-        offset = Vector3.Zero;
-        turn = Vector3.Zero;
-        if (_strikeLeft <= 0f)
-        {
-            AddLateImpact(ref offset, ref turn);
-            return;
-        }
-
-        var progress = 1f - _strikeLeft / _strikeSeconds;
-        var move = WeaponCatalog.Of(_weaponId).Family == WeaponFamily.Pistol ? PistolStrike : LongGunStrike;
-        if (progress < StrikeWindUpEnd)
-        {
-            var windUp = Mathf.SmoothStep(0f, 1f, progress / StrikeWindUpEnd);
-            offset = move.WindUpOffset * windUp;
-            turn = move.WindUpTurn * windUp;
-            return;
-        }
-
-        if (progress < StrikeThrustEnd)
-        {
-            // Fast from the start and slowing into the end: the weight is all in the drive.
-            var thrust = Mathf.Ease((progress - StrikeWindUpEnd) / (StrikeThrustEnd - StrikeWindUpEnd), 0.3f);
-            offset = move.WindUpOffset.Lerp(move.ThrustOffset, thrust);
-            turn = move.WindUpTurn.Lerp(move.ThrustTurn, thrust);
-            return;
-        }
-
-        var rest = progress < StrikeImpactEnd
-            ? 1f
-            : 1f - Mathf.SmoothStep(0f, 1f, (progress - StrikeImpactEnd) / (1f - StrikeImpactEnd));
-        offset = move.ThrustOffset * rest;
-        turn = move.ThrustTurn * rest;
-        if (progress >= StrikeImpactEnd)
-        {
-            AddLateImpact(ref offset, ref turn);
-            return;
-        }
-
-        var impact = (progress - StrikeThrustEnd) / (StrikeImpactEnd - StrikeThrustEnd);
-        if (_strikeConnects)
-        {
-            var sinceHit = (progress - StrikeThrustEnd) * _strikeSeconds;
-            AddRebound(ref offset, ref turn, 1f - impact, sinceHit);
-        }
-        else
-        {
-            offset += StrikeFollowThroughOffset * Mathf.Sin(impact * Mathf.Pi);
-        }
-
-        AddLateImpact(ref offset, ref turn);
-    }
-
-    /// <summary>
-    /// Knocked back off the body, <paramref name="strength"/> 1 at the hit, shaking hard as it dies away;
-    /// <paramref name="seconds"/> since the hit.
-    /// </summary>
-    private static void AddRebound(ref Vector3 offset, ref Vector3 turn, float strength, float seconds)
-    {
-        var jolt = Mathf.Ease(strength, 2f);
-        var shake = Mathf.Sin(seconds * StrikeShakeHertz * Mathf.Tau) * StrikeShake * jolt;
-        offset += StrikeReboundOffset * jolt + new Vector3(shake, shake * 0.6f, 0f);
-        turn.X += StrikeReboundPitch * jolt;
-    }
-
-    /// <summary>The rebound, coming late for a strike the server says landed after it looked like a miss.</summary>
-    private void AddLateImpact(ref Vector3 offset, ref Vector3 turn)
-    {
-        if (_lateImpactLeft <= 0f)
-        {
-            return;
-        }
-
-        var impactSeconds = (StrikeImpactEnd - StrikeThrustEnd) * _strikeSeconds;
-        AddRebound(ref offset, ref turn, _lateImpactLeft / impactSeconds, impactSeconds - _lateImpactLeft);
     }
 
     /// <summary>A foot touched down: the bob is at its lowest now, whatever its own rhythm drifted to.</summary>
@@ -479,8 +371,4 @@ public partial class Viewmodel : Node3D
     }
 
     private static float Settle(float delta) => 1f - Mathf.Exp(-SettlePerSecond * delta);
-
-    /// <summary>A buttstroke's two key poses, as offsets and turns (pitch, yaw, roll) about the grip.</summary>
-    private readonly record struct StrikeMove(
-        Vector3 WindUpOffset, Vector3 WindUpTurn, Vector3 ThrustOffset, Vector3 ThrustTurn);
 }

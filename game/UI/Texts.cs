@@ -29,7 +29,7 @@ public static class Texts
     public const string Bullpup = "Bullpup";
     public const string Shotgun = "Shotgun";
     public const string SniperRifle = "Sniper rifle";
-    public const string Strike = "Strike";
+    public const string RocketLauncher = "Rocket launcher";
     public const string BadPort = "The port must be a number from 1 to 65535.";
     public const string ConnectionLost = "The connection to the server was lost.";
     public const string CouldNotConnect = "Could not reach the server.";

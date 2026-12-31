@@ -23,6 +23,9 @@ public sealed class PoseBank
     /// <summary>Frames sampled per second of clip.</summary>
     public const float FramesPerSecond = 30f;
 
+    /// <summary>Frames baked of a clip <paramref name="length"/> seconds long, evenly spaced start to end.</summary>
+    public static int FrameCount(float length) => Math.Max(2, (int)MathF.Ceiling(length * FramesPerSecond) + 1);
+
     /// <summary>Most bones and capsules a bank holds: posing works on the stack.</summary>
     private const int MaxBones = 64;
     public const int MaxCapsules = 32;

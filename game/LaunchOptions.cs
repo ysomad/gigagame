@@ -13,7 +13,8 @@ namespace Game;
 
 /// <summary>
 /// Command-line options after <c>--</c>: role, and for a client the address and the simulated bad network.
-/// A dedicated server takes only <c>--config PATH</c>; everything else is in its <c>dev.cfg</c>.
+/// A dedicated server takes only <c>--config PATH</c>; everything else is in its config file
+/// (<see cref="ServerConfigFile"/>).
 /// </summary>
 public sealed class LaunchOptions
 {
@@ -32,7 +33,7 @@ public sealed class LaunchOptions
     public bool StartsLocalServer => IsEditorRun && !IsServer && !HasHost && !RunsTool;
 
     /// <summary>A development check or bake: editor binary only, never in an exported game.</summary>
-    private bool RunsTool => IsPhysicsCheck || IsPoseCheck || IsWeaponSetupCheck || IsWeaponIconBake;
+    private bool RunsTool => IsPhysicsCheck || IsPoseCheck || IsWeaponSetupCheck || IsMapCheck || IsWeaponIconBake;
 
     /// <summary>Skip the connect screen: an address was given, or this is a development run.</summary>
     public bool ConnectsAtOnce => HasHost || StartsLocalServer;
@@ -59,6 +60,9 @@ public sealed class LaunchOptions
     /// <summary>Check every gun's viewmodel and worldmodel and where they put the hands, print, quit with 1 on failure.</summary>
     public bool IsWeaponSetupCheck { get; private set; }
 
+    /// <summary>Check every map's spawns and pickups against its geometry, print, quit with 1 on failure.</summary>
+    public bool IsMapCheck { get; private set; }
+
     /// <summary>Bake the weapon icons from the models (the build runs it), quit with 1 on failure.</summary>
     public bool IsWeaponIconBake { get; private set; }
 
@@ -67,7 +71,10 @@ public sealed class LaunchOptions
 
     public string Host { get; private set; } = DefaultHost;
 
-    /// <summary>The port the client connects to; a local development server listens on it too.</summary>
+    /// <summary>
+    /// The port the client connects to, <see cref="NetworkPort.Development"/> in an editor run unless given; a local
+    /// development server listens on it too.
+    /// </summary>
     public int Port { get; private set; } = NetworkPort.Default;
 
     /// <summary>The client's bad network; a dedicated server's is in its config.</summary>
@@ -81,13 +88,18 @@ public sealed class LaunchOptions
 
     /// <summary>
     /// <c>--server</c>, <c>--config PATH</c>, <c>--physics-check</c>, <c>--pose-check</c>, <c>--weapon-setup-check</c>,
-    /// <c>--bake-weapon-icons</c>, <c>--connect HOST</c>,
+    /// <c>--map-check</c>, <c>--bake-weapon-icons</c>, <c>--connect HOST</c>,
     /// <c>--port N</c>, <c>--sim-ping MS</c>, <c>--sim-jitter MS</c>, <c>--sim-loss PERCENT</c>,
     /// <c>--debug-overlay</c>, <c>--name NAME</c>, <c>--body Male|Female</c>.
     /// </summary>
     public static LaunchOptions Parse(string[] arguments, bool hasDedicatedServerFeature, bool isEditorRun)
     {
-        var options = new LaunchOptions { IsServer = hasDedicatedServerFeature, IsEditorRun = isEditorRun };
+        var options = new LaunchOptions
+        {
+            IsServer = hasDedicatedServerFeature,
+            IsEditorRun = isEditorRun,
+            Port = isEditorRun ? NetworkPort.Development : NetworkPort.Default,
+        };
         options.ParseArguments(arguments);
         if (options.RunsTool && !isEditorRun)
         {
@@ -97,7 +109,7 @@ public sealed class LaunchOptions
         if (options.IsServer && options.ClientOption != null)
         {
             throw new ArgumentException(
-                $"{options.ClientOption} is a client option; a server reads {ServerConfigFile.FileName}");
+                $"{options.ClientOption} is a client option; a server reads its config file (--config PATH)");
         }
 
         return options;
@@ -121,6 +133,9 @@ public sealed class LaunchOptions
                     continue;
                 case "--weapon-setup-check":
                     IsWeaponSetupCheck = true;
+                    continue;
+                case "--map-check":
+                    IsMapCheck = true;
                     continue;
                 case "--bake-weapon-icons":
                     IsWeaponIconBake = true;

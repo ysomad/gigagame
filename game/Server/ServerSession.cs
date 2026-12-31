@@ -3,6 +3,7 @@ using Game.Combat;
 using Game.Combat.Explosions;
 using Game.Combat.Hits;
 using Game.Combat.Pickups;
+using Game.Combat.Projectiles;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
@@ -43,6 +44,12 @@ public sealed class ServerSession
     /// <summary>Damage a combat event can carry; more still hurts, the event just says this much.</summary>
     private const int MaxEventDamage = 255;
 
+    /// <summary>
+    /// A projectile explodes this far back along its flight from where it hit, so the wall it hit does not shield
+    /// the bodies in front of it.
+    /// </summary>
+    private const float BlastStandOff = 0.05f;
+
     /// <summary>Snapshot send times kept: longer than any round trip worth measuring.</summary>
     private const int SnapshotTimesCapacity = 1024;
 
@@ -68,6 +75,16 @@ public sealed class ServerSession
     /// <summary>One attack's damage per victim slot, summed over its pellets or pieces.</summary>
     private readonly int[] _attackDamage = new int[MatchLimits.MaxPlayers];
     private readonly BodyPart[] _attackPart = new BodyPart[MatchLimits.MaxPlayers];
+
+    /// <summary>One explosion's push per victim slot.</summary>
+    private readonly Vector3[] _blastPush = new Vector3[MatchLimits.MaxPlayers];
+
+    /// <summary>
+    /// Hit points each killer gets back this tick, given once every attack is resolved: a heal in the middle would
+    /// let the lower slot survive a trade.
+    /// </summary>
+    private readonly int[] _killHeals = new int[MatchLimits.MaxPlayers];
+    private readonly ProjectilePool _projectiles = new();
     private readonly FixedTickLoop _loop = new();
     private readonly ClientSlot[] _slots = new ClientSlot[MatchLimits.MaxPlayers];
     private readonly PlayerState[] _players = new PlayerState[MatchLimits.MaxPlayers];
@@ -199,6 +216,8 @@ public sealed class ServerSession
         StepPlayers();
         RecordHistory();
         ResolveAttacks();
+        StepProjectiles();
+        HealKillers();
         PickUpWeapons();
         if (SimulationRate.IsSnapshotTick(CurrentTick))
         {
@@ -328,6 +347,14 @@ public sealed class ServerSession
         writer = new BitWriter(_sendBuffer);
         ScoreboardMessage.Write(ref writer, _scores.AsSpan(0, CollectScores()));
         Send(peerId, writer);
+        for (var i = 0; i < ProjectilePool.Capacity; i++)
+        {
+            if (_projectiles.IsActive(i))
+            {
+                var flying = _projectiles[i];
+                Send(peerId, new ProjectileEvent(ProjectileEventKind.Launched, flying, flying.Origin));
+            }
+        }
     }
 
     private void Leave(int slotIndex)
@@ -339,6 +366,7 @@ public sealed class ServerSession
 
         _slots[slotIndex].Stop();
         ForgetDamageFrom(slotIndex);
+        VanishProjectilesOf(slotIndex);
         BroadcastScoreboard();
     }
 
@@ -601,10 +629,17 @@ public sealed class ServerSession
     /// The attacker is not rewound: the attack starts at their eye this tick. Everyone else is rewound to
     /// what the attacker saw, but only in the same life as now. A gun that may blow up is checked first; a skill
     /// does what the weapon's skill does. A shot strays as the step that fired it worked out
-    /// (<see cref="ShotSpread"/>), its pellets round that.
+    /// (<see cref="ShotSpread"/>), its pellets round that. A weapon firing projectiles launches one instead, flown
+    /// against the bodies as they are now (<see cref="StepProjectiles"/>).
     /// </summary>
     private void ResolveAttack(int attackerSlot, AttackKind attack, in PlayerInput input)
     {
+        if (attack == AttackKind.Shot && WeaponCatalog.Stats(_players[attackerSlot].Weapon).FiresProjectiles)
+        {
+            Launch(attackerSlot, input);
+            return;
+        }
+
         var count = CollectTargets(attackerSlot, CurrentTick - input.ViewDelayTicks);
         var targets = _targets.AsSpan(0, count);
         _hitboxes.Reset(targets);
@@ -701,7 +736,7 @@ public sealed class ServerSession
         for (var i = 0; i < targets.Length; i++)
         {
             if (GunExplosion.IsInBlast(stats, origin, targets[i])
-                && !_world.RayCast(origin, GunExplosion.BlastPoint(targets[i]), CollisionLayers.World, out _))
+                && !Blast.IsShielded(_world, origin, targets[i]))
             {
                 AddDamage(_targetSlots[i], WeaponSettings.MaxHealth, BodyPart.Chest);
             }
@@ -754,29 +789,41 @@ public sealed class ServerSession
         _attackPart[victimSlot] = first || part == BodyPart.Head ? part : _attackPart[victimSlot];
     }
 
-    /// <summary>One hit, and a kill if it was one, per victim of this attack.</summary>
-    private void DealAttackDamage(int attackerSlot, AttackKind attack)
+    /// <summary>One hit, and a kill if it was one, per victim of this attack, by the weapon in hand.</summary>
+    private void DealAttackDamage(int attackerSlot, AttackKind attack) =>
+        DealAttackDamage(attackerSlot, _players[attackerSlot].Weapon, attack, _players[attackerSlot].Position);
+
+    /// <summary>
+    /// The same by <paramref name="weapon"/>, whatever is in hand now; victims are shown the hurt coming from
+    /// <paramref name="source"/>.
+    /// </summary>
+    private void DealAttackDamage(int attackerSlot, WeaponId weapon, AttackKind attack, Vector3 source)
     {
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_attackDamage[i] > 0)
             {
-                Damage(attackerSlot, i, attack, _attackPart[i], _attackDamage[i]);
+                Damage(attackerSlot, i, weapon, attack, _attackPart[i], _attackDamage[i], source);
             }
         }
     }
 
-    private void Damage(int attackerSlot, int victimSlot, AttackKind attack, BodyPart part, int damage)
+    private void Damage(
+        int attackerSlot, int victimSlot, WeaponId weapon, AttackKind attack, BodyPart part, int damage, Vector3 source)
     {
         var attacker = _players[attackerSlot];
-        var weapon = attacker.Weapon;
         var killed = DamageRules.Apply(ref _players[victimSlot], damage, CurrentTick);
         var victim = _players[victimSlot];
         var shown = Math.Min(damage, MaxEventDamage);
-        _slots[victimSlot].DamagedBy = Scoring.WithDamageFrom(_slots[victimSlot].DamagedBy, attackerSlot);
         var hit = new CombatEvent(
-            CombatEventKind.Hit, attacker.EntityId, victim.EntityId, weapon, attack, shown, part, attacker.Position);
-        Send(_slots[attackerSlot].PeerId, hit);
+            CombatEventKind.Hit, attacker.EntityId, victim.EntityId, weapon, attack, shown, part, source);
+        if (attackerSlot != victimSlot)
+        {
+            // Hurting yourself (your own blast) is no assist on your own death, and one Hit is enough.
+            _slots[victimSlot].DamagedBy = Scoring.WithDamageFrom(_slots[victimSlot].DamagedBy, attackerSlot);
+            Send(_slots[attackerSlot].PeerId, hit);
+        }
+
         Send(_slots[victimSlot].PeerId, hit);
         if (killed)
         {
@@ -788,10 +835,134 @@ public sealed class ServerSession
         }
     }
 
+    /// <summary>A projectile from the eye along the aim, flown by the next sweep; none when too many fly.</summary>
+    private void Launch(int ownerSlot, in PlayerInput input)
+    {
+        var projectile = ProjectileFlight.Launch(_projectiles.NextId, ownerSlot, _players[ownerSlot], input);
+        if (_projectiles.TryAdd(projectile, out var index))
+        {
+            Broadcast(new ProjectileEvent(ProjectileEventKind.Launched, _projectiles[index], projectile.Origin));
+        }
+    }
+
     /// <summary>
-    /// Living players with a weapon lying in reach take it, in slot order, one each: on touch into the holster when
-    /// they carry none of its slot, else in hand with a press of the use key. After attacks, so this tick's shots
-    /// were judged with the weapon they were fired from.
+    /// Every projectile flies on to now against the map and the living bodies as they are now, not rewound; one
+    /// launched this tick first flies its catch-up (<see cref="ProjectileFlight.CatchUpSteps"/>). Those that hit
+    /// something or ran out of time explode.
+    /// </summary>
+    private void StepProjectiles()
+    {
+        if (_projectiles.Count == 0)
+        {
+            return;
+        }
+
+        var targets = _targets.AsSpan(0, CollectPresentTargets());
+        for (var i = 0; i < ProjectilePool.Capacity; i++)
+        {
+            if (!_projectiles.IsActive(i))
+            {
+                continue;
+            }
+
+            ref var projectile = ref _projectiles[i];
+            var from = projectile.SweptTick < projectile.FireTick ? projectile.LaunchTime : projectile.SweptTick;
+            projectile.SweptTick = CurrentTick;
+            if (!ProjectileFlight.Step(projectile, from, CurrentTick, _world, targets, out var target, out var impact))
+            {
+                continue;
+            }
+
+            var exploded = projectile;
+            _projectiles.Remove(i);
+            ExplodeProjectile(exploded, target >= 0 ? _targetSlots[target] : -1, impact);
+            targets = _targets.AsSpan(0, CollectPresentTargets());
+        }
+    }
+
+    /// <summary>Living players as they are now, with their slots.</summary>
+    private int CollectPresentTargets()
+    {
+        var count = 0;
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            if (_slots[i].IsPlaying && _players[i].IsAlive)
+            {
+                _targets[count] = _players[i];
+                _targetSlots[count++] = i;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// A projectile explodes at <paramref name="impact"/>: the body it hit, if any, takes its direct damage and is
+    /// thrown along its flight; everyone else alive in its splash with no wall between takes the splash by how near
+    /// they stand and is thrown away from it, its shooter by their own shares. One hit per victim, credited to the
+    /// shooter for the weapon that fired it, wherever they are now.
+    /// </summary>
+    private void ExplodeProjectile(in Projectile projectile, int directSlot, Vector3 impact)
+    {
+        var stats = WeaponCatalog.Stats(projectile.Weapon);
+        var ownerSlot = projectile.OwnerSlot;
+        var center = impact - projectile.Direction * BlastStandOff;
+        Broadcast(new ProjectileEvent(ProjectileEventKind.Exploded, projectile, impact));
+        Array.Clear(_attackDamage);
+        Array.Clear(_blastPush);
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            var victim = _players[i];
+            if (!_slots[i].IsPlaying || !victim.IsAlive)
+            {
+                continue;
+            }
+
+            if (i == directSlot)
+            {
+                AddDamage(i, stats.DirectDamage, BodyPart.Chest);
+                _blastPush[i] = projectile.Direction * stats.BlastKnockback;
+                continue;
+            }
+
+            if (!Blast.IsInRadius(center, stats.SplashRadius, victim) || Blast.IsShielded(_world, center, victim))
+            {
+                continue;
+            }
+
+            var own = i == ownerSlot;
+            var falloff = Blast.Falloff(center, stats.SplashRadius, victim);
+            var damage = (int)MathF.Round(stats.SplashDamage * falloff * (own ? stats.SelfDamageScale : 1f));
+            AddDamage(i, damage, BodyPart.Chest);
+            var push = stats.BlastKnockback * falloff * (own ? stats.SelfKnockbackScale : 1f);
+            _blastPush[i] = Blast.Knockback(center, victim, push);
+        }
+
+        DealAttackDamage(ownerSlot, projectile.Weapon, AttackKind.Blast, center);
+        for (var i = 0; i < _slots.Length; i++)
+        {
+            Blast.Push(ref _players[i], _blastPush[i]);
+        }
+    }
+
+    /// <summary>Projectiles of a player who left are gone without exploding: the slot will hold someone else.</summary>
+    private void VanishProjectilesOf(int slotIndex)
+    {
+        for (var i = 0; i < ProjectilePool.Capacity; i++)
+        {
+            if (_projectiles.IsActive(i) && _projectiles[i].OwnerSlot == slotIndex)
+            {
+                var at = ProjectileFlight.Position(_projectiles[i], CurrentTick);
+                Broadcast(new ProjectileEvent(ProjectileEventKind.Vanished, _projectiles[i], at));
+                _projectiles.Remove(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Living players with a weapon lying in reach take it in hand, in slot order, one each: on touch when they carry
+    /// none of its slot, else with a press of the use key. After attacks, so this tick's shots were judged with the
+    /// weapon they were fired from.
     /// </summary>
     private void PickUpWeapons()
     {
@@ -804,16 +975,9 @@ public sealed class ServerSession
                     continue;
                 }
 
-                if (PickupRules.TakesOnTouch(_players[i], _pickups[p], _pickupReadyTicks[p], CurrentTick))
-                {
-                    _pickupReadyTicks[p] = PickupRules.Holster(ref _players[i], _pickups[p], CurrentTick);
-                    _slots[i].Holstered();
-                    _usePressed[i] = false;
-                    break;
-                }
-
-                if (_usePressed[i]
-                    && PickupRules.CanPickUp(_players[i], _pickups[p], _pickupReadyTicks[p], CurrentTick))
+                var ready = _pickupReadyTicks[p];
+                if (PickupRules.TakesOnTouch(_players[i], _pickups[p], ready, CurrentTick)
+                    || (_usePressed[i] && PickupRules.CanPickUp(_players[i], _pickups[p], ready, CurrentTick)))
                 {
                     var heldBefore = _players[i].Weapon;
                     _pickupReadyTicks[p] = PickupRules.PickUp(ref _players[i], _pickups[p], CurrentTick);
@@ -837,6 +1001,16 @@ public sealed class ServerSession
         return mask;
     }
 
+    /// <summary>The kill heals of this tick, to killers still alive after it: a trade kills both.</summary>
+    private void HealKillers()
+    {
+        for (var i = 0; i < _killHeals.Length; i++)
+        {
+            DamageRules.Heal(ref _players[i], _killHeals[i]);
+            _killHeals[i] = 0;
+        }
+    }
+
     private void Score(int killerSlot, int victimSlot)
     {
         var damagedBy = _slots[victimSlot].DamagedBy;
@@ -848,7 +1022,7 @@ public sealed class ServerSession
         }
 
         _slots[killerSlot].Kills++;
-        DamageRules.Heal(ref _players[killerSlot], WeaponSettings.KillHeal);
+        _killHeals[killerSlot] += WeaponSettings.KillHeal;
         for (var i = 0; i < _slots.Length; i++)
         {
             if (_slots[i].IsPlaying && Scoring.IsAssist(damagedBy, i, killerSlot))
@@ -972,6 +1146,20 @@ public sealed class ServerSession
         var writer = new BitWriter(_sendBuffer);
         CombatEventMessage.Write(ref writer, combatEvent);
         BroadcastExcept(skippedPeerId, writer, CombatEventMessage.ChannelFor(combatEvent.Kind));
+    }
+
+    private void Send(int peerId, in ProjectileEvent projectileEvent)
+    {
+        var writer = new BitWriter(_sendBuffer);
+        ProjectileMessage.Write(ref writer, projectileEvent);
+        Send(peerId, writer);
+    }
+
+    private void Broadcast(in ProjectileEvent projectileEvent)
+    {
+        var writer = new BitWriter(_sendBuffer);
+        ProjectileMessage.Write(ref writer, projectileEvent);
+        BroadcastExcept(-1, writer);
     }
 
     private void BroadcastExcept(int skippedPeerId, BitWriter writer, Channel channel = Channel.Reliable)

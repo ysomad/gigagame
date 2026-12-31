@@ -5,5 +5,6 @@ public enum StrikeRefusal : byte
 {
     None,
     Dead,
+    /// <summary>The last strike's cooldown, or its kick, is not over.</summary>
     Cooldown,
 }

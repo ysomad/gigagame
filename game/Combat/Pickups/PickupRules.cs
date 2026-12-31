@@ -9,9 +9,9 @@ using Godot;
 namespace Game.Combat.Pickups;
 
 /// <summary>
-/// Weapons on the map: one in reach whose slot the player has no weapon in is taken on touch into the holster
-/// (<see cref="PlayerCombat.Holster"/>); otherwise pressing the use key takes it in hand, replacing the weapon of
-/// its slot (<see cref="PlayerCombat.PickUp"/>). Magazine full either way; it comes back after
+/// Weapons on the map: one in reach whose slot the player has no weapon in is taken in hand on touch, the weapon held
+/// going to the holster; otherwise pressing the use key takes it in hand, replacing the weapon of its slot
+/// (<see cref="PlayerCombat.PickUp"/> either way). Magazine full either way; it comes back after
 /// <see cref="WeaponSettings.PickupRespawnTicks"/>. Decided by the server, which sends what is on the map in
 /// snapshots; the owner's new weapon reaches them as any server correction does.
 /// </summary>
@@ -60,14 +60,9 @@ public static class PickupRules
     public static bool TakesOnTouch(in PlayerState player, in WeaponPickup pickup, long readyTick, long tick) =>
         IsSlotFree(player, pickup.Weapon) && CanPickUp(player, pickup, readyTick, tick);
 
-    /// <summary>Takes <paramref name="pickup"/> on touch into the holster; returns the tick it is back at.</summary>
-    public static long Holster(ref PlayerState player, in WeaponPickup pickup, long tick)
-    {
-        PlayerCombat.Holster(ref player, pickup.Weapon);
-        return tick + WeaponSettings.PickupRespawnTicks;
-    }
-
-    /// <summary>Takes <paramref name="pickup"/> in hand with the use key; returns the tick it is back at.</summary>
+    /// <summary>
+    /// Takes <paramref name="pickup"/> in hand, on touch or with the use key; returns the tick it is back at.
+    /// </summary>
     public static long PickUp(ref PlayerState player, in WeaponPickup pickup, long tick)
     {
         PlayerCombat.PickUp(ref player, pickup.Weapon);

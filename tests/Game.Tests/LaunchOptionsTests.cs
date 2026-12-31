@@ -1,4 +1,5 @@
 using Game.Net.LinkSim;
+using Game.Net.Transport;
 
 using System;
 
@@ -45,6 +46,14 @@ public class LaunchOptionsTests
     }
 
     [Test]
+    public void EditorRunsUseTheDevelopmentPortAndExportsTheHostedOneUnlessGiven()
+    {
+        Assert.That(LaunchOptions.Parse(Array.Empty<string>(), false, true).Port, Is.EqualTo(NetworkPort.Development));
+        Assert.That(LaunchOptions.Parse(Array.Empty<string>(), false, false).Port, Is.EqualTo(NetworkPort.Default));
+        Assert.That(LaunchOptions.Parse(new[] { "--port", "5000" }, false, true).Port, Is.EqualTo(5000));
+    }
+
+    [Test]
     public void IconBakeStartsNoLocalServer()
     {
         var options = LaunchOptions.Parse(new[] { "--bake-weapon-icons" }, false, true);
@@ -56,6 +65,7 @@ public class LaunchOptionsTests
     [TestCase("--physics-check")]
     [TestCase("--pose-check")]
     [TestCase("--weapon-setup-check")]
+    [TestCase("--map-check")]
     [TestCase("--bake-weapon-icons")]
     public void ToolsRunOnlyWithTheEditorBinary(string option)
     {

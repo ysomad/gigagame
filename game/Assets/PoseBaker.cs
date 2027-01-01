@@ -16,8 +16,6 @@ namespace Game.Assets;
 /// </summary>
 public static class PoseBaker
 {
-    private const string CharacterNode = "Character";
-
     /// <summary>Samples per loop when measuring a clip's stride.</summary>
     private const int StrideSamples = 120;
 
@@ -91,7 +89,7 @@ public static class PoseBaker
 
     private static PoseBank? Bake(Node3D rig)
     {
-        var character = rig.GetNodeOrNull<Node3D>(CharacterNode);
+        var character = rig.GetNodeOrNull<Node3D>(HitboxRig.CharacterNode);
         var skeleton = character != null ? ModelLoader.FindSkeleton(character) : null;
         var animations = character != null ? ModelLoader.AddAnimations(character) : null;
         if (character == null || skeleton == null || animations == null)

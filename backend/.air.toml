@@ -1,0 +1,21 @@
+# air (go tool air) rebuilds and restarts the backend on change, used by make run.
+# Proto changes (../proto, outside root) are not watched: touch a .go file or restart.
+root = "."
+tmp_dir = "bin/tmp"
+
+[build]
+cmd = "make build"
+entrypoint = ["./bin/backend"]
+include_ext = ["go", "sql"]
+# internal/gen is rewritten by every build: watching it would loop
+exclude_dir = ["bin", "internal/gen", ".gograph"]
+exclude_regex = ["_test\\.go$"]
+delay = 300
+kill_delay = "2s"
+send_interrupt = true
+
+[log]
+main_only = true
+
+[misc]
+clean_on_exit = true

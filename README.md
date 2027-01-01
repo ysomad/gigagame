@@ -1,6 +1,6 @@
 # gigagame
 
-Fast first-person PvP arena. Godot 4.8 .NET (C#), dedicated server, ASP.NET Core backend.
+Fast first-person PvP arena. Godot 4.8 .NET (C#), dedicated server, Go backend.
 Design and milestones: [docs/PLAN.md](docs/PLAN.md). Rules for code: [CLAUDE.md](CLAUDE.md).
 
 ## Requirements
@@ -14,8 +14,9 @@ Design and milestones: [docs/PLAN.md](docs/PLAN.md). Rules for code: [CLAUDE.md]
 | Path | What |
 |------|------|
 | `game/` | Godot project: simulation, netcode, client and dedicated server, drawing, input. |
-| `backend/` | ASP.NET Core + PostgreSQL. Only `GET /health` for now. |
-| `tests/` | `Game.Tests`, `Backend.Tests` (NUnit). |
+| `backend/` | Go (connect-go) + PostgreSQL. See `backend/CLAUDE.md`. |
+| `proto/` | Backend contract (protobuf), documented in its `.proto` files. |
+| `tests/` | `Game.Tests` (NUnit). |
 | `deploy/` | docker-compose for local runs. |
 | `docs/` | Plan and per-milestone notes. |
 
@@ -96,21 +97,16 @@ sound plays nothing.
 ```bash
 cp deploy/.env.example deploy/.env    # set a password
 docker compose -f deploy/docker-compose.yml up
-curl localhost:8080/health
+curl localhost:8090/healthz
 ```
 
-PostgreSQL 18.7 (alpine) listens on `127.0.0.1:5433`. To run the backend outside Docker against it, set
-`POSTGRES_PASSWORD=gigagame` in `deploy/.env` (the password in `appsettings.Development.json`), start
-only the database with `docker compose -f deploy/docker-compose.yml up postgres`, then
-`dotnet run --project backend`.
+PostgreSQL 18.7 (alpine) listens on `127.0.0.1:5433`. To run the backend outside Docker against it, start
+only the database with `docker compose -f deploy/docker-compose.yml up postgres`, then `go -C backend run .`.
+The defaults expect `POSTGRES_PASSWORD=gigagame` in `deploy/.env`; settings are env variables, listed in
+`backend/.env.example`. Serves gRPC (h2c), gRPC-Web and Connect JSON on one port.
 
 ## TODO
-- [ ] viewmodel нормальный (одно вью где   можно  посмотреть модель со стороны во всех анимациях, отдельно со стороны,
-отдельно от 1лица)
 - [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range
-- [ ] забалансить спаун поинты оружий
-- [ ] projectil weapons? базука? урон от взрывов или от гранат
-- [ ] первое основное оружие сразу брать в руку, повторно через E
 - [ ] возможность убрать прицеливание у оружия

@@ -1,0 +1,10 @@
+[sqruff]
+dialect = postgres
+
+[sqruff:layout:type:data_type]
+spacing_before = align
+align_within = create_table_statement
+
+[sqruff:layout:type:column_constraint_segment]
+spacing_before = align
+align_within = create_table_statement

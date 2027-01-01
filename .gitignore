@@ -31,3 +31,6 @@ TestResults/
 # weapon icons, baked from the models by the build (game/gigagame.csproj)
 game/Combat/Weapons/Guns/*/Icon.tres
 game/Combat/Weapons/Guns/IconsBaked.txt
+
+# gograph index (Go backend)
+.gograph/

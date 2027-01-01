@@ -1,0 +1,118 @@
+version: '2'
+run:
+  build-tags: [integration]
+linters:
+  enable:
+    - unused
+    - bodyclose
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - cyclop
+    - dogsled
+    - dupword
+    - durationcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
+    - gochecknoinits
+    - gocritic
+    - goprintffuncname
+    - gosec
+    - gosmopolitan
+    - grouper
+    - importas
+    - interfacebloat
+    - intrange
+    - ireturn
+    - makezero
+    - mirror
+    - misspell
+    - nakedret
+    - nestif
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - perfsprint
+    - paralleltest
+    - prealloc
+    - predeclared
+    - reassign
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - testifylint
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+    - whitespace
+    - lll
+  settings:
+    depguard:
+      rules:
+        json-v2:
+          files:
+            - $all
+          deny:
+            - pkg: encoding/json$
+              desc: use encoding/json/v2
+        db-in-repository:
+          files:
+            - $all
+            - "!**/internal/repository/**"
+            - "!**/main.go"
+          deny:
+            - pkg: github.com/ysomad/gigagame/backend/internal/gen/sqlc
+              desc: sqlc is wrapped by internal/repository
+            - pkg: github.com/pressly/goose
+              desc: migrations run in internal/repository
+        no-pgx-in-services:
+          files:
+            - "**/internal/accounts/**"
+            - "**/internal/health/**"
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: services take small interfaces (Store, Pinger); the database is internal/repository
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    ireturn:
+      allow: [stdlib, error, generic, Client$] # generated connect clients are interfaces
+    nakedret:
+      max-func-lines: 1
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    cyclop:
+      max-complexity: 20
+    lll:
+      line-length: 120
+    sloglint:
+      no-mixed-args: true
+      attr-only: true
+      no-global: all
+      context: all
+      static-msg: true
+      msg-style: lowercased
+      key-naming-case: snake
+      args-on-sep-lines: true
+  exclusions:
+    paths:
+      - internal/gen
+    rules:
+      - path: _test\.go
+        linters: [gosec]
+      - linters: [errcheck]
+        text: (?i)Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush|os\.Remove(All)?|.*print(f|ln)?|os\.(Un)?Setenv). is not checked
+formatters:
+  enable: [gofumpt]

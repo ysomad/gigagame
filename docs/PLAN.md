@@ -36,8 +36,8 @@ Art style is undecided; default CC0 models for now.
 - **Transport:** Godot ENet behind our own `ITransport` interface. Unreliable channel for inputs and snapshots, reliable channel for events. Can be swapped if garbage-collection hitches show up.
 - **Packets:** custom bit-packing with quantization for inputs and snapshots; snapshots are full state (no deltas yet, fine at 10 players). A simple format for lobby and chat. Version check on connect.
 - **Servers:** dedicated game servers only; players never host. Clients find a server in the browser and connect to it.
-- **Backend:** ASP.NET Core + PostgreSQL:
-  - Accounts: name + password. No email for now.
+- **Backend:** Go (connect-go, contract in `proto/`, code generated for the Go server and the C# client) + PostgreSQL:
+  - Accounts: email + password (argon2id).
   - Unlock progress.
   - Server browser: servers register and send heartbeats.
   - Login gives a token, which becomes a match ticket the game server checks.

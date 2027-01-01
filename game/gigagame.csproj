@@ -10,6 +10,12 @@
     <GodotBin Condition="'$(GodotBin)' == ''">godot-mono</GodotBin>
   </PropertyGroup>
 
+  <!-- Backend client, generated into Net/Backend by make -C backend proto. -->
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.Client" />
+  </ItemGroup>
+
   <!-- What the weapon icons are baked from: a change to any of them bakes them again. -->
   <ItemGroup>
     <WeaponIconInput Include="Combat/Weapons/Guns/*/Model.tscn;Models/Quaternius/UltimateGunPack/*.import" />

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gograph": {
+      "type": "stdio",
+      "command": "gograph",
+      "args": ["mcp", "backend"]
+    }
+  }
+}

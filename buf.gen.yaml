@@ -1,0 +1,33 @@
+# Run through make -C backend proto, which clears the old output first (clean here would also delete
+# game/Net/Backend/.gdignore). Go plugins are Go tools pinned in backend/go.mod; C# plugins run on the BSR,
+# versions matched to the Google.Protobuf and Grpc.Net.Client packages in Directory.Packages.props.
+version: v2
+managed:
+  enabled: true
+  disable:
+    - file_option: go_package_prefix
+      module: buf.build/bufbuild/protovalidate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/ysomad/gigagame/backend/internal/gen/proto
+    - file_option: csharp_namespace
+      path: backend
+      value: Game.Net.Backend
+plugins:
+  # Go server: messages and connect-go handlers
+  - local: ["go", "-C", "backend", "tool", "protoc-gen-go"]
+    out: backend/internal/gen/proto
+    opt: paths=source_relative
+  - local: ["go", "-C", "backend", "tool", "protoc-gen-connect-go"]
+    out: backend/internal/gen/proto
+    opt:
+      - paths=source_relative
+      - simple # plain (ctx, *Request) (*Response, error), no connect.Request/Response
+  # C# client for the game and the dedicated server: messages (with the protovalidate ones they import)
+  # and gRPC clients, no server code
+  - remote: buf.build/protocolbuffers/csharp:v37.1
+    out: game/Net/Backend
+    include_imports: true
+  - remote: buf.build/grpc/csharp:v1.85.0
+    out: game/Net/Backend
+    opt: no_server

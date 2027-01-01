@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package backend.v1;
+
+import "buf/validate/validate.proto";
+
+// Player accounts.
+service AccountService {
+  // Creates an account. ALREADY_EXISTS when the email is taken, INVALID_ARGUMENT when a field breaks its rules.
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse) {}
+}
+
+message CreateAccountRequest {
+  // Login and contact address, compared case-insensitively.
+  string email = 1 [
+    (buf.validate.field).string.email = true,
+    (buf.validate.field).string.max_len = 254
+  ];
+  // Stored only as an argon2id hash.
+  string password = 2 [
+    (buf.validate.field).string.min_len = 8,
+    (buf.validate.field).string.max_len = 128
+  ];
+}
+
+message CreateAccountResponse {
+  // Id of the new account, stable and random: 17 digits, such as 54213870965420431.
+  string account_id = 1;
+}

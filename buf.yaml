@@ -1,0 +1,12 @@
+# Backend contract: proto/ is shared by the Go backend (backend/internal/gen/proto) and the C# game (game/Net/Backend).
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/bufbuild/protovalidate
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - WIRE_JSON

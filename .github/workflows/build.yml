@@ -1,5 +1,5 @@
-# Tests, exports the Windows client and the Windows and macOS dedicated servers, smoke-tests the Windows exports
-# against each other on Windows, and on a v* tag publishes them as a GitHub release.
+# Tests the Go backend and the game, exports the Windows client and the Windows and macOS dedicated servers,
+# smoke-tests the Windows exports against each other on Windows, and on a v* tag publishes them as a GitHub release.
 # Godot exports every platform from Linux; macOS gets Godot's built-in ad-hoc signature (not notarized).
 name: build
 
@@ -90,6 +90,65 @@ jobs:
           name: gigagame
           path: export/gigagame-*
           if-no-files-found: error
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # buf breaking compares against earlier commits
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+
+      - name: No breaking proto changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Nothing to compare on a new branch or before proto/ existed.
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]] \
+            && git cat-file -e "$BASE:proto" 2>/dev/null; then
+            buf breaking --against ".git#ref=$BASE"
+          fi
+
+      - name: Generated code is current
+        run: |
+          make -C backend generate
+          git add -N backend/internal/gen game/Net/Backend
+          git diff --exit-code -- backend/internal/gen game/Net/Backend
+
+      - name: Vet
+        working-directory: backend
+        run: go vet -tags=integration ./...
+
+      - name: Tests, integration included
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+        run: make -C backend test-integration
+
+      - name: Vulnerabilities
+        working-directory: backend
+        run: go tool govulncheck ./...
+
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          working-directory: backend
 
   smoke:
     needs: build

@@ -20,6 +20,8 @@ godot-mono --path game                                 # client
 godot-mono --headless --path game -- --server               # dev server: game/dev.cfg, 127.0.0.1:27016
 godot-mono --path game -- --sim-ping 100 --sim-loss 2  # client over a simulated bad network
 docker compose -f deploy/docker-compose.yml up         # backend + PostgreSQL
+make -C backend proto                                 # after proto/ changes: Go server + C# client code
+make -C backend lint test                             # Go backend; make -C backend run for air
 deploy/export.sh                                       # release packages; CI does it, v* tag releases
 ```
 - `<Nullable>enable</Nullable>` everywhere — keep **0 warnings**.
@@ -40,7 +42,7 @@ deploy/export.sh                                       # release packages; CI do
     (`~/.claude/local-plugins/`) runs `roslyn-language-server --stdio --autoLoadProjects`. Never the official
     `csharp-lsp` (`csharp-ls`): one C# server only.
   - Root = outermost solution below the git root: start Claude Code at the repo root, so it loads
-    `gigagame.slnx` (game, backend, tests), never Godot's `game/gigagame.slnx` alone (tests would not see edits).
+    `gigagame.slnx` (game, tests), never Godot's `game/gigagame.slnx` alone (tests would not see edits).
   - Diagnostics come from the build, not the LSP tool (it has no diagnostics operation): `IDE*` hints are
     style only, `CS*` errors/warnings must be 0.
 
@@ -75,8 +77,12 @@ deploy/export.sh                                       # release packages; CI do
   - `UI/`: one folder per screen or widget, `UI/<Screen>/<Screen>.tscn` + `<Screen>.cs`; shared `UI/Theme.tres`.
   - `Maps/`: every `*.tscn` is a map (`MapList`); `MapHost` holds the loaded one.
   - Tuning: `Movement/MovementTuning.tres`, `Combat/Weapons/WeaponTuning.tres`, edited in the inspector.
-- `backend/` — ASP.NET Core + PostgreSQL: accounts, unlocks, server browser, match tickets.
-- `tests/` — `Game.Tests` (refs `game/gigagame.csproj`), `Backend.Tests` (NUnit + Moq); mirror source folders.
+- `backend/` — **Go** (connect-go) + PostgreSQL: accounts, unlocks, server browser, match tickets. Go rules and
+  gograph navigation: [backend/CLAUDE.md](backend/CLAUDE.md).
+- `proto/` — the backend contract (protobuf, `buf`, rules in protovalidate): Go server in `backend/internal/gen/proto`,
+  C# client for game and dedicated server in `game/Net/Backend/` (`Game.Net.Backend`, generated, `.gdignore`d; never
+  edit by hand).
+- `tests/` — `Game.Tests` (refs `game/gigagame.csproj`, NUnit + Moq); mirror source folders.
   `Game.Tests/Engine/` runs the game headless in a check mode (`[Category("Engine")]`).
 - `deploy/` — docker-compose for local runs, later the VPS.
 
@@ -109,7 +115,7 @@ deploy/export.sh                                       # release packages; CI do
   a `dt` or a tick count.
 - **Godot nodes only draw.** Rules (damage, cooldowns, choices) live in tested simulation classes.
 - **Maps:** server plays one (`map` in its config), names it in Welcome; client loads it (`ClientState.Loading`)
-  before predicting. Backend shares only protocol/contract types with the game.
+  before predicting. Backend shares only `proto/` with the game.
 
 ## Hard constraints
 - **C# only.** No GDScript.
@@ -133,7 +139,7 @@ deploy/export.sh                                       # release packages; CI do
 - **A number kept in step by hand is pinned by a test** recomputing it from its source.
 - **Constructor DI**, one composition root per process.
 - **No `virtual`** — `abstract` or an interface.
-- **Tests mandatory** for simulation logic and `backend/`: steps, prediction, lag compensation, packet round
+- **Tests mandatory** for simulation logic and `backend/` (Go `testing` + testify): steps, prediction, lag compensation, packet round
   trips. Current, not redundant.
 - **Netcode tested at 100 ms ping, 2% loss** (fake transport in tests, simulator live).
 - **Texts:** English in code, translated via Godot translation files (none yet: `// TODO: translate` until

@@ -1,0 +1,19 @@
+# make sqlc: typed Go for queries/ over the schema in migrations/, into internal/gen/sqlc (committed).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: sqlc
+        out: internal/gen/sqlc
+        sql_package: pgx/v5
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              import: database/sql
+              type: NullTime

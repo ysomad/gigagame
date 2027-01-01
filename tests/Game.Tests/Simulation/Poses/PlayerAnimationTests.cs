@@ -355,6 +355,83 @@ public class PlayerAnimationTests
         Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Death));
     }
 
+    [Test]
+    public void AnEmoteHoldsStandingStillUntilItsKeyAgain()
+    {
+        var state = Standing(Vector3.Zero);
+        Step(ref state);
+
+        Step(ref state, emote: PoseClip.TPose);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.TPose));
+        for (var i = 0; i < SimulationRate.TicksPerSecond * 2; i++)
+        {
+            Step(ref state);
+        }
+
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.TPose), "held, looping");
+        Step(ref state, emote: PoseClip.TPose);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Idle));
+    }
+
+    [Test]
+    public void MovingScopingOrAttackingEndsAnEmote()
+    {
+        var moved = Emoting();
+        moved.Velocity = new Vector3(0f, 0f, -MovementSettings.WalkSpeed);
+        Step(ref moved, wantsToMove: true);
+        Assert.That(moved.Pose.Clip, Is.EqualTo(PoseClip.Run));
+
+        var scoped = Emoting();
+        scoped.Scoped = true;
+        Step(ref scoped);
+        Assert.That(scoped.Pose.Clip, Is.EqualTo(PoseClip.Aim));
+
+        var shot = Emoting();
+        Step(ref shot, attack: AttackKind.Shot);
+        Assert.That(shot.Pose.Clip, Is.EqualTo(PoseClip.Idle));
+
+        var struck = Emoting();
+        Step(ref struck, struck: true);
+        Assert.That(struck.Pose.Clip, Is.EqualTo(PoseClip.Strike));
+    }
+
+    [Test]
+    public void NoEmoteWhileMovingInTheAirOrShooting()
+    {
+        var running = Standing(new Vector3(0f, 0f, -MovementSettings.WalkSpeed));
+        Step(ref running, wantsToMove: true, emote: PoseClip.TPose);
+        Assert.That(running.Pose.Clip, Is.EqualTo(PoseClip.Run));
+
+        var flying = Standing(Vector3.Zero);
+        Step(ref flying, onGround: false, emote: PoseClip.TPose);
+        Assert.That(flying.Pose.Clip, Is.Not.EqualTo(PoseClip.TPose));
+
+        var shooting = Standing(Vector3.Zero);
+        Step(ref shooting, attack: AttackKind.Shot, emote: PoseClip.TPose);
+        Assert.That(shooting.Pose.Clip, Is.EqualTo(PoseClip.Idle));
+    }
+
+    [Test]
+    public void TheTPoseKeyPlaysItThroughTheSimulation()
+    {
+        var world = TestMaps.Floor();
+        var state = Settled(world, Vector3.Zero);
+
+        var tick = Run(ref state, world, Input(0, 0, InputButtons.TPose), 10);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.TPose), "holding the key is one press");
+
+        tick = Run(ref state, world, Input(0, 0), 1, tick);
+        Run(ref state, world, Input(0, 0, InputButtons.TPose), 1, tick);
+        Assert.That(state.Pose.Clip, Is.EqualTo(PoseClip.Idle), "a second press ends it");
+    }
+
+    private static PlayerState Emoting()
+    {
+        var state = Standing(Vector3.Zero);
+        Step(ref state, emote: PoseClip.TPose);
+        return state;
+    }
+
     private static PlayerState Standing(Vector3 velocity) => new() { Velocity = velocity };
 
     /// <summary>Ground velocity <paramref name="degrees"/> from the facing (-Z), turned towards +X.</summary>
@@ -370,9 +447,13 @@ public class PlayerAnimationTests
         bool wasReloading = true,
         bool onGround = true,
         bool wantsToMove = false,
-        bool struck = false)
+        bool struck = false,
+        AttackKind attack = AttackKind.None,
+        PoseClip emote = PoseClip.Idle)
     {
         var reloading = state.IsReloading && wasReloading;
-        PlayerAnimation.Step(ref state, onGround, previousStance ?? state.Stance, reloading, wantsToMove, struck);
+        attack = struck ? AttackKind.Strike : attack;
+        PlayerAnimation.Step(
+            ref state, onGround, previousStance ?? state.Stance, reloading, wantsToMove, attack, emote);
     }
 }

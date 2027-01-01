@@ -23,4 +23,7 @@ public enum PoseClip : byte
 
     /// <summary>A strike, played once over the whole body, moving or not.</summary>
     Strike,
+
+    /// <summary>An emote: arms straight out, held while the player stands still (<see cref="Emotes"/>).</summary>
+    TPose,
 }

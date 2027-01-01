@@ -32,6 +32,12 @@ public partial class CharacterModel : Node3D
     private WeaponInHand? _inHand;
     private WeaponId _weaponId = WeaponCatalog.Loadout;
     private bool _weaponShown = true;
+
+    /// <summary>The weapon is drawn unless it blew up (<see cref="ShowWeapon"/>) or an emote hides it.</summary>
+    private bool _weaponWanted = true;
+
+    /// <summary>An emote shows more than what it blends with: the hands leave the gun, which is hidden.</summary>
+    private bool _emoting;
     private int _hips = -1;
     private AnimationTree? _tree;
     private AnimationNodeAnimation? _clip;
@@ -173,6 +179,7 @@ public partial class CharacterModel : Node3D
             PoseClip.Death => ModelPaths.DeathClip,
             PoseClip.GetUp => ModelPaths.GetUpClip,
             PoseClip.Strike => ModelPaths.StrikeClip,
+            PoseClip.TPose => ModelPaths.TPoseClip,
             _ => type.IdleClip,
         };
     }
@@ -203,6 +210,18 @@ public partial class CharacterModel : Node3D
         _tree.Set(SeekFrom, (blending ? pose.FromPhaseFraction : pose.PhaseFraction) * _lengths[(int)from]);
         _tree.Set(BlendAmount, blending ? pose.FromWeight : 0f);
         _tree.Advance(0);
+        var emote = EmoteWeight(pose);
+        _inHand?.Reach(1f - emote);
+        _emoting = emote > 0.5f;
+        ApplyWeaponShown(force: false);
+    }
+
+    /// <summary>How much of an emote <paramref name="pose"/> shows, 0 to 1, blends included.</summary>
+    private static float EmoteWeight(in PlayerPose pose)
+    {
+        var fromWeight = pose.BlendTicks > 0 ? pose.FromWeight : 0f;
+        var weight = Emotes.IsEmote(pose.Clip) ? 1f - fromWeight : 0f;
+        return pose.BlendTicks > 0 && Emotes.IsEmote(pose.FromClip) ? weight + fromWeight : weight;
     }
 
     /// <summary>
@@ -295,20 +314,28 @@ public partial class CharacterModel : Node3D
     /// </summary>
     public void ShowWeapon(WeaponId weapon, bool shown)
     {
+        _weaponWanted = shown;
         if (_inHand == null)
         {
             _weaponId = weapon;
             return;
         }
 
-        if (weapon != _weaponId)
+        var changed = weapon != _weaponId;
+        if (changed)
         {
             _weaponId = weapon;
             _inHand.Hold(weapon, WorldmodelSetup.Template(weapon));
-            _weaponShown = !shown;
         }
 
-        if (shown != _weaponShown && _inHand.Model != null)
+        ApplyWeaponShown(changed);
+    }
+
+    /// <summary>Shows or hides the held model when that changed, or always with <paramref name="force"/>.</summary>
+    private void ApplyWeaponShown(bool force)
+    {
+        var shown = _weaponWanted && !_emoting;
+        if ((force || shown != _weaponShown) && _inHand?.Model != null)
         {
             _inHand.Model.Visible = shown;
             _weaponShown = shown;

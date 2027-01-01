@@ -18,7 +18,8 @@ namespace Game.Simulation.Poses;
 /// respawn) play only while the player stands still: moving cuts them. A dead body
 /// plays its death and stays down. A change of clip blends over <see cref="BlendTicks"/>. The walking loops
 /// do not cut each other: changing direction keeps walking while a move key is held, and a change between
-/// walking loops keeps the stride.
+/// walking loops keeps the stride. An emote (<see cref="Emotes"/>) starts only standing still and holds until the
+/// player does anything else.
 /// </summary>
 public static class PlayerAnimation
 {
@@ -33,14 +34,18 @@ public static class PlayerAnimation
     /// <param name="wantsToMove">
     /// A move key is held: a walking loop keeps playing through a change of direction.
     /// </param>
-    /// <param name="struck">This tick's attack was a strike: its clip plays once from the start, whatever else.</param>
+    /// <param name="attack">
+    /// This tick's attack: a strike's clip plays once from the start, whatever else; any attack ends an emote.
+    /// </param>
+    /// <param name="emote">The emote whose key was newly pressed (<see cref="Emotes.Pressed"/>), else idle.</param>
     public static void Step(
         ref PlayerState state,
         bool onGround,
         Stance previousStance,
         bool wasReloading,
         bool wantsToMove,
-        bool struck)
+        AttackKind attack,
+        PoseClip emote = PoseClip.Idle)
     {
         var pose = state.Pose;
         if (pose.BlendTicks > 0)
@@ -58,7 +63,13 @@ public static class PlayerAnimation
         if (state.IsAlive)
         {
             var loop = LoopFor(state, onGround, pose.Clip, wantsToMove);
+            var struck = attack == AttackKind.Strike;
             var next = struck ? PoseClip.Strike : Next(pose.Clip, loop, state, previousStance, wasReloading);
+            if ((!struck && Emotes.IsEmote(emote)) || (attack != AttackKind.None && Emotes.IsEmote(next)))
+            {
+                next = Emoted(pose.Clip, next, loop, state, emote, attack);
+            }
+
             if (next != pose.Clip || struck)
             {
                 Switch(ref pose, next);
@@ -77,7 +88,25 @@ public static class PlayerAnimation
     /// <summary>Clips that loop; the others play once and move on.</summary>
     private static bool IsLoop(PoseClip clip) =>
         clip is PoseClip.Idle or PoseClip.Aim or PoseClip.Run or PoseClip.Jump
-            or PoseClip.CrouchIdle or PoseClip.CrouchMove or PoseClip.Slide;
+            or PoseClip.CrouchIdle or PoseClip.CrouchMove or PoseClip.Slide || Emotes.IsEmote(clip);
+
+    /// <summary>
+    /// After an emote's key or an attack: an attack ends the emote; a press of the emote playing ends it, of
+    /// another starts that one if the player may emote. Otherwise <paramref name="next"/> stands.
+    /// </summary>
+    private static PoseClip Emoted(
+        PoseClip current, PoseClip next, PoseClip loop, in PlayerState state, PoseClip emote, AttackKind attack)
+    {
+        if (attack != AttackKind.None || emote == current)
+        {
+            return Emotes.IsEmote(next) ? loop : next;
+        }
+
+        return CanEmote(loop, state) ? emote : next;
+    }
+
+    /// <summary>Standing still on the ground at the hip, reloading nothing: the only time an emote plays.</summary>
+    private static bool CanEmote(PoseClip loop, in PlayerState state) => loop == PoseClip.Idle && !state.IsReloading;
 
     /// <summary>The loops whose legs walk: they hand over to each other in step.</summary>
     private static bool IsWalking(PoseClip clip) => clip is PoseClip.Run or PoseClip.CrouchMove;
@@ -194,7 +223,7 @@ public static class PlayerAnimation
             PoseClip.Reload => state.IsReloading && loop == PoseClip.Idle,
             PoseClip.JumpStart => loop == PoseClip.Jump,
             PoseClip.JumpLand or PoseClip.GetUp => IsStill(loop),
-            _ => false,
+            _ => Emotes.IsEmote(current) && CanEmote(loop, state),
         };
         return keepsPlaying ? current : loop;
     }

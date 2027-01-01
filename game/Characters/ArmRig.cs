@@ -60,6 +60,18 @@ public sealed class ArmRig
         return (shoulder.DistanceTo(elbow) + elbow.DistanceTo(wrist)) * ReachShare;
     }
 
+    /// <summary>How much the arm reaches for its target, 0 (the clip's arm) to 1.</summary>
+    public float Influence
+    {
+        get => _reach.Influence;
+        set
+        {
+            _reach.Influence = value;
+            _roll.Influence = value;
+            _turn.Influence = value;
+        }
+    }
+
     public bool Active
     {
         get => _reach.Active;

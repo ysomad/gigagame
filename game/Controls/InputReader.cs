@@ -12,8 +12,8 @@ namespace Game.Controls;
 /// <summary>
 /// Turns the input map's actions (<see cref="InputActions"/>) into the simulation's input. By default WASD moves,
 /// space jumps, Shift slides (held, while moving), C or Ctrl crouches, left mouse fires, right mouse held scopes,
-/// R reloads, E picks up a weapon in reach, F uses the weapon's skill, Q strikes, 1 and 2 take the primary and the
-/// pistol, the wheel swaps them, the mouse turns yaw and pitch; on macOS Ctrl changes the mouse
+/// R reloads, E picks up a weapon in reach, F uses the weapon's skill, Q strikes, T strikes a T-pose, 1 and 2 take
+/// the primary and the pistol, the wheel swaps them, the mouse turns yaw and pitch; on macOS Ctrl changes the mouse
 /// (<see cref="MouseButtons"/>). The camera reads the angles from here, so looking never waits for a tick. While
 /// the mouse is free (a menu is open) the player stands still.
 /// </summary>
@@ -115,6 +115,7 @@ public partial class InputReader : Node
         buttons |= Pressed(InputActions.Skill, InputButtons.Skill);
         buttons |= Pressed(InputActions.Use, InputButtons.Use);
         buttons |= Pressed(InputActions.Strike, InputButtons.Strike);
+        buttons |= Pressed(InputActions.TPose, InputButtons.TPose);
         buttons |= SlotButtons();
         var forward = Axis(InputActions.MoveForward, InputActions.MoveBack);
         var strafe = Axis(InputActions.MoveRight, InputActions.MoveLeft);

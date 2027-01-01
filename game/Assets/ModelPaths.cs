@@ -119,6 +119,7 @@ public static class ModelPaths
     public const string SlideExitClip = "Slide_Exit";
     public const string DeathClip = "Death01";
     public const string GetUpClip = "LayToIdle";
+    public const string TPoseClip = "A_TPose";
 
     /// <summary>The strike's kick: built at load (<see cref="KickClip"/>), not in the animation files.</summary>
     public const string StrikeClip = "Kick";
@@ -130,13 +131,13 @@ public static class ModelPaths
     /// Held poses that need looping set by hand. Clips named <c>..._Loop</c> in the file are looped by the
     /// importer, which also drops that suffix: the names above are the imported ones.
     /// </summary>
-    public static readonly string[] HeldClips = [PistolAimClip];
+    public static readonly string[] HeldClips = [PistolAimClip, TPoseClip];
 
     /// <summary>Every clip the game plays; a missing one is warned about at load.</summary>
     public static readonly string[] UsedClips =
     [
         RunClip, JumpStartClip, JumpClip, JumpLandClip, CrouchIdleClip, CrouchMoveClip, PistolIdleClip,
         PistolAimClip, PistolReloadClip, SlideStartClip, SlideClip, SlideExitClip, DeathClip,
-        GetUpClip, StrikeClip,
+        GetUpClip, StrikeClip, TPoseClip,
     ];
 }

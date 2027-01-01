@@ -15,6 +15,7 @@ public static class PlayerSimulation
         var input = sent.WithYaw(PlayerMovement.LimitYaw(state, sent.Yaw));
         var previousStance = state.Stance;
         var wasReloading = state.IsReloading;
+        var emote = Emotes.Pressed(input, state.HeldButtons);
         var attack = PlayerCombat.Step(ref state, input);
         var onGround = PlayerMovement.Step(ref state, input, scene);
         state.OnGround = onGround;
@@ -24,7 +25,8 @@ public static class PlayerSimulation
             previousStance,
             wasReloading,
             PlayerMovement.IsMoving(input),
-            attack == AttackKind.Strike);
+            attack,
+            emote);
         return attack;
     }
 }

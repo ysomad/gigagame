@@ -29,5 +29,8 @@ public enum InputButtons : ushort
     /// <summary>A press strikes whoever is in reach with whatever is in hand.</summary>
     Strike = 1 << 10,
 
-    All = Jump | Crouch | Fire | Reload | Scope | Slide | Skill | PrimarySlot | SecondarySlot | Use | Strike,
+    /// <summary>A press strikes a T-pose, standing still; another press ends it (<see cref="Poses.Emotes"/>).</summary>
+    TPose = 1 << 11,
+
+    All = Jump | Crouch | Fire | Reload | Scope | Slide | Skill | PrimarySlot | SecondarySlot | Use | Strike | TPose,
 }

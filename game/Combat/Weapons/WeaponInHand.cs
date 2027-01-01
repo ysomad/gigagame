@@ -109,6 +109,22 @@ public sealed class WeaponInHand
         }
     }
 
+    /// <summary>
+    /// How much the hands hold the gun, 0 to 1: at 0 the arms and fingers keep the clip's pose (an emote). Cheap
+    /// when unchanged: call it each frame.
+    /// </summary>
+    public void Reach(float share)
+    {
+        if (share == _fingers.Influence)
+        {
+            return;
+        }
+
+        _rightArm.Influence = share;
+        _leftArm.Influence = share;
+        _fingers.Influence = share;
+    }
+
     /// <summary>Read as the skeleton updates, the only time the reached pose can be read.</summary>
     private void MeasureHands()
     {

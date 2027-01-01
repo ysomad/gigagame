@@ -21,6 +21,7 @@ public static class InputActions
     public static readonly StringName Skill = "skill";
     public static readonly StringName Use = "use";
     public static readonly StringName Strike = "strike";
+    public static readonly StringName TPose = "tpose";
     public static readonly StringName PrimarySlot = "primary_slot";
     public static readonly StringName SecondarySlot = "secondary_slot";
     public static readonly StringName Scoreboard = "scoreboard";

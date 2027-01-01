@@ -28,7 +28,7 @@ public static class SnapshotMessage
     /// <summary>Timers go as ticks after the snapshot: up to 8 s, longer than any of them.</summary>
     public const int MaxTimerTicks = 1023;
 
-    private const PoseClip LastClip = PoseClip.Strike;
+    private static readonly PoseClip LastClip = (PoseClip)(Enum.GetValues<PoseClip>().Length - 1);
 
     public static void Write(
         ref BitWriter writer,

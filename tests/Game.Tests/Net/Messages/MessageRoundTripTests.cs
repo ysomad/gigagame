@@ -42,7 +42,7 @@ public class MessageRoundTripTests
     public void ProtocolVersionIsPinned()
     {
         // Changing any layout below must bump ProtocolVersion.Current and update this pin.
-        Assert.That(ProtocolVersion.Current, Is.EqualTo(30));
+        Assert.That(ProtocolVersion.Current, Is.EqualTo(31));
     }
 
     [Test]

@@ -18,6 +18,10 @@ public readonly struct ShapeDescription : IEquatable<ShapeDescription>
 
     public bool Equals(ShapeDescription other) => HalfExtents == other.HalfExtents;
 
+    public static bool operator ==(ShapeDescription left, ShapeDescription right) => left.Equals(right);
+
+    public static bool operator !=(ShapeDescription left, ShapeDescription right) => !left.Equals(right);
+
     public override bool Equals(object? obj) => obj is ShapeDescription other && Equals(other);
 
     public override int GetHashCode() => HalfExtents.GetHashCode();

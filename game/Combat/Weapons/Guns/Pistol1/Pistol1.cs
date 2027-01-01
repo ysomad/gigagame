@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.Pistol1;
 
 /// <summary>The pistol every player spawns with: semi-automatic, quick, light.</summary>
 public static class Pistol1

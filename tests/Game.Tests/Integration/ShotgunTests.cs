@@ -1,3 +1,5 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Explosions;
 using Game.Combat.Pickups;
@@ -9,9 +11,8 @@ using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Integration;

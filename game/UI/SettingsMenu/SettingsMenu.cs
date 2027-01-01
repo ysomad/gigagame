@@ -1,7 +1,7 @@
-using Game.Settings;
-
 using System;
 using System.Collections.Generic;
+
+using Game.Settings;
 
 using Godot;
 
@@ -16,7 +16,7 @@ public partial class SettingsMenu : Control
 {
     private const string ScenePath = "res://UI/SettingsMenu/SettingsMenu.tscn";
 
-    private readonly List<Vector2I> _resolutions = new();
+    private readonly List<Vector2I> _resolutions = [];
     private GameSettings _settings = null!;
     private Action _disconnect = null!;
     private OptionButton _resolution = null!;

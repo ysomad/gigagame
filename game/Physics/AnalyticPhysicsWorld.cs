@@ -12,8 +12,8 @@ namespace Game.Physics;
 /// </summary>
 public sealed class AnalyticPhysicsWorld : IPhysicsWorld
 {
-    private readonly List<Solid> _boxes = new();
-    private readonly List<Plane> _halfSpaces = new();
+    private readonly List<Solid> _boxes = [];
+    private readonly List<Plane> _halfSpaces = [];
 
     public void AddBox(Vector3 center, Vector3 halfExtents)
     {

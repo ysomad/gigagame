@@ -1,11 +1,11 @@
+using System;
+using System.Collections.Generic;
+
 using Game.Assets;
 using Game.Characters;
 using Game.Combat.Weapons;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
-using System.Collections.Generic;
 
 using Godot;
 
@@ -32,12 +32,12 @@ public partial class WeaponSetupCheck : Node3D
     private const float FrameSeconds = 1f / 60f;
 
     private static readonly string[] EyeMarkers =
-    {
+    [
         ViewmodelSetup.AimMarker, ViewmodelSetup.RightShoulderMarker, ViewmodelSetup.LeftShoulderMarker,
         ViewmodelSetup.RightElbowMarker, ViewmodelSetup.LeftElbowMarker,
-    };
+    ];
 
-    private readonly List<string> _failures = new();
+    private readonly List<string> _failures = [];
 
     public override async void _Ready()
     {
@@ -142,7 +142,9 @@ public partial class WeaponSetupCheck : Node3D
         return ok;
     }
 
-    /// <summary>The gun drawn at the size of its file, the same in both views: never scaled by a bone or a node.</summary>
+    /// <summary>
+    /// The gun drawn at the size of its file, the same in both views: never scaled by a bone or a node.
+    /// </summary>
     private void ExpectRealSize(Node3D? gun, string what)
     {
         if (gun == null)

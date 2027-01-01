@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 using Game.Audio;
 using Game.Characters;
 using Game.Combat;
@@ -17,9 +20,6 @@ using Game.Settings;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.UI;
-
-using System;
-using System.Globalization;
 
 using Godot;
 
@@ -154,7 +154,7 @@ public partial class ClientHost : Node3D
     private bool _failed;
 
     /// <summary>The loaded map's spawns, to face a new life the way its spawn does.</summary>
-    private SpawnPoint[] _spawns = Array.Empty<SpawnPoint>();
+    private SpawnPoint[] _spawns = [];
     private bool _wasOnGround = true;
     private bool _wasSliding;
     private float _fallSpeed;
@@ -291,7 +291,9 @@ public partial class ClientHost : Node3D
             _settings.ShowFps, _settings.ShowPing, _session.Stats.PingMilliseconds,
             _session.Stats.SnapshotLossPercent, delta);
         _scoreboard.Refresh(
-            Input.IsActionPressed(InputActions.Scoreboard) && !_menu.Visible, _session.Scores, _session.ScoreboardVersion,
+            Input.IsActionPressed(InputActions.Scoreboard) && !_menu.Visible,
+            _session.Scores,
+            _session.ScoreboardVersion,
             _session.OwnEntityId);
         LogStatsEverySecond(delta);
     }
@@ -540,7 +542,7 @@ public partial class ClientHost : Node3D
                 _sounds.Play(SoundId.StrikeSwing);
                 if (_ownStrikeLands)
                 {
-                    _sounds.PlayLater(SoundId.StrikeHit, _viewmodel.StrikeImpactSeconds, flat: true);
+                    _sounds.PlayLater(SoundId.StrikeHit, Viewmodel.StrikeImpactSeconds, flat: true);
                 }
             }
             else if (attack.Kind == AttackKind.Shot && attack.HasProjectile)

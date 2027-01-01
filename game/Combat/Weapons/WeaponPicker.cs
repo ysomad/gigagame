@@ -5,9 +5,9 @@ using Godot;
 namespace Game.Combat.Weapons;
 
 /// <summary>
-/// The root of the viewmodel and worldmodel scenes (<see cref="ViewmodelSetup"/>, <see cref="WorldmodelSetup"/>):
-/// one child per gun, named as its <see cref="WeaponId"/>. In the editor only the picked gun shows, and only it draws a
-/// preview; the game takes the child it needs.
+/// The root of the worldmodel scene (<see cref="WorldmodelSetup"/>; the viewmodel scene's is
+/// <see cref="ViewmodelPreview"/>): one child per gun, named as its <see cref="WeaponId"/>. In the editor only the
+/// picked gun shows, and only it draws a preview; the game takes the child it needs.
 /// </summary>
 [Tool]
 public partial class WeaponPicker : Node3D
@@ -26,7 +26,7 @@ public partial class WeaponPicker : Node3D
         var picked = Weapon.ToString();
         foreach (var child in GetChildren())
         {
-            if (child is ViewmodelSetup or WorldmodelSetup)
+            if (child is WorldmodelSetup)
             {
                 ((Node3D)child).Visible = child.Name == picked;
             }
@@ -34,8 +34,9 @@ public partial class WeaponPicker : Node3D
     }
 
     /// <summary>
-    /// <paramref name="id"/>'s child of a new instance of the scene at <paramref name="path"/>, out of it, the rest
-    /// freed; shown, as the editor may have saved it hidden. Throws when the scene or the child is missing.
+    /// <paramref name="id"/>'s child of a new instance of the viewmodel or worldmodel scene at <paramref name="path"/>,
+    /// out of it, the rest freed; shown, as the editor may have saved it hidden. Throws when the scene or the child is
+    /// missing.
     /// </summary>
     public static T Take<T>(string path, WeaponId id) where T : Node3D
     {

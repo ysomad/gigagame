@@ -2,13 +2,13 @@ using Game.Combat.Hits;
 
 using Godot;
 
-namespace Game.Assets;
+namespace Game.Characters;
 
 /// <summary>
-/// One hitbox capsule of the character, placed by eye in a body's hitbox rig (<c>Assets/HitboxRigMale.tscn</c>,
-/// <c>HitboxRigFemale.tscn</c>): a <see cref="CapsuleShape3D"/> under a <see cref="BoneAttachment3D"/> that names its
-/// bone. Only data: at start <see cref="PoseBaker"/> reads its bone, place, size and <see cref="Part"/>, and samples it
-/// through every clip. In the editor it shows in its part's color, the same as the in-game hitbox view.
+/// One hitbox capsule of the character, placed by eye in the hitbox rig every character shares
+/// (<c>Characters/HitboxRig.tscn</c>): a <see cref="CapsuleShape3D"/> under a <see cref="BoneAttachment3D"/> that names
+/// its bone. Only data: at start <see cref="Assets.PoseBaker"/> reads its bone, place, size and <see cref="Part"/>, and
+/// samples it through every clip. In the editor it shows in its part's color, the same as the in-game hitbox view.
 /// </summary>
 [Tool]
 public partial class Hitbox : CollisionShape3D
@@ -34,7 +34,9 @@ public partial class Hitbox : CollisionShape3D
         }
     }
 
-    /// <summary>The color a capsule of <paramref name="part"/> is drawn in, in the editor and the hitbox view.</summary>
+    /// <summary>
+    /// The color a capsule of <paramref name="part"/> is drawn in, in the editor and the hitbox view.
+    /// </summary>
     public static Color ColorOf(BodyPart part) => part switch
     {
         BodyPart.Head => HeadColor,

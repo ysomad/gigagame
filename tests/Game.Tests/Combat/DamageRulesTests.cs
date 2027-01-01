@@ -6,6 +6,7 @@ using Game.Simulation;
 using Game.Simulation.Poses;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat;

@@ -4,6 +4,7 @@ using Game.Simulation;
 using Game.Tests.Fakes;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Explosions;

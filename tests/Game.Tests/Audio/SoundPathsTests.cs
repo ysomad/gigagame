@@ -1,8 +1,8 @@
-using Game.Audio;
-using Game.Tests.Engine;
-
 using System;
 using System.IO;
+
+using Game.Audio;
+using Game.Tests.Engine;
 
 using NUnit.Framework;
 

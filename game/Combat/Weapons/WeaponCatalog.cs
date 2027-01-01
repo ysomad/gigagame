@@ -1,6 +1,13 @@
-using Game.Combat.Weapons.Guns;
-
 using System;
+
+using Game.Combat.Weapons.Guns.AssaultRifle1;
+using Game.Combat.Weapons.Guns.AssaultRifle2;
+using Game.Combat.Weapons.Guns.Bullpup1;
+using Game.Combat.Weapons.Guns.Pistol1;
+using Game.Combat.Weapons.Guns.Revolver1;
+using Game.Combat.Weapons.Guns.RocketLauncher1;
+using Game.Combat.Weapons.Guns.Shotgun1;
+using Game.Combat.Weapons.Guns.SniperRifle1;
 
 namespace Game.Combat.Weapons;
 
@@ -25,7 +32,7 @@ public static class WeaponCatalog
     // 1.6 times real size, as the mannequin's hands are large and a real-size handgun reads too small on screen; long
     // guns at real size.
     private static readonly WeaponDefinition[] All =
-    {
+    [
         Pistol1.Definition,
         Revolver1.Definition,
         AssaultRifle1.Definition,
@@ -34,7 +41,7 @@ public static class WeaponCatalog
         Shotgun1.Definition,
         SniperRifle1.Definition,
         RocketLauncher1.Definition,
-    };
+    ];
 
     public static ReadOnlySpan<WeaponDefinition> Definitions => All;
 

@@ -1,13 +1,14 @@
+using System;
+
 using Game.Net.Protocol;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Net.Messages;
 
 /// <summary>
 /// Client to server, unreliable: the newest inputs on consecutive ticks, newest first, and the newest
-/// snapshot the client had with how long it held it (<see cref="HoldTime"/>). Each input is sent several times, so one lost packet loses nothing.
+/// snapshot the client had with how long it held it (<see cref="HoldTime"/>). Each input is sent several times, so one
+/// lost packet loses nothing.
 /// </summary>
 public static class InputMessage
 {

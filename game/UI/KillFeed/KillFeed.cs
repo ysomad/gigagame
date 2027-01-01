@@ -1,7 +1,7 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Weapons;
-
-using System;
 
 using Godot;
 

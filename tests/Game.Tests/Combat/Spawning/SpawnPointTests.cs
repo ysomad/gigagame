@@ -1,6 +1,7 @@
 using Game.Combat.Spawning;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Spawning;
@@ -55,6 +56,6 @@ public class SpawnPointTests
 
         Assert.That(SpawnPoint.YawNearest(spawns, new Vector3(9.9f, -0.04f, 0.1f), 7), Is.EqualTo(200));
         Assert.That(SpawnPoint.YawNearest(spawns, new Vector3(-9f, 0f, 0f), 7), Is.EqualTo(100));
-        Assert.That(SpawnPoint.YawNearest(System.Array.Empty<SpawnPoint>(), Vector3.Zero, 7), Is.EqualTo(7));
+        Assert.That(SpawnPoint.YawNearest([], Vector3.Zero, 7), Is.EqualTo(7));
     }
 }

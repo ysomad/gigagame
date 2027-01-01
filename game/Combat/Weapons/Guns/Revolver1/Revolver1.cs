@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.Revolver1;
 
 /// <summary>Heavy rounds, slow to fire and slower to reload: two to the body kill.</summary>
 public static class Revolver1

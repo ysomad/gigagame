@@ -54,15 +54,18 @@ deploy/export.sh                                       # release packages; CI do
     Nothing outside them (and `Main`, `LaunchOptions`, `Debug/`) references `Game.Client`/`Game.Server`
     (`LayeringTests`).
   - Nodes that draw, next to their feature: `Characters/` (the body a player plays: `Character`, `CharacterModel`,
-    rig, and the first-person `Viewmodel*` — the own character's arms), `Effects/` (`GunBlast`, `ShotEffects`,
+    rig, `HitboxRig.tscn` + `Hitbox` (one rig for all), and the first-person `Viewmodel*` — the own character's
+    arms, motion in `ViewmodelPose`), `Effects/` (`GunBlast`, `ShotEffects`,
     `Neon`, `MeshShatter`), `Combat/Pickups/PickupViews`, `GodotPhysicsWorld`, `EnetTransport`; `Controls/`
-    (`InputReader`, `MouseButtons`); `UI/`, `Audio/`, `Assets/` (model loading, hitbox rigs), `Settings/`,
+    (`InputReader`, `MouseButtons`); `UI/`, `Audio/`, `Assets/` (model loading, pose baking), `Settings/`,
     `Debug/`. **Player** = the person in the match; **Character** = the body model they play.
   - Subfolders by concern, namespace `Game.<Folder>.<Sub>`; never name one like a type in it — except a feature
-    folder per item (`Guns/<WeaponId>/`), which holds all of it, code and scenes, and shares its parent's namespace.
+    folder per item (`Guns/<WeaponId>/`), which holds all of it, code and scenes; its namespace follows the folder
+    (`Game.Combat.Weapons.Guns.<WeaponId>`).
     `Net/`: `Transport/`, `LinkSim/` (bad-network simulator), `Protocol/` (bits, header, version, limits),
     `Messages/`, `Ping/`. `Combat/`: `Weapons/` (`Weapon`, `WeaponType`, `WeaponInHand`,
-    `ViewmodelSetup`, `WorldmodelSetup`, `WeaponPicker`, `Viewmodel.tscn`, `Worldmodel.tscn`; `Guns/<WeaponId>/`:
+    `ViewmodelSetup`, `WorldmodelSetup`, `WeaponPicker`, `ViewmodelPreview`, `Viewmodel.tscn`, `Worldmodel.tscn`;
+    `Guns/<WeaponId>/`:
     everything else of one gun — its class (stats, sounds), `Model.tscn`, `Grip.tres`, and `Icon.tres` baked by the
     build; `Skills/`:
     weapon skills (F), `SkillCatalog`), `Hits/` (hitboxes, lag compensation, pellets, spread), `Scores/`, `Spawning/`,
@@ -114,8 +117,9 @@ deploy/export.sh                                       # release packages; CI do
   handles input, reaching nodes via `%UniqueName` or typed `[Export]` fields cached in `_Ready`. Text set on
   change, never per frame. Fixed icons are `.svg` imported as DPITexture; shaders are `.gdshader` files.
 - **Other scenes only for maps and art layouts tuned by eye:** per gun `Model.tscn` + `Grip.tres`;
-  `Combat/Weapons/Viewmodel.tscn` / `Worldmodel.tscn` (`WeaponPicker` root, one child per `WeaponId`); hitbox
-  rigs per `BodyId`. Node layout: [docs/M4-COMBAT.md](docs/M4-COMBAT.md). Code reads their transforms, never logic.
+  `Combat/Weapons/Viewmodel.tscn` (`ViewmodelPreview` root: weapon, character, animation, FOVs in the inspector) /
+  `Worldmodel.tscn` (`WeaponPicker` root), one child per `WeaponId`; one hitbox rig for all bodies. Node layout:
+  [docs/M4-COMBAT.md](docs/M4-COMBAT.md). Code reads their transforms, never logic.
 - **`backend/` stays engine-free.**
 - **Hot path allocates nothing** (tick, snapshot encode/decode, input): no LINQ, closures, boxing, per-tick
   `new`; reuse buffers and pools. Known exception: Godot ENet allocates per poll and packet (`EnetTransport`).
@@ -143,7 +147,10 @@ deploy/export.sh                                       # release packages; CI do
   `camelCase` locals. Full descriptive names.
 - 4 spaces, max 120 cols, no trailing whitespace, one trailing newline. Always braces (except short `?:`).
   One blank line between methods and logical blocks. Max 3 nesting levels.
-- `using` order: project → `System.*` → third-party (`Godot`, `Moq`, `NUnit`), aliases last.
+- `using` order: `System.*` first, then one group per root (`Game`, `Godot`, `Moq`, `NUnit`), blank line between.
+- Style is `.editorconfig`, enforced by the build (naming, `var`, braces, namespace = folder, whitespace, usings).
+  Fix: `dotnet format whitespace gigagame.slnx` + `dotnet format style gigagame.slnx --diagnostics IMPORTS`; never
+  a bare `dotnet format style` (its collection-expression fix breaks span arguments to `ref` struct methods).
 - Simple first; abstraction only when it pays now.
 
 ## Godot files

@@ -1,3 +1,5 @@
+using System;
+
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Hits;
@@ -14,9 +16,8 @@ using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Simulation.Poses;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Net.Messages;
@@ -153,7 +154,7 @@ public class MessageRoundTripTests
     public void InputWithoutSnapshotSaysSo()
     {
         var writer = new BitWriter(_buffer);
-        InputMessage.Write(ref writer, new[] { new PlayerInput(10, 0, 0, 0) }, long.MinValue, double.NaN);
+        InputMessage.Write(ref writer, One(new PlayerInput(10, 0, 0, 0)), long.MinValue, double.NaN);
 
         var reader = Read(writer, MessageType.Input);
         InputMessage.TryRead(
@@ -258,11 +259,11 @@ public class MessageRoundTripTests
     public void SnapshotTimersCoverTheLongestOne()
     {
         int[] timers =
-        {
+        [
             WeaponSettings.RespawnTicks, Pistol.ReloadTicks, Pistol.ShotTicks,
             MovementSettings.SlideCooldownTicks, MovementSettings.SlideEasyTicks,
             MovementSettings.CrouchCostLimitTicks, MaxSkillCooldownTicks(), MaxDrawTicks(),
-        };
+        ];
         foreach (var ticks in timers)
         {
             Assert.That(ticks, Is.LessThanOrEqualTo(SnapshotMessage.MaxTimerTicks));
@@ -307,7 +308,7 @@ public class MessageRoundTripTests
     {
         var player = FullState(9);
         var writer = new BitWriter(_buffer);
-        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0, new[] { player }, new[] { 4 }, ownerEntityId: 1);
+        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0, One(player), One(4), ownerEntityId: 1);
         var bytes = writer.BytesWritten;
 
         var roster = new PlayerRoster();
@@ -329,7 +330,7 @@ public class MessageRoundTripTests
         var player = FullState(9);
         var writer = new BitWriter(_buffer);
         SnapshotMessage.Write(
-            ref writer, SnapshotTick, -3, 0, new[] { player }, new[] { 4 }, ownerEntityId: 1, pickupsOnMap,
+            ref writer, SnapshotTick, -3, 0, One(player), One(4), ownerEntityId: 1, pickupsOnMap,
             pickupCount);
 
         var reader = Read(writer, MessageType.Snapshot);
@@ -376,7 +377,7 @@ public class MessageRoundTripTests
     public void EmptyScoreboard()
     {
         var writer = new BitWriter(_buffer);
-        ScoreboardMessage.Write(ref writer, ReadOnlySpan<ScoreRow>.Empty);
+        ScoreboardMessage.Write(ref writer, []);
 
         var reader = Read(writer, MessageType.Scoreboard);
         var received = new ScoreRow[MatchLimits.MaxPlayers];
@@ -388,7 +389,7 @@ public class MessageRoundTripTests
     public void ScoresAndPingsAboveTheirLimitsAreClamped()
     {
         var writer = new BitWriter(_buffer);
-        ScoreboardMessage.Write(ref writer, new[] { new ScoreRow(5, 5000, -1, 2000, 4000) });
+        ScoreboardMessage.Write(ref writer, One(new ScoreRow(5, 5000, -1, 2000, 4000)));
 
         var reader = Read(writer, MessageType.Scoreboard);
         var received = new ScoreRow[MatchLimits.MaxPlayers];
@@ -482,7 +483,7 @@ public class MessageRoundTripTests
     [Test]
     public void UnknownTypeIsRejected()
     {
-        var reader = new BitReader(new byte[] { 0x0F });
+        var reader = new BitReader([0x0F]);
 
         Assert.That(MessageHeader.TryRead(ref reader, out _), Is.False);
     }
@@ -558,14 +559,14 @@ public class MessageRoundTripTests
     private int SnapshotBytes(in PlayerState player)
     {
         var writer = new BitWriter(_buffer);
-        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0, new[] { player }, new[] { 0 }, ownerEntityId: 1);
+        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0, One(player), One(0), ownerEntityId: 1);
         return writer.BytesWritten;
     }
 
     private PlayerState RoundTripSnapshot(in PlayerState player, int ownerEntityId)
     {
         var writer = new BitWriter(_buffer);
-        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0.005, new[] { player }, new[] { 2 }, ownerEntityId);
+        SnapshotMessage.Write(ref writer, SnapshotTick, -3, 0.005, One(player), One(2), ownerEntityId);
 
         var reader = Read(writer, MessageType.Snapshot);
         var read = new PlayerState[MatchLimits.MaxPlayers];
@@ -590,4 +591,7 @@ public class MessageRoundTripTests
         Assert.That(type, Is.EqualTo(expected));
         return reader;
     }
+
+    /// <summary>An array of one, for a span argument a collection expression cannot reach.</summary>
+    private static T[] One<T>(T item) => [item];
 }

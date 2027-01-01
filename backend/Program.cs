@@ -1,6 +1,6 @@
-using Backend.Health;
-
 using System;
+
+using Backend.Health;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -19,8 +19,3 @@ builder.Services.AddSingleton<IDatabaseProbe, NpgsqlDatabaseProbe>();
 var app = builder.Build();
 HealthEndpoint.Map(app);
 app.Run();
-
-/// <summary>Entry type, visible to <c>WebApplicationFactory</c> in tests.</summary>
-public partial class Program
-{
-}

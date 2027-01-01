@@ -1,6 +1,6 @@
-using Game.Assets;
-
 using System;
+
+using Game.Assets;
 
 using Godot;
 
@@ -52,7 +52,7 @@ public sealed class WeaponType
         ModelPaths.PistolAimClip,
         ModelPaths.PistolReloadClip);
 
-    private static readonly WeaponType[] All = { Pistol, Smg, Rifle, Shotgun, Sniper };
+    private static readonly WeaponType[] All = [Pistol, Smg, Rifle, Shotgun, Sniper];
 
     private WeaponType(
         WeaponFamily family,

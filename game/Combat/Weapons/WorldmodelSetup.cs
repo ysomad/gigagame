@@ -1,10 +1,10 @@
+using System;
+
 using Game.Assets;
 using Game.Characters;
 using Game.Players;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 
@@ -15,8 +15,8 @@ namespace Game.Combat.Weapons;
 /// <see cref="WeaponPicker"/>), named as its id, in the character's space, facing -Z, every place in it a node dragged
 /// in the editor. The gun on an anchor kept at the
 /// upper chest bone, facing as the character does (<see cref="ChestNode"/>, <see cref="ChestAnchor"/>), its wrists on
-/// it, and where the elbows bend toward. The scene's character (<see cref="CharacterNode"/>, shared by every gun) is the
-/// editor's alone: both
+/// it, and where the elbows bend toward. The scene's character (<see cref="CharacterNode"/>, shared by every gun) is
+/// the editor's alone: both
 /// views' finger grips are keyed on it in the skeleton editor, into the gun's grip library played by
 /// <see cref="HandPoseNode"/> (<see cref="ViewmodelSetup.GripOf"/>).
 /// In the editor it draws the character through the code the game draws it with, in the clip and phase and body

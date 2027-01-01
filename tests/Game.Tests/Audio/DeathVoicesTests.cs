@@ -1,6 +1,6 @@
-using Game.Audio;
-
 using System;
+
+using Game.Audio;
 
 using NUnit.Framework;
 

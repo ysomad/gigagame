@@ -1,3 +1,5 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Hits;
 using Game.Combat.Weapons;
@@ -8,9 +10,8 @@ using Game.Simulation.Packing;
 using Game.Simulation.Poses;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat;
@@ -120,7 +121,7 @@ public class AttackResolverTests
     [Test]
     public void AShotPastTheHeadMissesThoughTheHullWouldBeHit()
     {
-        var head = PoseBank.For(BodyId.Male).Radius(0);
+        var head = PoseBank.Current.Radius(0);
         var pastTheHead = new[] { Target(-10f, x: head + 0.02f) };
         var onTheHead = new[] { Target(-10f, x: head - 0.02f) };
 
@@ -167,7 +168,7 @@ public class AttackResolverTests
         _world.AddBox(new Vector3(0f, 1f, -5f), new Vector3(2f, 1f, 0.1f));
         AttackResolver.FindTarget(Eye, Forward, Range, _world, targets, out _, out var onWall);
 
-        Assert.That(onTarget.Z, Is.EqualTo(-10f + PoseBank.For(BodyId.Male).Radius(0)).Within(1e-3f), "on the face");
+        Assert.That(onTarget.Z, Is.EqualTo(-10f + PoseBank.Current.Radius(0)).Within(1e-3f), "on the face");
         Assert.That(nothing.DistanceTo(Eye), Is.EqualTo(Range).Within(1e-3f));
         Assert.That(onWall.Z, Is.EqualTo(-4.9f).Within(1e-3f));
     }
@@ -267,7 +268,7 @@ public class AttackResolverTests
             AttackResolver.FindTarget(Eye, Forward, Range, 0f, _world, targets, null, false, out _, out _),
             Is.EqualTo(-1));
         Assert.That(
-            AttackResolver.FindTarget(Eye, Forward, 20f, 0f, _world, new[] { Target(-4f) }, null, false, out _, out _),
+            AttackResolver.FindTarget(Eye, Forward, 20f, 0f, _world, [Target(-4f)], null, false, out _, out _),
             Is.Zero,
             "the wall is behind this one");
     }

@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.Shotgun1;
 
 /// <summary>
 /// Kills with one shot up close, and scoped its pellets close up and carry far; from the third shot after picking

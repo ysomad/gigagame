@@ -1,6 +1,6 @@
-using Game.Net.Messages;
-
 using System.Globalization;
+
+using Game.Net.Messages;
 
 namespace Game.UI;
 
@@ -12,16 +12,16 @@ public static class Texts
 {
 
     /// <summary>One per <see cref="Simulation.BodyId"/>, in its order.</summary>
-    public static readonly string[] Bodies = { "Male", "Female" };
+    public static readonly string[] Bodies = ["Male", "Female"];
     public const string LoadingMap = "Loading the map.";
 
     /// <summary>One per <see cref="Settings.DisplayMode"/>, in its order.</summary>
-    public static readonly string[] DisplayModes = { "Windowed", "Borderless", "Fullscreen" };
+    public static readonly string[] DisplayModes = ["Windowed", "Borderless", "Fullscreen"];
     public const string Reloading = "Reloading";
-    public static readonly string[] Presets = { "Low", "Medium", "High", "Ultra" };
-    public static readonly string[] Qualities = { "Off", "Low", "Medium", "High" };
-    public static readonly string[] MsaaLevels = { "Off", "2x", "4x", "8x" };
-    public static readonly string[] ScreenSpaceAAModes = { "Off", "FXAA", "SMAA" };
+    public static readonly string[] Presets = ["Low", "Medium", "High", "Ultra"];
+    public static readonly string[] Qualities = ["Off", "Low", "Medium", "High"];
+    public static readonly string[] MsaaLevels = ["Off", "2x", "4x", "8x"];
+    public static readonly string[] ScreenSpaceAAModes = ["Off", "FXAA", "SMAA"];
     public const string Pistol = "Pistol";
     public const string Revolver = "Revolver";
     public const string AssaultRifle = "Assault rifle";

@@ -1,9 +1,10 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Hits;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Hits;

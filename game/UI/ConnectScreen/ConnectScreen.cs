@@ -1,9 +1,9 @@
+using System;
+
 using Game.Net.Transport;
 using Game.Players;
 using Game.Settings;
 using Game.Simulation;
-
-using System;
 
 using Godot;
 

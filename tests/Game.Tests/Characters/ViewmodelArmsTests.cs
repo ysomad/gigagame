@@ -1,9 +1,9 @@
 using Game.Characters;
 using Game.Settings;
 
-using NUnit.Framework;
-
 using Godot;
+
+using NUnit.Framework;
 
 namespace Game.Tests.Characters;
 

@@ -1,6 +1,7 @@
-using Game.Assets;
 using System;
 using System.Collections.Generic;
+
+using Game.Assets;
 
 using Godot;
 
@@ -61,7 +62,7 @@ public static class MeshShatter
             }
         }
 
-        return new Source(corners.ToArray(), materials.ToArray(), ModelLoader.Bounds(model).GetCenter());
+        return new Source([.. corners], [.. materials], ModelLoader.Bounds(model).GetCenter());
     }
 
     /// <summary>

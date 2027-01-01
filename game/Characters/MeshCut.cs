@@ -64,7 +64,7 @@ public static class MeshCut
         out List<int> keptSurfaces)
     {
         var cut = new ArrayMesh();
-        keptSurfaces = new List<int>();
+        keptSurfaces = [];
         for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
         {
             var arrays = mesh.SurfaceGetArrays(surface);
@@ -114,7 +114,7 @@ public static class MeshCut
             }
         }
 
-        return kept.ToArray();
+        return [.. kept];
     }
 
     /// <summary>Which bone moves each vertex the most, and whether it is one of the chosen bones.</summary>

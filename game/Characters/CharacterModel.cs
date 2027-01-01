@@ -1,11 +1,11 @@
+using System;
+
 using Game.Assets;
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 
@@ -220,7 +220,7 @@ public partial class CharacterModel : Node3D
 
         var last = _lastPose;
         _lastPose = pose;
-        var stride = PoseBank.For(_body).Stride(pose.Clip);
+        var stride = PoseBank.Current.Stride(pose.Clip);
         if (stride == null || last.Clip != pose.Clip || last.Phase == pose.Phase)
         {
             return false;
@@ -328,9 +328,6 @@ public partial class CharacterModel : Node3D
             Shadow = _view == CharacterView.OwnShadow ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : null,
         };
         _inHand.Hold(_weaponId, WorldmodelSetup.Template(_weaponId));
-        if (_inHand.Model != null)
-        {
-            _inHand.Model.Visible = _weaponShown;
-        }
+        _inHand.Model?.Visible = _weaponShown;
     }
 }

@@ -1,9 +1,9 @@
+using System;
+
 using Game.Combat.Weapons;
 using Game.Settings;
 using Game.Simulation;
 using Game.Simulation.Packing;
-
-using System;
 
 using Godot;
 
@@ -45,7 +45,7 @@ public partial class InputReader : Node
 
     public float PitchRadians { get; private set; }
 
-    private bool IsCaptured => Input.MouseMode == Input.MouseModeEnum.Captured;
+    private static bool IsCaptured => Input.MouseMode == Input.MouseModeEnum.Captured;
 
     /// <summary>Scales mouse turning, so a zoomed view turns as far on screen per inch as an unzoomed one.</summary>
     public float LookScale { get; set; } = 1f;

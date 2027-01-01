@@ -1,3 +1,5 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Pickups;
 using Game.Combat.Weapons;
@@ -6,8 +8,6 @@ using Game.Players;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Simulation.Poses;
-
-using System;
 
 namespace Game.Net.Messages;
 
@@ -145,10 +145,12 @@ public static class SnapshotMessage
 
     private static PlayerPose ReadPose(ref BitReader reader)
     {
-        var pose = new PlayerPose();
-        pose.Clip = (PoseClip)reader.ReadRanged(0, (int)LastClip);
-        pose.Phase = (ushort)reader.ReadBits(16);
-        pose.BlendTicks = (byte)reader.ReadRanged(0, PlayerAnimation.BlendTicks);
+        var pose = new PlayerPose
+        {
+            Clip = (PoseClip)reader.ReadRanged(0, (int)LastClip),
+            Phase = (ushort)reader.ReadBits(16),
+            BlendTicks = (byte)reader.ReadRanged(0, PlayerAnimation.BlendTicks)
+        };
         if (pose.BlendTicks > 0)
         {
             pose.FromClip = (PoseClip)reader.ReadRanged(0, (int)LastClip);
@@ -160,16 +162,18 @@ public static class SnapshotMessage
 
     private static PlayerState ReadPublic(ref BitReader reader, long serverTick)
     {
-        var player = new PlayerState();
-        player.Position = reader.ReadVector(StateQuantization.PositionLimit, StateQuantization.PositionBits);
-        player.Yaw = (ushort)reader.ReadBits(16);
-        player.Stance = (Stance)reader.ReadRanged(0, (int)Stance.Crawling);
-        player.LifeState = (LifeState)reader.ReadRanged(0, (int)LifeState.Dead);
-        player.SpawnSerial = (byte)reader.ReadRanged(0, PlayerState.SpawnSerials - 1);
-        player.Weapon = (WeaponId)reader.ReadRanged(0, (int)WeaponCatalog.LastId);
-        player.ReloadEndTick = ReadTimer(ref reader, serverTick);
-        player.Scoped = reader.ReadBool();
-        player.Pose = ReadPose(ref reader);
+        var player = new PlayerState
+        {
+            Position = reader.ReadVector(StateQuantization.PositionLimit, StateQuantization.PositionBits),
+            Yaw = (ushort)reader.ReadBits(16),
+            Stance = (Stance)reader.ReadRanged(0, (int)Stance.Crawling),
+            LifeState = (LifeState)reader.ReadRanged(0, (int)LifeState.Dead),
+            SpawnSerial = (byte)reader.ReadRanged(0, PlayerState.SpawnSerials - 1),
+            Weapon = (WeaponId)reader.ReadRanged(0, (int)WeaponCatalog.LastId),
+            ReloadEndTick = ReadTimer(ref reader, serverTick),
+            Scoped = reader.ReadBool(),
+            Pose = ReadPose(ref reader)
+        };
         return player;
     }
 

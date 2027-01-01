@@ -1,10 +1,10 @@
-using Game.Assets;
+using System;
+
+using Game.Characters;
 using Game.Client;
 using Game.Combat.Hits;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 
@@ -12,7 +12,7 @@ namespace Game.Debug;
 
 /// <summary>
 /// Debug builds only. F5 shows the hitboxes of the other players where they are drawn: the capsules of
-/// <see cref="Hitboxes"/> in each player's pose and body, colored by body part. Only reads; the capsules are made once
+/// <see cref="Hitboxes"/> in each player's pose, colored by body part. Only reads; the capsules are made once
 /// and moved each frame.
 /// </summary>
 public partial class HitboxView : Node3D
@@ -22,10 +22,8 @@ public partial class HitboxView : Node3D
 
     private readonly ClientSession _session;
     private readonly PlayerState[] _others = new PlayerState[MatchLimits.MaxPlayers];
-    private static readonly BodyId[] Bodies = Enum.GetValues<BodyId>();
-
-    /// <summary>Per player, per body: that body's capsules, shown for the body the player plays as.</summary>
-    private readonly MeshInstance3D[][][] _capsules = new MeshInstance3D[MatchLimits.MaxPlayers][][];
+    /// <summary>Per player: the capsules, every character's the same.</summary>
+    private readonly MeshInstance3D[][] _capsules = new MeshInstance3D[MatchLimits.MaxPlayers][];
 
     public HitboxView(ClientSession session)
     {
@@ -35,19 +33,13 @@ public partial class HitboxView : Node3D
     public override void _Ready()
     {
         Visible = false;
+        var bank = PoseBank.Current;
         for (var player = 0; player < _capsules.Length; player++)
         {
-            _capsules[player] = new MeshInstance3D[Bodies.Length][];
-            foreach (var body in Bodies)
+            _capsules[player] = new MeshInstance3D[bank.CapsuleCount];
+            for (var i = 0; i < bank.CapsuleCount; i++)
             {
-                var bank = PoseBank.For(body);
-                var capsules = new MeshInstance3D[bank.CapsuleCount];
-                for (var i = 0; i < bank.CapsuleCount; i++)
-                {
-                    capsules[i] = Capsule(bank.Radius(i), Hitbox.ColorOf(bank.Part(i)));
-                }
-
-                _capsules[player][(int)body] = capsules;
+                _capsules[player][i] = Capsule(bank.Radius(i), Hitbox.ColorOf(bank.Part(i)));
             }
         }
     }
@@ -77,10 +69,7 @@ public partial class HitboxView : Node3D
                 Hitboxes.Capsules(_others[player], ends);
             }
 
-            foreach (var body in Bodies)
-            {
-                Show(_capsules[player][(int)body], alive && _others[player].Body == body, ends);
-            }
+            Show(_capsules[player], alive, ends);
         }
     }
 

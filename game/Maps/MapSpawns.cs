@@ -1,9 +1,9 @@
+using System;
+using System.Collections.Generic;
+
 using Game.Combat.Spawning;
 using Game.Simulation;
 using Game.Simulation.Packing;
-
-using System;
-using System.Collections.Generic;
 
 using Godot;
 

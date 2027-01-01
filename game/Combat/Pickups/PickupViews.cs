@@ -1,6 +1,6 @@
-using Game.Combat.Weapons;
-
 using System;
+
+using Game.Combat.Weapons;
 
 using Godot;
 
@@ -16,8 +16,8 @@ public partial class PickupViews : Node3D
     private const float BobHeight = 0.08f;
     private const float BobPerSecond = 2f;
 
-    private Node3D[] _views = Array.Empty<Node3D>();
-    private WeaponPickup[] _pickups = Array.Empty<WeaponPickup>();
+    private Node3D[] _views = [];
+    private WeaponPickup[] _pickups = [];
     private float _time;
 
     /// <summary>Draws <paramref name="pickups"/>, the loaded map's, in place of any drawn before.</summary>

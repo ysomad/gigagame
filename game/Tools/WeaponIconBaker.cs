@@ -1,8 +1,8 @@
-using Game.Combat.Weapons;
-using Game.UI;
-
 using System;
 using System.Collections.Generic;
+
+using Game.Combat.Weapons;
+using Game.UI;
 
 using Godot;
 
@@ -69,7 +69,9 @@ public partial class WeaponIconBaker : Node
         return saved == Error.Ok;
     }
 
-    /// <summary>Every triangle of <paramref name="model"/>, seen from its right: muzzle (-Z) to the right, up up.</summary>
+    /// <summary>
+    /// Every triangle of <paramref name="model"/>, seen from its right: muzzle (-Z) to the right, up up.
+    /// </summary>
     private static List<Vector2> SideView(Node3D model)
     {
         var corners = new List<Vector2>();

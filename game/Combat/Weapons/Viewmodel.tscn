@@ -9,16 +9,16 @@
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Shotgun1/Model.tscn" id="Shotgun1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/SniperRifle1/Model.tscn" id="SniperRifle1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/RocketLauncher1/Model.tscn" id="RocketLauncher1_2_gun"]
-[ext_resource type="Script" uid="uid://b6vleucv4xol2" path="res://Combat/Weapons/WeaponPicker.cs" id="0_picker"]
+[ext_resource type="Script" uid="uid://cn1srw4wuxxyw" path="res://Combat/Weapons/ViewmodelPreview.cs" id="0_preview"]
 
 [node name="Viewmodel" type="Node3D"]
-script = ExtResource("0_picker")
-
-[node name="AssaultRifle1" type="Node3D" parent="."]
-script = ExtResource("1_setup")
+script = ExtResource("0_preview")
 GameLook = true
 WorldFov = 120.0
 WeaponFov = 90.0
+
+[node name="AssaultRifle1" type="Node3D" parent="."]
+script = ExtResource("1_setup")
 
 [node name="Gun" parent="AssaultRifle1" instance=ExtResource("AssaultRifle1_2_gun")]
 
@@ -45,11 +45,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
 [node name="LeftElbow" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
-
-[node name="Camera" type="Camera3D" parent="AssaultRifle1/FirstPerson"]
-keep_aspect = 0
-fov = 120.0
-near = 0.02
 
 [node name="AssaultRifle2" type="Node3D" parent="."]
 script = ExtResource("1_setup")
@@ -81,15 +76,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 [node name="LeftElbow" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="AssaultRifle2/FirstPerson"]
-fov = 70.0
-near = 0.02
-
 [node name="Bullpup1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
-GameLook = true
-WorldFov = 120.0
-WeaponFov = 90.0
 
 [node name="Gun" parent="Bullpup1" instance=ExtResource("Bullpup1_2_gun")]
 
@@ -117,11 +105,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 [node name="LeftElbow" type="Marker3D" parent="Bullpup1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="Bullpup1/FirstPerson"]
-keep_aspect = 0
-fov = 120.0
-near = 0.02
-
 [node name="Pistol1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
 
@@ -148,9 +131,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 [node name="LeftElbow" type="Marker3D" parent="Pistol1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="Pistol1/FirstPerson"]
-near = 0.02
-
 [node name="Revolver1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
 
@@ -176,9 +156,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
 [node name="LeftElbow" type="Marker3D" parent="Revolver1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
-
-[node name="Camera" type="Camera3D" parent="Revolver1/FirstPerson"]
-near = 0.02
 
 [node name="Shotgun1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
@@ -209,10 +186,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 [node name="LeftElbow" type="Marker3D" parent="Shotgun1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="Shotgun1/FirstPerson"]
-fov = 70.0
-near = 0.02
-
 [node name="SniperRifle1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
 
@@ -241,10 +214,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
 [node name="LeftElbow" type="Marker3D" parent="SniperRifle1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
-
-[node name="Camera" type="Camera3D" parent="SniperRifle1/FirstPerson"]
-fov = 70.0
-near = 0.02
 
 [node name="RocketLauncher1" type="Node3D" parent="."]
 script = ExtResource("1_setup")
@@ -275,6 +244,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 [node name="LeftElbow" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="RocketLauncher1/FirstPerson"]
-fov = 70.0
+[node name="Camera" type="Camera3D" parent="."]
+keep_aspect = 0
+fov = 120.0
 near = 0.02

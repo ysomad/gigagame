@@ -8,7 +8,7 @@ namespace Game.Debug;
 /// <summary>Adds custom monitors to Godot's <see cref="Performance"/> and removes them again.</summary>
 public sealed class MonitorRegistry
 {
-    private readonly List<StringName> _ids = new();
+    private readonly List<StringName> _ids = [];
 
     public void Add(string id, Func<double> read)
     {

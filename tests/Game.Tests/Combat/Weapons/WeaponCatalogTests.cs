@@ -1,12 +1,12 @@
+using System;
+using System.Collections.Generic;
+
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Hits;
 using Game.Combat.Weapons;
 using Game.Combat.Weapons.Skills;
 using Game.Net.Messages;
-
-using System;
-using System.Collections.Generic;
 
 using NUnit.Framework;
 

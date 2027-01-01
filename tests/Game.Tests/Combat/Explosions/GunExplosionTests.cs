@@ -1,10 +1,11 @@
+using System;
+
 using Game.Combat.Explosions;
 using Game.Combat.Weapons;
 using Game.Simulation;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Explosions;

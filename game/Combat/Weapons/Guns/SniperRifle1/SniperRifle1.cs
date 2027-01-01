@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.SniperRifle1;
 
 /// <summary>One shot to the chest kills; deep zoom, slow bolt, a thick round that is easier to land.</summary>
 public static class SniperRifle1

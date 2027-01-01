@@ -1,7 +1,7 @@
-using Game.Net.LinkSim;
-
 using System.Collections.Generic;
 using System.Globalization;
+
+using Game.Net.LinkSim;
 
 using Godot;
 
@@ -29,8 +29,8 @@ public static class ServerConfigFile
 
     private static readonly Dictionary<string, string[]> KnownKeys = new()
     {
-        [ServerSection] = new[] { PortKey, AddressKey, MapKey },
-        [SimulationSection] = new[] { PingKey, JitterKey, LossKey },
+        [ServerSection] = [PortKey, AddressKey, MapKey],
+        [SimulationSection] = [PingKey, JitterKey, LossKey],
     };
 
     public static string DefaultPath() =>

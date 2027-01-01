@@ -1,8 +1,8 @@
+using System.Collections.Generic;
+
 using Game.Combat.Explosions;
 using Game.Combat.Weapons;
 using Game.Physics;
-
-using System.Collections.Generic;
 
 using Godot;
 
@@ -38,7 +38,7 @@ public partial class GunBlast : Node3D
 
     private static readonly Color FireColor = new(1f, 0.55f, 0.15f);
 
-    private readonly List<int> _pieceOf = new();
+    private readonly List<int> _pieceOf = [];
 
     /// <summary>Each weapon's triangles, read from its model the first time it blows up.</summary>
     private readonly MeshShatter.Source?[] _sources = new MeshShatter.Source?[(int)WeaponCatalog.LastId + 1];

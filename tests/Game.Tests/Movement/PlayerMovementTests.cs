@@ -1,12 +1,13 @@
+using System;
+
 using Game.Movement;
 using Game.Physics;
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Movement;

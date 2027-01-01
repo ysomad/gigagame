@@ -1,7 +1,7 @@
+using System;
+
 using Game.Net.LinkSim;
 using Game.Net.Transport;
-
-using System;
 
 namespace Game.Tests.Fakes;
 
@@ -23,8 +23,8 @@ public sealed class MemoryTransport : ITransport
         var idOnB = b.AddPeer(a);
         a._idsOnRemote[idOnA] = idOnB;
         b._idsOnRemote[idOnB] = idOnA;
-        a.Deliver(TransportEventKind.Connected, idOnA, Channel.Reliable, ReadOnlySpan<byte>.Empty);
-        b.Deliver(TransportEventKind.Connected, idOnB, Channel.Reliable, ReadOnlySpan<byte>.Empty);
+        a.Deliver(TransportEventKind.Connected, idOnA, Channel.Reliable, []);
+        b.Deliver(TransportEventKind.Connected, idOnB, Channel.Reliable, []);
     }
 
     public void Poll()
@@ -53,9 +53,9 @@ public sealed class MemoryTransport : ITransport
 
         var idOnRemote = _idsOnRemote[peerId];
         remote._peers[idOnRemote] = null;
-        remote.Deliver(TransportEventKind.Disconnected, idOnRemote, Channel.Reliable, ReadOnlySpan<byte>.Empty);
+        remote.Deliver(TransportEventKind.Disconnected, idOnRemote, Channel.Reliable, []);
         _peers[peerId] = null;
-        Deliver(TransportEventKind.Disconnected, peerId, Channel.Reliable, ReadOnlySpan<byte>.Empty);
+        Deliver(TransportEventKind.Disconnected, peerId, Channel.Reliable, []);
     }
 
     private int AddPeer(MemoryTransport remote)

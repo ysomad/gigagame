@@ -1,6 +1,6 @@
-using Game.Net.Protocol;
-
 using System;
+
+using Game.Net.Protocol;
 
 using NUnit.Framework;
 

@@ -1,7 +1,7 @@
+using System;
+
 using Game.Simulation;
 using Game.Simulation.Packing;
-
-using System;
 
 using Godot;
 

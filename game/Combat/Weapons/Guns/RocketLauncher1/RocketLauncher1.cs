@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.RocketLauncher1;
 
 /// <summary>
 /// Fires slow rockets that explode where they land (<see cref="Projectiles.ProjectileFlight"/>): a direct hit and the

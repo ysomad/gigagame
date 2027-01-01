@@ -1,3 +1,5 @@
+using System;
+
 using Game.Audio;
 using Game.Combat.Scores;
 using Game.Combat.Spawning;
@@ -5,8 +7,6 @@ using Game.Combat.Weapons;
 using Game.Net.Ping;
 using Game.Players;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Server;
 

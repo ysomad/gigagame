@@ -1,10 +1,11 @@
+using System;
+
 using Game.Combat.Hits;
 using Game.Simulation;
 using Game.Simulation.Poses;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Simulation.Poses;
@@ -21,25 +22,25 @@ public class PoseBankTests
     {
         var capsule = new BankCapsule(
             BodyPart.Hands, 1, new Transform3D(Basis.Identity, new Vector3(0f, 0.5f, 0f)), 0.5f, 0.1f);
-        var bank = new PoseBank(new[] { -1, 0 }, Still(), Transform3D.Identity, new[] { capsule });
+        var bank = new PoseBank([-1, 0], Still(), Transform3D.Identity, [capsule]);
         var hip = new Vector3(0f, 1f, 0f);
         var quarter = new Quaternion(Vector3.Back, MathF.PI / 2f);
         foreach (var clip in Enum.GetValues<PoseClip>())
         {
-            bank.SetClip(clip, 1f, null, Still(), new[] { hip, Vector3.Zero });
+            bank.SetClip(clip, 1f, null, Still(), [hip, Vector3.Zero]);
         }
 
         bank.SetClip(
             PoseClip.Run,
             1f,
             null,
-            new[] { Quaternion.Identity, Quaternion.Identity, quarter, Quaternion.Identity },
-            new[] { hip, Vector3.Zero, hip, Vector3.Zero });
-        bank.SetClip(PoseClip.Jump, 1f, null, Still(), new[] { hip + Vector3.Up, Vector3.Zero });
+            [Quaternion.Identity, Quaternion.Identity, quarter, Quaternion.Identity],
+            [hip, Vector3.Zero, hip, Vector3.Zero]);
+        bank.SetClip(PoseClip.Jump, 1f, null, Still(), [hip + Vector3.Up, Vector3.Zero]);
         return bank;
     }
 
-    private static Quaternion[] Still() => new[] { Quaternion.Identity, Quaternion.Identity };
+    private static Quaternion[] Still() => [Quaternion.Identity, Quaternion.Identity];
 
     [Test]
     public void ACapsuleHangsOnItsBoneDownTheChain()
@@ -104,17 +105,17 @@ public class PoseBankTests
     {
         var bank = TwoBones();
         var moved = TwoBones();
-        moved.SetClip(PoseClip.Jump, 1f, null, Still(), new[] { new Vector3(0f, 3f, 0f), Vector3.Zero });
+        moved.SetClip(PoseClip.Jump, 1f, null, Still(), [new Vector3(0f, 3f, 0f), Vector3.Zero]);
 
         Assert.That(bank.Hash(), Is.EqualTo(TwoBones().Hash()));
         Assert.That(moved.Hash(), Is.Not.EqualTo(bank.Hash()));
     }
 
     [Test]
-    public void EachBodyIsHitOnItsOwnBank()
+    public void EveryBodyIsHitOnTheSameBank()
     {
         // TwoBones has one capsule, a hand from 1 m to 2 m up; the default body has no hand there.
-        PoseBank.Use(BodyId.Female, TwoBones());
+        PoseBank.Use(TwoBones());
         try
         {
             var male = new PlayerState { Body = BodyId.Male, LifeState = LifeState.Alive };
@@ -122,14 +123,14 @@ public class PoseBankTests
             var from = new Vector3(-5f, 1.9f, 0f);
             var motion = new Vector3(10f, 0f, 0f);
 
-            Assert.That(Hitboxes.TryHit(female, from, motion, 0f, out var part, out _), Is.True);
-            Assert.That(part, Is.EqualTo(BodyPart.Hands));
-            var maleHit = Hitboxes.TryHit(male, from, motion, 0f, out var malePart, out _);
-            Assert.That(maleHit && malePart == BodyPart.Hands, Is.False);
+            Assert.That(Hitboxes.TryHit(female, from, motion, 0f, out var femalePart, out _), Is.True);
+            Assert.That(Hitboxes.TryHit(male, from, motion, 0f, out var malePart, out _), Is.True);
+            Assert.That(femalePart, Is.EqualTo(BodyPart.Hands));
+            Assert.That(malePart, Is.EqualTo(BodyPart.Hands));
         }
         finally
         {
-            PoseBank.Use(BodyId.Female, PoseBank.CreateDefault());
+            PoseBank.Use(PoseBank.CreateDefault());
         }
     }
 
@@ -137,9 +138,9 @@ public class PoseBankTests
     public void ABankMissingAClipIsRefused()
     {
         var capsule = new BankCapsule(BodyPart.Chest, 0, Transform3D.Identity, 0f, 0.1f);
-        var bank = new PoseBank(new[] { -1 }, new[] { Quaternion.Identity }, Transform3D.Identity, new[] { capsule });
+        var bank = new PoseBank([-1], [Quaternion.Identity], Transform3D.Identity, [capsule]);
 
-        Assert.Throws<InvalidOperationException>(() => PoseBank.Use(BodyId.Female, bank));
+        Assert.Throws<InvalidOperationException>(() => PoseBank.Use(bank));
     }
 
     [Test]
@@ -148,7 +149,7 @@ public class PoseBankTests
         var capsule = new BankCapsule(BodyPart.Chest, 0, Transform3D.Identity, 0f, 0.1f);
 
         Assert.Throws<ArgumentException>(
-            () => new PoseBank(new[] { 1, -1 }, Still(), Transform3D.Identity, new[] { capsule }));
+            () => new PoseBank([1, -1], Still(), Transform3D.Identity, [capsule]));
     }
 
     private static Vector3[] Ends(PoseBank bank, in PlayerPose pose)

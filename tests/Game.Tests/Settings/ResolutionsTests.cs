@@ -1,15 +1,16 @@
-using Game.Settings;
-
 using System.Collections.Generic;
 
+using Game.Settings;
+
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Settings;
 
 public class ResolutionsTests
 {
-    private readonly List<Vector2I> _choices = new();
+    private readonly List<Vector2I> _choices = [];
 
     [Test]
     public void WindowedOffersWhatFitsTheUsableScreen()
@@ -40,7 +41,7 @@ public class ResolutionsTests
     {
         Resolutions.Choices(DisplayMode.Borderless, new Vector2I(3440, 1440), new Vector2I(3440, 1400), _choices);
 
-        Assert.That(_choices, Is.EqualTo(new[] { new Vector2I(3440, 1440) }));
+        Assert.That(_choices, Is.EqualTo([new Vector2I(3440, 1440)]));
     }
 
     [Test]

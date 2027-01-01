@@ -1,10 +1,10 @@
+using System;
+
 using Game.Combat.Hits;
 using Game.Combat.Spawning;
 using Game.Combat.Weapons;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 

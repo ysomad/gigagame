@@ -1,6 +1,6 @@
-using Game.Net.Protocol;
-
 using System.Text;
+
+using Game.Net.Protocol;
 
 namespace Game.Maps;
 

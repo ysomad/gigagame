@@ -1,6 +1,6 @@
-using Game.Combat.Weapons;
-
 using System;
+
+using Game.Combat.Weapons;
 
 using Godot;
 

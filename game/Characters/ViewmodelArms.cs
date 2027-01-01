@@ -10,10 +10,11 @@ namespace Game.Characters;
 /// Both own arms in first person: the own body's character (<see cref="Body"/>) loaded once per arm and cut at load to
 /// the triangles that arm moves, so no body or head comes into view. Each shoulder sits on the held gun's shoulder
 /// node, each wrist on its hand node, the elbow bending toward its elbow node (<see cref="ArmRig"/>), the fingers in
-/// the gun's grip (<see cref="HandPoseModifier"/>): all placed in the gun's viewmodel (<see cref="ViewmodelSetup"/>), so a
-/// node dragged there moves the arm in the editor as in the game. Real size, in the player's own color. Lives in the
-/// eye's space, the space of the shoulder and elbow nodes. A shoulder out of reach of its hand comes forward, but
-/// not into view at the weapon's field of view (<see cref="KeepCutOutOfView"/>): the arm runs off the screen's edge.
+/// the gun's grip (<see cref="HandPoseModifier"/>): all placed in the gun's viewmodel
+/// (<see cref="ViewmodelSetup"/>), so a node dragged there moves the arm in the editor as in the game. Real size, in
+/// the player's own color. Lives in the eye's space, the space of the shoulder and elbow nodes. A shoulder out of reach
+/// of its hand comes forward, but not into view at the weapon's field of view (<see cref="KeepCutOutOfView"/>): the
+/// arm runs off the screen's edge.
 /// </summary>
 [Tool]
 public partial class ViewmodelArms : Node3D

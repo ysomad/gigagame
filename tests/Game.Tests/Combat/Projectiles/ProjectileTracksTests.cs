@@ -1,12 +1,13 @@
+using System;
+
 using Game.Combat.Projectiles;
 using Game.Combat.Weapons;
 using Game.Physics;
 using Game.Simulation;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Projectiles;

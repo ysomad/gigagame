@@ -1,7 +1,7 @@
+using System.Text;
+
 using Game.Net.Protocol;
 using Game.Players;
-
-using System.Text;
 
 namespace Game.Net.Messages;
 

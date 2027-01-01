@@ -1,6 +1,6 @@
-using Game.Simulation;
-
 using System;
+
+using Game.Simulation;
 
 using Godot;
 
@@ -21,10 +21,10 @@ public static class PlayerColors
 
     // Every 30 degrees of hue; neighbors in the list are far apart on the wheel.
     private static readonly Color[] All =
-    {
+    [
         Hue(30), Hue(210), Hue(0), Hue(120), Hue(60), Hue(270),
         Hue(180), Hue(330), Hue(90), Hue(240), Hue(150), Hue(300),
-    };
+    ];
 
     public static ReadOnlySpan<Color> Colors => All;
 

@@ -1,8 +1,8 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Simulation;
-
-using System;
 
 using NUnit.Framework;
 

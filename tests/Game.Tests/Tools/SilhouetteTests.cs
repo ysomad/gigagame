@@ -20,7 +20,7 @@ public class SilhouetteTests
 
         var cells = Silhouette.Cover(triangles, 4, 2);
 
-        Assert.That(cells, Is.EqualTo(new[] { true, true, false, false, false, false, false, false }));
+        Assert.That(cells, Is.EqualTo([true, true, false, false, false, false, false, false]));
     }
 
     [Test]

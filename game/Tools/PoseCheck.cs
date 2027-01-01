@@ -1,39 +1,37 @@
+using System;
+using System.Collections.Generic;
+
 using Game.Assets;
 using Game.Characters;
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
-using System.Collections.Generic;
 
 using Godot;
 
 namespace Game.Tools;
 
 /// <summary>
-/// Checks that the body players see is the hitbox the server hits: poses a drawn <see cref="CharacterModel"/> as the
-/// simulation says and reads its capsules off the skeleton, against its body's bank (<see cref="PoseBank.For"/>), for
-/// every body and clip at several phases and while blending. Also that the bank was baked from the rig, and walking
-/// clips have strides. Run with <c>godot-mono --headless --path game -- --pose-check</c>; exits 1 on failure.
+/// Checks that the body players see is the hitbox the server hits: poses the drawn <see cref="CharacterModel"/> of
+/// the body the rig is placed on (<see cref="ModelPaths.HitboxBody"/>) as the simulation says and reads its capsules
+/// off the skeleton, against the bank (<see cref="PoseBank.Current"/>), for every clip at several phases and while
+/// blending. Other bodies share the hitboxes and are drawn a little off them. Also that the bank was baked from the
+/// rig, and walking clips have strides. Run with <c>godot-mono --headless --path game -- --pose-check</c>; exits 1 on
+/// failure.
 /// </summary>
 public partial class PoseCheck : Node3D
 {
     /// <summary>Frames are sampled at <see cref="PoseBank.FramesPerSecond"/> and slerped: this close matches.</summary>
     private const float Tolerance = 0.01f;
 
-    private static readonly float[] Phases = { 0f, 0.31f, 0.5f, 0.77f, 0.99f };
+    private static readonly float[] Phases = [0f, 0.31f, 0.5f, 0.77f, 0.99f];
 
-    private readonly List<string> _failures = new();
-    private readonly CharacterModel[] _characters = new CharacterModel[Enum.GetValues<BodyId>().Length];
+    private readonly List<string> _failures = [];
+    private readonly CharacterModel _character = new(Colors.White, ModelPaths.HitboxBody);
     private int _frames;
 
     public override void _Ready()
     {
-        foreach (var body in Enum.GetValues<BodyId>())
-        {
-            _characters[(int)body] = new CharacterModel(Colors.White, body);
-            AddChild(_characters[(int)body]);
-        }
+        AddChild(_character);
     }
 
     public override void _Process(double delta)
@@ -44,10 +42,7 @@ public partial class PoseCheck : Node3D
             return;
         }
 
-        foreach (var body in Enum.GetValues<BodyId>())
-        {
-            Check(body);
-        }
+        Check();
 
         foreach (var failure in _failures)
         {
@@ -58,13 +53,13 @@ public partial class PoseCheck : Node3D
         GetTree().Quit(_failures.Count == 0 ? 0 : 1);
     }
 
-    private void Check(BodyId body)
+    private void Check()
     {
-        var bank = PoseBank.For(body);
-        var character = _characters[(int)body];
+        var bank = PoseBank.Current;
+        var character = _character;
         if (bank.Hash() == PoseBank.CreateDefault().Hash() || character is not { IsLoaded: true, Skeleton: { } })
         {
-            _failures.Add($"{body}: no baked bank or no character: is the model imported and the rig there?");
+            _failures.Add($"No baked bank or no character: is the model imported and the rig there?");
             return;
         }
 
@@ -72,18 +67,18 @@ public partial class PoseCheck : Node3D
         {
             if (bank.Stride(clip) is not { Speed: > 0f })
             {
-                _failures.Add($"{body}: {clip} has no stride");
+                _failures.Add($"{clip} has no stride");
             }
         }
 
-        var rig = GD.Load<PackedScene>(ModelPaths.HitboxRig(body)).Instantiate<Node3D>();
+        var rig = GD.Load<PackedScene>(ModelPaths.HitboxRig).Instantiate<Node3D>();
         AddChild(rig);
         var capsules = PoseBaker.Capsules(rig, character.Skeleton);
         RemoveChild(rig);
         rig.Free();
         if (capsules.Count != bank.CapsuleCount)
         {
-            _failures.Add($"{body}: rig has {capsules.Count} capsules, bank {bank.CapsuleCount}");
+            _failures.Add($"Rig has {capsules.Count} capsules, bank {bank.CapsuleCount}");
             return;
         }
 
@@ -91,14 +86,14 @@ public partial class PoseCheck : Node3D
         {
             foreach (var phase in Phases)
             {
-                Compare(body, capsules, Pose(clip, phase, PoseClip.Idle, 0f, 0));
+                Compare(capsules, Pose(clip, phase, PoseClip.Idle, 0f, 0));
             }
         }
 
         var half = (byte)(PlayerAnimation.BlendTicks / 2);
-        Compare(body, capsules, Pose(PoseClip.Run, 0.2f, PoseClip.Idle, 0.6f, half));
-        Compare(body, capsules, Pose(PoseClip.Slide, 0.4f, PoseClip.SlideStart, 0.9f, half));
-        Compare(body, capsules, Pose(PoseClip.GetUp, 0.3f, PoseClip.Death, 0.5f, half));
+        Compare(capsules, Pose(PoseClip.Run, 0.2f, PoseClip.Idle, 0.6f, half));
+        Compare(capsules, Pose(PoseClip.Slide, 0.4f, PoseClip.SlideStart, 0.9f, half));
+        Compare(capsules, Pose(PoseClip.GetUp, 0.3f, PoseClip.Death, 0.5f, half));
     }
 
     private static PlayerPose Pose(PoseClip clip, float phase, PoseClip from, float fromPhase, byte blendTicks) =>
@@ -113,14 +108,14 @@ public partial class PoseCheck : Node3D
 
     private static ushort ToPhase(float fraction) => (ushort)(fraction * (PlayerPose.PhaseSteps - 1));
 
-    private void Compare(BodyId body, List<RigCapsule> capsules, in PlayerPose pose)
+    private void Compare(List<RigCapsule> capsules, in PlayerPose pose)
     {
-        var character = _characters[(int)body];
+        var character = _character;
         var skeleton = character.Skeleton!;
         character.ShowPose(pose);
         var toCharacter = character.GlobalTransform.AffineInverse() * skeleton.GlobalTransform;
         Span<Vector3> ends = stackalloc Vector3[capsules.Count * 2];
-        PoseBank.For(body).Ends(pose, ends);
+        PoseBank.Current.Ends(pose, ends);
         for (var i = 0; i < capsules.Count; i++)
         {
             PoseBaker.Ends(skeleton, toCharacter, capsules[i], out var drawnStart, out var drawnEnd);
@@ -128,7 +123,7 @@ public partial class PoseCheck : Node3D
             if (off > Tolerance)
             {
                 _failures.Add(
-                    $"{body}: {pose.Clip} at {pose.PhaseFraction:0.00} "
+                    $"{pose.Clip} at {pose.PhaseFraction:0.00} "
                     + $"(from {pose.FromClip}, {pose.BlendTicks} ticks): "
                     + $"capsule {i} ({skeleton.GetBoneName(capsules[i].Bone)}) is {off:0.000} m off");
             }

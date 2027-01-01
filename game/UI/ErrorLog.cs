@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 
 using Godot;
 
@@ -15,7 +16,7 @@ public partial class ErrorLog : Logger
     private const int MaxQueued = 50;
 
     private readonly Queue<string> _queued = new();
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
 
     public override void _LogError(
         string function, string file, int line, string code, string rationale, bool editorNotify, int errorType,

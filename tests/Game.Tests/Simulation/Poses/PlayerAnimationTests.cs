@@ -4,10 +4,12 @@ using Game.Movement;
 using Game.Simulation;
 using Game.Simulation.Poses;
 using Game.Tests.Fakes;
-using static Game.Tests.Fakes.Moves;
 
 using Godot;
+
 using NUnit.Framework;
+
+using static Game.Tests.Fakes.Moves;
 
 namespace Game.Tests.Simulation.Poses;
 

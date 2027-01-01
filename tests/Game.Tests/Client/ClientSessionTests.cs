@@ -32,7 +32,8 @@ public class ClientSessionTests
         var transport = new MemoryTransport();
         MemoryTransport.Link(server, transport);
         var session = new ServerSession(
-            server, new ManualTimeSource(), TestMaps.Arena(), TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
+            server, new ManualTimeSource(), TestMaps.Arena(), TestMaps.ArenaName, MatchHarness.MatchSeed,
+            TestMaps.ArenaSpawns());
         var client = new ClientSession(transport, new ManualTimeSource(), TestMaps.Arena(), "loader");
 
         for (var i = 0; i < 4; i++)

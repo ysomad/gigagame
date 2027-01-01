@@ -1,9 +1,9 @@
-using Game.Net.LinkSim;
-using Game.Simulation;
-
 using System;
 using System.Net;
 using System.Net.Sockets;
+
+using Game.Net.LinkSim;
+using Game.Simulation;
 
 using Godot;
 
@@ -123,7 +123,7 @@ public sealed class EnetTransport : ITransport, IDisposable
                 return;
             }
 
-            Enqueue(TransportEventKind.Connected, id, Channel.Reliable, ReadOnlySpan<byte>.Empty);
+            Enqueue(TransportEventKind.Connected, id, Channel.Reliable, []);
         }
         else if (type == ENetConnection.EventType.Disconnect)
         {
@@ -131,7 +131,7 @@ public sealed class EnetTransport : ITransport, IDisposable
             if (id >= 0)
             {
                 _peers[id] = null;
-                Enqueue(TransportEventKind.Disconnected, id, Channel.Reliable, ReadOnlySpan<byte>.Empty);
+                Enqueue(TransportEventKind.Disconnected, id, Channel.Reliable, []);
             }
         }
         else if (type == ENetConnection.EventType.Receive)

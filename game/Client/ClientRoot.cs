@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 using Game.Debug;
 using Game.Maps;
 using Game.Net.LinkSim;
@@ -7,9 +10,6 @@ using Game.Players;
 using Game.Settings;
 using Game.Simulation;
 using Game.UI;
-
-using System;
-using System.Globalization;
 
 using Godot;
 

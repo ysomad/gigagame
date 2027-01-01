@@ -1,8 +1,8 @@
+using System.Globalization;
+
 using Game.Maps;
 using Game.Net.LinkSim;
 using Game.Net.Transport;
-
-using System.Globalization;
 
 namespace Game.Server;
 

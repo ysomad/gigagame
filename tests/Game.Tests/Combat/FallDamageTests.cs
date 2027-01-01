@@ -1,10 +1,11 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat;
@@ -30,9 +31,9 @@ public class FallDamageTests
     }
 
     [Test]
-    public void ABoxyardWallIsSafeToDropFromAndAPillarBreaksTheFallFromTheSkySpawn()
+    public void AnEightMeterDropIsSafeAndSixteenHurtsWithoutKilling()
     {
-        // Wall and pillar tops are at 8 m; the sky spawn is at 24 m, its pillar 16 m below it.
+        // The outer walls are 8 m high.
         Assert.That(FallDamage.Damage(-MathF.Sqrt(2f * MovementSettings.Gravity * 8f), 0f), Is.Zero);
         var ontoPillar = FallDamage.Damage(-MathF.Sqrt(2f * MovementSettings.Gravity * 16f), 0f);
         Assert.That(ontoPillar, Is.InRange(1, WeaponSettings.MaxHealth - 1));

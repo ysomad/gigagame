@@ -7,6 +7,7 @@ using Game.Simulation.Packing;
 using Game.Tests.Fakes;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat;
@@ -53,7 +54,7 @@ public class StrikeRulesTests
         target.Stance = Stance.Crouching;
         var overTheHead = Aim.Direction(0, PitchAngle.FromRadians(-0.45f));
 
-        Assert.That(StrikeRules.FindTarget(Eye, overTheHead, _world, new[] { target }, out _), Is.Zero);
+        Assert.That(StrikeRules.FindTarget(Eye, overTheHead, _world, [target], out _), Is.Zero);
     }
 
     [Test]

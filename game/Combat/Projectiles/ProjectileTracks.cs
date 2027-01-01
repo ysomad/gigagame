@@ -1,8 +1,8 @@
+using System;
+
 using Game.Combat.Weapons;
 using Game.Physics;
 using Game.Simulation;
-
-using System;
 
 using Godot;
 

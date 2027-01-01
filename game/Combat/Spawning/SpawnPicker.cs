@@ -1,8 +1,8 @@
+using System;
+
 using Game.Movement;
 using Game.Physics;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Combat.Spawning;
 

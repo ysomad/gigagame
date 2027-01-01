@@ -1,10 +1,10 @@
+using System.Collections.Generic;
+
 using Game.Audio;
 using Game.Net.Messages;
 using Game.Net.Transport;
 using Game.Players;
 using Game.Simulation;
-
-using System.Collections.Generic;
 
 using Godot;
 
@@ -24,7 +24,7 @@ public sealed class GameSettings
     private const string Sound = "audio";
     private const string MasterBus = "Master";
 
-    private readonly List<Vector2I> _choices = new();
+    private readonly List<Vector2I> _choices = [];
 
     public string Address { get; set; } = LaunchOptions.DefaultHost;
 

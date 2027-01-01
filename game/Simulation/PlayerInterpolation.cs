@@ -1,7 +1,7 @@
+using System;
+
 using Game.Simulation.Packing;
 using Game.Simulation.Poses;
-
-using System;
 
 namespace Game.Simulation;
 

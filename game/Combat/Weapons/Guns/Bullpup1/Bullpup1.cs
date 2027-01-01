@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.Bullpup1;
 
 /// <summary>Automatic: a compact, fast-handling rifle, lighter than the assault rifle.</summary>
 public static class Bullpup1

@@ -1,6 +1,6 @@
-using Game.Simulation;
-
 using System;
+
+using Game.Simulation;
 
 namespace Game.Players;
 

@@ -1,6 +1,6 @@
-using Game.Simulation;
-
 using System;
+
+using Game.Simulation;
 
 namespace Game.Audio;
 
@@ -14,7 +14,7 @@ public static class DeathVoices
     public const int MaxVoices = FreeIndex.MaxCount;
 
     private static readonly SoundId[] All =
-    {
+    [
         SoundId.MinecraftPillagerDeath,
         SoundId.Tf2ScoutDeath,
         SoundId.Tf2SpyDeath,
@@ -26,7 +26,7 @@ public static class DeathVoices
         SoundId.StarWarsDeath,
         SoundId.Re4LeonDeath,
         SoundId.StalkerBanditDeath,
-    };
+    ];
 
     public static ReadOnlySpan<SoundId> Voices => All;
 

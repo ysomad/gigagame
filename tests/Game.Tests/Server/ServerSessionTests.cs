@@ -1,3 +1,5 @@
+using System;
+
 using Game.Audio;
 using Game.Combat.Scores;
 using Game.Combat.Weapons;
@@ -11,9 +13,8 @@ using Game.Server;
 using Game.Simulation;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Server;
@@ -33,7 +34,8 @@ public class ServerSessionTests
     {
         _serverTransport = new MemoryTransport();
         _server = new ServerSession(
-            _serverTransport, new ManualTimeSource(), _world, TestMaps.ArenaName, MatchHarness.MatchSeed, TestMaps.ArenaSpawns());
+            _serverTransport, new ManualTimeSource(), _world, TestMaps.ArenaName, MatchHarness.MatchSeed,
+            TestMaps.ArenaSpawns());
     }
 
     [Test]

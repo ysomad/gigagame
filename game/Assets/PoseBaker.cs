@@ -1,18 +1,16 @@
-using Game.Characters;
-using Game.Simulation;
-using Game.Simulation.Poses;
-
 using System;
 using System.Collections.Generic;
+
+using Game.Characters;
+using Game.Simulation.Poses;
 
 using Godot;
 
 namespace Game.Assets;
 
 /// <summary>
-/// Builds each body's <see cref="PoseBank"/> at start, on server and client alike: reads the <see cref="Hitbox"/>
-/// capsules of the body's rig (<see cref="ModelPaths.HitboxRig"/>) and poses its character through every clip,
-/// frame by frame,
+/// Builds the <see cref="PoseBank"/> at start, on server and client alike: reads the <see cref="Hitbox"/> capsules of
+/// the hitbox rig (<see cref="ModelPaths.HitboxRig"/>) and poses its character through every clip, frame by frame,
 /// keeping the local turn and place of each bone a capsule hangs on and of their parents. Walking clips also
 /// get their stride from the feet. Needs the scene tree to pose; takes a moment, once.
 /// </summary>
@@ -25,14 +23,12 @@ public static class PoseBaker
 
     /// <summary>The clips whose feet walk: played at the player's speed, with footsteps.</summary>
     /// <summary>The walking clips whose stride is measured.</summary>
-    public static readonly PoseClip[] StrideClips = { PoseClip.Run, PoseClip.CrouchMove };
+    public static readonly PoseClip[] StrideClips = [PoseClip.Run, PoseClip.CrouchMove];
 
-    /// <summary>
-    /// The bank of <paramref name="body"/>'s imported character and its rig; null when either is missing.
-    /// </summary>
-    public static PoseBank? TryBake(Node parent, BodyId body)
+    /// <summary>The bank of the hitbox rig and its imported character; null when either is missing.</summary>
+    public static PoseBank? TryBake(Node parent)
     {
-        var path = ModelPaths.HitboxRig(body);
+        var path = ModelPaths.HitboxRig;
         if (!ResourceLoader.Exists(path))
         {
             GD.PushWarning("No hitbox rig: ", path);
@@ -43,7 +39,7 @@ public static class PoseBaker
         parent.AddChild(rig);
         try
         {
-            return Bake(rig, body);
+            return Bake(rig);
         }
         finally
         {
@@ -93,7 +89,7 @@ public static class PoseBaker
         end = place * new Vector3(0f, half, 0f);
     }
 
-    private static PoseBank? Bake(Node3D rig, BodyId body)
+    private static PoseBank? Bake(Node3D rig)
     {
         var character = rig.GetNodeOrNull<Node3D>(CharacterNode);
         var skeleton = character != null ? ModelLoader.FindSkeleton(character) : null;
@@ -145,7 +141,7 @@ public static class PoseBaker
         }
 
         animations.Stop();
-        GD.Print("pose bank ", body, ": ", bones.Count, " bones, ", capsules.Count, " capsules, hash ", bank.Hash());
+        GD.Print("pose bank: ", bones.Count, " bones, ", capsules.Count, " capsules, hash ", bank.Hash());
         return bank;
     }
 

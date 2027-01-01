@@ -3,6 +3,7 @@ using Game.Combat.Hits;
 using Game.Simulation;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Hits;
@@ -22,7 +23,7 @@ public class HitboxHistoryTests
             history.Record(0, tick, state);
             if (SimulationRate.IsSnapshotTick(tick))
             {
-                snapshots.Add(tick, new[] { state });
+                snapshots.Add(tick, [state]);
             }
         }
 

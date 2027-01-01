@@ -2,7 +2,9 @@ using System;
 
 namespace Game.Net.Ping;
 
-/// <summary>When each of the recent ticks' messages was sent, in real seconds; allocation-free after construction.</summary>
+/// <summary>
+/// When each of the recent ticks' messages was sent, in real seconds; allocation-free after construction.
+/// </summary>
 public sealed class SendTimes
 {
     private readonly long[] _ticks;

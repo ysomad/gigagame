@@ -6,9 +6,9 @@ namespace Game.Combat.Weapons.Skills;
 public static class SkillCatalog
 {
     private static readonly SkillDefinition[] All =
-    {
+    [
         new(WeaponSkill.None, string.Empty, string.Empty),
-    };
+    ];
 
     public static SkillDefinition Of(WeaponSkill skill) => All[(int)skill];
 }

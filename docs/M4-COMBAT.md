@@ -45,26 +45,34 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   in `PlayerState` after movement (clip, 16-bit phase, and during a 0.15 s blend the previous clip).
   Walking clips at stride speed, backwards when walking back, slide enter/exit, reload standing still.
   The pose is public in the snapshot, blended by `PlayerInterpolation`, rewound by `HitboxHistory`.
-  Capsules placed by eye in `Assets/HitboxRigMale.tscn` / `HitboxRigFemale.tscn` (one bank per `BodyId`):
-  a `BoneAttachment3D` per bone with a `Hitbox` (`CapsuleShape3D`, `Part` in the inspector). At start,
-  server and client, `PoseBaker` plays the rig through every clip at 30 fps into a plain `PoseBank`
+  Capsules placed by eye in `Characters/HitboxRig.tscn` on the male character (`ModelPaths.HitboxBody`): **one rig and
+  one bank for every `BodyId` (2026-12-31)**, so all characters are hit alike and walk at the same rate; the female
+  body is drawn a few cm off them. A `BoneAttachment3D` per bone with a `Hitbox` (`CapsuleShape3D`, `Part` in the
+  inspector). At start, server and client, `PoseBaker` plays the rig through every clip at 30 fps into a plain
+  `PoseBank`
   (local bone transforms; strides for walking clips). `Hitboxes` poses a target from the bank (slerped
   frames, blends weighed like the mixer), tests a bounding box, then the ray against each capsule. The drawn
   body plays the same pose via an `AnimationTree` that only seeks (`CharacterModel.ShowPose`);
-  `--pose-check` (engine test) holds them within 1 cm. Bank hash is in `Tuning.Hash`. Without model or rig,
+  `--pose-check` (engine test) holds the rig's body within 1 cm. Without model or rig,
   and in tests, `PoseBank.CreateDefault` is a still body from the hull, lowered per stance. F5 (debug) draws
   the capsules.
 - **Gun layout: every place a node, tuned by eye (current state, 2026-12-30).** Per gun in
   `Combat/Weapons/Guns/<WeaponId>/`: class (stats, sounds), `Model.tscn` (model, `RearSight`, `FrontSight`,
   `Muzzle`, stock), `Grip.tres` (finger bone rotations keyed in the skeleton editor: animations `grip` and
-  `third_person_grip`) and the baked `Icon.tres`. All guns share two scenes, each a `WeaponPicker` root with one child
+  `third_person_grip`) and the baked `Icon.tres`. All guns share two scenes, each a root with one child
   per `WeaponId` (`Weapon` picks the one shown in the editor, only it draws a preview; the game takes its gun's child
   with `WeaponPicker.Take`):
-  - `Combat/Weapons/Viewmodel.tscn`, children `ViewmodelSetup`: `RightHand`/`LeftHand` (wrist bones in the gun's
-    space) and `FirstPerson` = the eye at the hip with `Aim` (scoped distance), `RightShoulder`, `LeftShoulder`,
-    `RightElbow`, `LeftElbow` and a preview camera.
-  - `Combat/Weapons/Worldmodel.tscn`, children `WorldmodelSetup`: `Chest/Gun` (the gun in the character's axes, on an
-    anchor kept at the upper chest bone by `ChestAnchor`, so it follows crouch and run yet points ahead whatever the
+  - `Combat/Weapons/Viewmodel.tscn`, root `ViewmodelPreview` (2026-12-31): the one first-person preview. Inspector:
+    `Weapon`, `Character` (whose arms), `Animation` (Hold, Walk, Fire, Reload, Draw, Scope), `Phase`/`Playing`,
+    `GameLook`, `WorldFov`, `WeaponFov`; one saved `Camera` kept at the picked gun's eye. `Hold` shows the saved nodes
+    to drag; other animations play a copy of them through `ViewmodelPose` (the game's motion, tested), rebuilt when a
+    node changes. The game's shader comes off on save. Children `ViewmodelSetup` (data only): `RightHand`/`LeftHand`
+    (wrist bones in the gun's space) and `FirstPerson` = the eye at the hip with `Aim` (scoped distance),
+    `RightShoulder`, `LeftShoulder`,
+    `RightElbow`, `LeftElbow`.
+  - `Combat/Weapons/Worldmodel.tscn`, root `WeaponPicker`, children `WorldmodelSetup`: `Chest/Gun` (the gun in the
+    character's axes, on an anchor kept at the upper chest bone by `ChestAnchor`, so it follows crouch and run yet
+    points ahead whatever the
     clip twists the torso to), `RightHand`/`LeftHand` under it, `RightElbow`/`LeftElbow` poles, a `HandPose` with
     `root_node = ../..` keyed on the root's shared male `Character` (`ShowGrip` off while keying). Previews any
     `PoseClip` at a phase or playing, either body, any gun held through `WeaponInHand`.
@@ -79,22 +87,22 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
   handguard, knuckles just right of its underside, fingers curled up the right side, thumb along the left.
   `ForearmRoll` turns the forearm about its length to the hand's twist, so a wrist only bends; the first-person right
   shoulder sits high and behind the eye so the forearm runs into the grip, not up from below. Editor previews show
-  imported materials; `GameLook` turns on the game's shader with `WorldFov`/`WeaponFov` through the preview camera.
+  imported materials; the viewmodel's `GameLook` turns on the game's shader with `WorldFov`/`WeaponFov`.
   `--weapon-setup-check` (engine test): every viewmodel and worldmodel has its nodes and grips, hands within 1 cm in
   both, the gun at real size in both.
 - Windows test builds are **release** exports (no debug overlay); the overlay is for macOS debug runs.
 
 - **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
-  version; launchers out, a rocket launcher of plain shapes stands in, see Projectiles): Pistol1, Revolver1 (family Pistol), AssaultRifle1,
-  AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle); SubmachineGun1 dropped
-  2026-12-30, too like the bullpup. The library has
-  pistol clips only, so long guns play them too: one pose bank for all. `WeaponStats.Automatic` fires while held.
+  version; launchers out, a rocket launcher of plain shapes stands in, see Projectiles): Pistol1, Revolver1 (family
+  Pistol), AssaultRifle1, AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle);
+  SubmachineGun1 dropped 2026-12-30, too like the bullpup. The library has pistol clips only, so long guns play them
+  too: one pose bank for all. `WeaponStats.Automatic` fires while held.
   Pellets: a fixed pattern (`PelletPattern`), no randomness; the server sums a victim's pellets into one hit.
 - **Pickups, not switching:** everyone spawns with the pistol. Map markers `Pickup<WeaponId>[_x]` (`MapPickups`,
   read by server and client in name order); walking into one whose slot is free takes it in hand, full, the weapon
   held going to the holster (2026-12-31; before, it went to the holster); one of a taken slot waits for the use key,
-  which swaps it for the weapon of its slot. It comes back after `PickupRespawnTime` (20 s). Server only (`PickupRules`); the owner is corrected by the snapshot,
-  which carries a bit per pickup (at most 32). Protocol 22.
+  which swaps it for the weapon of its slot. It comes back after `PickupRespawnTime` (20 s). Server only
+  (`PickupRules`); the owner is corrected by the snapshot, which carries a bit per pickup (at most 32). Protocol 22.
 - **Shotgun mishap (hidden):** the shotgun is overpowered (10 pellets × 35 chest / 70 head, 30 m; three chest
   pellets kill, scoped too) but from its third shot after a pickup (`MishapSafeShots` 2) any shot blows it up at
   `MishapChance` 0.3, rolled by the server on its own seeded draw. The holder dies (a self kill with the shotgun,
@@ -125,11 +133,10 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
     correction, a round trip late, as in Quake 3 and TF2. Predicting it against the map (B2) is the next step if
     playtests want it. Standing still, a rocket at the feet throws the shooter 1.5 m up for 35 damage.
   - Placeholder model of plain shapes, the shotgun's hand layout and grip, and the shotgun's recordings pitched
-    down; Boxyard has one at (-17, 0, -20). 10 players on rockets: 30 us a tick in Release, 0 bytes.
+    down; Boxyard has one under its central deck. 10 players on rockets: 30 us a tick in Release, 0 bytes.
 - **Fall damage:** a landing stopping more than `SafeFallSpeed` (22 m/s, about a 10 m drop) costs
   `FallDamagePerSpeed` (10) per m/s; below y −50 is death. Server only; a self kill without an attack (so it is
-  never drawn as a blown-up gun). Boxyard spawns on its wall and pillar tops (8 m, safe) and one 24 m up: a
-  straight drop kills, landing on Pillar1 below does not.
+  never drawn as a blown-up gun). An 8 m drop (the outer walls) is safe; 16 m hurts without killing.
 
 ## Design
 
@@ -170,7 +177,12 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - `IPhysicsWorld` has a low hull shape too, covered by the physics check.
 - Starting values: crouch hull 1.3 m, eye 1.1 m; slide/crawl hull 0.8 m, eye 0.6 m; friction ×0.1; boost
   +5 m/s; cooldown 1 s; start ≥ 8 m/s; ends below 4 m/s; crouch speed 4 m/s.
-- `Boxyard` (was DevArena) has a fence with a 1.0 m gap (slide only), a 1.35 m tunnel (crouch) and a long downhill.
+- `Boxyard` (rebuilt 2027-01-01, the only map; generated, every piece mirrored through the center): an 80 m yard
+  with 8 m walls; in the middle a 16 x 16 m deck at 4 m on four pillars, open below, with waist-high parapets, two
+  ramps and two 0.5 m-step stairs up, and two catwalks out to 8 m towers that have their own ramps down. Crates (1.5 m
+  ones climb with a jump), low walls, L walls and columns for cover. 18 spawns in mirrored pairs (ground, under the
+  catwalks, tower tops). Pickups: rocket launcher under the deck and sniper rifle on it, once each at the center;
+  shotgun, both assault rifles, bullpup and revolver each in a mirrored pair.
 
 ### Combat state
 

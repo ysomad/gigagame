@@ -1,8 +1,8 @@
+using System;
+
 using Game.Simulation;
 using Game.Simulation.Packing;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 
@@ -28,7 +28,7 @@ public static class Hitboxes
         out BodyPart part,
         out float fraction)
     {
-        Span<Vector3> ends = stackalloc Vector3[PoseBank.For(target.Body).CapsuleCount * 2];
+        Span<Vector3> ends = stackalloc Vector3[PoseBank.Current.CapsuleCount * 2];
         var posed = false;
         return TryHit(target, from, motion, bulletRadius, ends, ref posed, out part, out fraction);
     }
@@ -47,7 +47,7 @@ public static class Hitboxes
         out BodyPart part,
         out float fraction)
     {
-        var bank = PoseBank.For(target.Body);
+        var bank = PoseBank.Current;
         var pose = target.Pose;
         var (sin, cos) = MathF.SinCos(-YawAngle.ToRadians(target.Yaw));
         var localFrom = TurnAboutUp(from - target.Position, sin, cos);
@@ -91,7 +91,7 @@ public static class Hitboxes
     /// </summary>
     public static void Capsules(in PlayerState player, Span<Vector3> ends)
     {
-        var bank = PoseBank.For(player.Body);
+        var bank = PoseBank.Current;
         bank.Ends(player.Pose, ends);
         var yaw = YawAngle.ToRadians(player.Yaw);
         for (var i = 0; i < bank.CapsuleCount * 2; i++)

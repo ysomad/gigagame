@@ -1,9 +1,9 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation.Packing;
-
-using System;
 
 using Godot;
 
@@ -12,7 +12,7 @@ namespace Game.Simulation.Poses;
 /// <summary>
 /// Which clip a player's body plays and how far through it, one tick at a time, after movement. Hitboxes
 /// follow the pose on the server, so it is simulation: the same on every replay, played from the lengths and
-/// strides of the player's body (<see cref="PoseBank.For"/>). Walking clips play at the player's speed,
+/// strides of the shared body (<see cref="PoseBank.Current"/>). Walking clips play at the player's speed,
 /// backwards when walking backwards; a slide enters and exits; a jump takes off, hangs and lands. Clips of the
 /// whole body played once while standing (a reload, stretched to the reload time, a landing, getting up after a
 /// respawn) play only while the player stands still: moving cuts them. A dead body
@@ -61,7 +61,7 @@ public static class PlayerAnimation
             var next = struck ? PoseClip.Strike : Next(pose.Clip, loop, state, previousStance, wasReloading);
             if (next != pose.Clip || struck)
             {
-                Switch(ref pose, next, state.Body);
+                Switch(ref pose, next);
             }
 
             Advance(ref pose, state, loop);
@@ -86,7 +86,7 @@ public static class PlayerAnimation
     public static void Die(ref PlayerState state)
     {
         var pose = state.Pose;
-        Switch(ref pose, PoseClip.Death, state.Body);
+        Switch(ref pose, PoseClip.Death);
         state.Pose = pose;
     }
 
@@ -207,9 +207,9 @@ public static class PlayerAnimation
     /// still outweighs the newer, so the body does not jump. Between walking loops the stride goes on, the
     /// left foot's touchdowns lined up (<see cref="ClipStride.LeftDownFraction"/>); other clips start over.
     /// </summary>
-    private static void Switch(ref PlayerPose pose, PoseClip next, BodyId body)
+    private static void Switch(ref PlayerPose pose, PoseClip next)
     {
-        var phase = IsWalking(pose.Clip) && IsWalking(next) ? InStep(pose.Clip, pose.Phase, next, body) : (ushort)0;
+        var phase = IsWalking(pose.Clip) && IsWalking(next) ? InStep(pose.Clip, pose.Phase, next) : (ushort)0;
         if (pose.BlendTicks == 0 || pose.FromWeight <= 0.5f)
         {
             pose.FromClip = pose.Clip;
@@ -224,9 +224,9 @@ public static class PlayerAnimation
     /// <summary>
     /// The phase of <paramref name="to"/> at the same point of the stride as <paramref name="from"/>.
     /// </summary>
-    private static ushort InStep(PoseClip from, ushort phase, PoseClip to, BodyId body)
+    private static ushort InStep(PoseClip from, ushort phase, PoseClip to)
     {
-        var bank = PoseBank.For(body);
+        var bank = PoseBank.Current;
         var shift = (bank.Stride(to)?.LeftDownFraction ?? 0f) - (bank.Stride(from)?.LeftDownFraction ?? 0f);
         return (ushort)(phase + (int)MathF.Round(shift * PlayerPose.PhaseSteps));
     }
@@ -249,7 +249,7 @@ public static class PlayerAnimation
             return;
         }
 
-        Switch(ref pose, pose.Clip == PoseClip.SlideStart ? PoseClip.Slide : loop, state.Body);
+        Switch(ref pose, pose.Clip == PoseClip.SlideStart ? PoseClip.Slide : loop);
     }
 
     /// <summary>Plays a clip once and holds its last frame.</summary>
@@ -270,7 +270,7 @@ public static class PlayerAnimation
             return (float)PlayerPose.PhaseSteps / Math.Max(WeaponCatalog.Stats(state.Weapon).ReloadTicks, 1);
         }
 
-        var bank = PoseBank.For(state.Body);
+        var bank = PoseBank.Current;
         var rate = bank.Stride(clip)?.RateFor(PlayerMovement.HorizontalSpeed(state.Velocity)) ?? 1f;
         return rate * SimulationRate.TickDt / bank.Length(clip) * PlayerPose.PhaseSteps;
     }

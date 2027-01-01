@@ -61,7 +61,8 @@ public class QuantizationTests
         var buffer = new byte[PacketLimits.MaxPacketBytes];
         var writer = new BitWriter(buffer);
         // Every player is written with the owner part: bigger than any real snapshot.
-        SnapshotMessage.Write(ref writer, long.MaxValue, 0, HoldTime.MaxSeconds, players, new int[MatchLimits.MaxPlayers], 0);
+        SnapshotMessage.Write(
+            ref writer, long.MaxValue, 0, HoldTime.MaxSeconds, players, new int[MatchLimits.MaxPlayers], 0);
 
         Assert.That(writer.HasOverflowed, Is.False);
     }

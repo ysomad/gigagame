@@ -72,7 +72,7 @@ public static class MovementSettings
 
     public static float Gravity { get; private set; } = 800f / UnitsPerMeter;
 
-    /// <summary>Above classic 270: the apex (about 1.64 m) clears Boxyard's 1.5 m tunnel roof.</summary>
+    /// <summary>Above classic 270: the apex (about 1.64 m) clears a 1.5 m crate.</summary>
     public static float JumpSpeed { get; private set; } = 290f / UnitsPerMeter;
 
     public static float GroundAcceleration { get; private set; } = 10f;
@@ -132,7 +132,7 @@ public static class MovementSettings
     public static int CrouchCostLimitTicks => CrouchCostTicks * 2;
 
     /// <summary>Every hull shape the physics world must know.</summary>
-    public static ShapeDescription[] AllHulls() => new[] { Hull, CrouchHull, LowHull };
+    public static ShapeDescription[] AllHulls() => [Hull, CrouchHull, LowHull];
 
     public static float HullHeightOf(Stance stance) => stance switch
     {

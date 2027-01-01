@@ -1,3 +1,5 @@
+using System;
+
 using Game.Client;
 using Game.Combat;
 using Game.Combat.Hits;
@@ -8,9 +10,8 @@ using Game.Simulation.Packing;
 using Game.Tests.Combat;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Integration;

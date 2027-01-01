@@ -31,7 +31,7 @@ public static class KickClip
     private const float FootOut = 0.3f;
     private const float HipsLean = -0.1f;
 
-    private static readonly float[] Times = { 0f, ChamberAt, ImpactAt, HoldUntil, RechamberAt, 1f };
+    private static readonly float[] Times = [0f, ChamberAt, ImpactAt, HoldUntil, RechamberAt, 1f];
 
     /// <summary>The kick, or null when <paramref name="library"/> lacks the clip it starts from.</summary>
     public static Animation? Build(AnimationLibrary library)

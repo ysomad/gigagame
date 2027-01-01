@@ -21,10 +21,7 @@ public sealed class SeededRandom
     /// <summary>An integer in [minInclusive, maxExclusive).</summary>
     public int NextInt(int minInclusive, int maxExclusive)
     {
-        if (maxExclusive <= minInclusive)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxExclusive));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxExclusive, minInclusive);
 
         var range = (ulong)((long)maxExclusive - minInclusive);
         return (int)(minInclusive + (long)(NextUInt64() % range));

@@ -32,7 +32,7 @@ public static class MapList
         }
 
         names.Sort(StringComparer.Ordinal);
-        return names.ToArray();
+        return [.. names];
     }
 
     public static bool Exists(string name) => MapName.IsValid(name) && ResourceLoader.Exists(PathOf(name));

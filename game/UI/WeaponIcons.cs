@@ -7,8 +7,8 @@ namespace Game.UI;
 
 /// <summary>
 /// Each weapon's icon for the kill feed and the weapon panel: its model's silhouette from the side, muzzle to the
-/// right, white, baked from the model at build time (<see cref="Tools.WeaponIconBaker"/>) into the gun's folder, gitignored. A
-/// weapon not baked (a build without Godot) shows a plain bar.
+/// right, white, baked from the model at build time (<see cref="Tools.WeaponIconBaker"/>) into the gun's folder,
+/// gitignored. A weapon not baked (a build without Godot) shows a plain bar.
 /// </summary>
 public static class WeaponIcons
 {

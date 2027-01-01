@@ -2,6 +2,7 @@ using Game.Client;
 using Game.Simulation;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Client;

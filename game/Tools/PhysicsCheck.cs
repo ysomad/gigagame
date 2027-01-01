@@ -1,9 +1,9 @@
+using System;
+using System.Diagnostics;
+
 using Game.Movement;
 using Game.Physics;
 using Game.Simulation;
-
-using System;
-using System.Diagnostics;
 
 using Godot;
 
@@ -24,12 +24,12 @@ public partial class PhysicsCheck : Node3D
     private const int MovementTicks = SimulationRate.TicksPerSecond * 10;
 
     private static readonly (Vector3 Center, Vector3 HalfExtents)[] Boxes =
-    {
+    [
         (new(0f, -0.5f, 0f), new(200f, 0.5f, 200f)),
         (new(5f, 1.5f, 0f), new(0.5f, 1.5f, 5f)),
         (new(-4f, 0.5f, -4f), new(1f, 0.5f, 1f)),
         (new(0f, 0.15f, -8f), new(2f, 0.15f, 0.5f)),
-    };
+    ];
 
     private static readonly Vector3 SlopeNormal = new Vector3(-1f, 0.6f, 0f).Normalized();
     private static readonly Vector3 SlopePoint = new(14f, 0f, 0f);
@@ -175,7 +175,10 @@ public partial class PhysicsCheck : Node3D
 
     private void CheckAllocationAndTime()
     {
+        // Through the interface, as the game calls it.
+#pragma warning disable CA1859
         IPhysicsWorld world = _jolt;
+#pragma warning restore CA1859
         world.ShapeCast(MovementSettings.Hull, Start(0), Motion(0), CollisionLayers.World, out _);
         world.RayCast(Start(0), Start(1), CollisionLayers.World, out _);
         world.Overlaps(MovementSettings.Hull, Start(0), CollisionLayers.World);

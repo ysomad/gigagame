@@ -1,8 +1,8 @@
+using System;
+
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Net.LinkSim;
 

@@ -7,6 +7,7 @@ using Game.Simulation;
 using Game.Tests.Fakes;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Projectiles;
@@ -96,7 +97,7 @@ public class ProjectileFlightTests
         dead.LifeState = LifeState.Dead;
 
         var exploded = ProjectileFlight.Step(
-            Forward(), FireTick, FireTick + SimulationRate.TicksPerSecond, _world, new[] { dead }, out _, out _);
+            Forward(), FireTick, FireTick + SimulationRate.TicksPerSecond, _world, [dead], out _, out _);
 
         Assert.That(exploded, Is.False);
     }

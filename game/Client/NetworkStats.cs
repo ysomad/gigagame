@@ -1,8 +1,8 @@
+using System;
+
 using Game.Net.Messages;
 using Game.Net.Ping;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Client;
 

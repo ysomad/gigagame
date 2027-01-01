@@ -1,10 +1,10 @@
+using System;
+
 using Game.Combat;
 using Game.Combat.Weapons;
 using Game.Combat.Weapons.Skills;
 using Game.Settings;
 using Game.Simulation;
-
-using System;
 
 using Godot;
 
@@ -25,7 +25,7 @@ public partial class WeaponPanel : VBoxContainer
     private Row _secondary = null!;
     private Ability _skill = null!;
     private Ability _strike = null!;
-    private Texture2D?[] _skillIcons = Array.Empty<Texture2D?>();
+    private Texture2D?[] _skillIcons = [];
     private WeaponId? _shownHeld;
     private WeaponId? _shownHolstered;
     private bool _shownHasHolstered;
@@ -80,7 +80,7 @@ public partial class WeaponPanel : VBoxContainer
         }
     }
 
-    private void Fill(Row row, WeaponId weapon, float opacity)
+    private static void Fill(Row row, WeaponId weapon, float opacity)
     {
         row.Line.Visible = true;
         row.Line.Modulate = new Color(1f, 1f, 1f, opacity);

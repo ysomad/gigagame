@@ -1,10 +1,10 @@
-using Game.Client;
-using Game.Simulation;
-using Game.Simulation.Packing;
-
 using System;
 using System.Globalization;
 using System.Text;
+
+using Game.Client;
+using Game.Simulation;
+using Game.Simulation.Packing;
 
 using Godot;
 
@@ -23,22 +23,22 @@ public partial class DebugOverlay : CanvasLayer
     private const string TextRowFormat = "{0,-30}{1}\n";
 
     private static readonly string[] Rows =
-    {
+    [
         MonitorIds.Ping, MonitorIds.Jitter, MonitorIds.SnapshotLoss, MonitorIds.InKilobytes,
         MonitorIds.OutKilobytes, MonitorIds.InputSlack, MonitorIds.TimeScale, MonitorIds.Corrections,
         MonitorIds.LastCorrection, MonitorIds.InterpolationDelay, MonitorIds.Speed, MonitorIds.OnGround,
         MonitorIds.GcGen0, MonitorIds.GcGen1, MonitorIds.GcGen2, MonitorIds.AllocatedPerFrame,
         MonitorIds.ServerTick, MonitorIds.ServerWorstFrame, MonitorIds.ServerTicksPerSecond,
         MonitorIds.ServerPlayers, MonitorIds.ServerInKilobytes, MonitorIds.ServerOutKilobytes,
-    };
+    ];
 
     private static readonly Viewport.DebugDrawEnum[] DrawModes =
-    {
+    [
         Viewport.DebugDrawEnum.Disabled,
         Viewport.DebugDrawEnum.Wireframe,
         Viewport.DebugDrawEnum.Overdraw,
         Viewport.DebugDrawEnum.Unshaded,
-    };
+    ];
 
     private readonly ClientSession _session;
     private readonly bool _startsVisible;
@@ -65,7 +65,7 @@ public partial class DebugOverlay : CanvasLayer
     public override void _Ready()
     {
         Layer = 100;
-        var font = new SystemFont { FontNames = new[] { "Menlo", "Consolas", "monospace" } };
+        var font = new SystemFont { FontNames = ["Menlo", "Consolas", "monospace"] };
         _label.AddThemeFontOverride("font", font);
         _label.AddThemeFontSizeOverride("font_size", FontSize);
         _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat

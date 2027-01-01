@@ -1,10 +1,10 @@
+using System;
+
 using Game.Net.LinkSim;
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Simulation;
 using Game.Tests.Fakes;
-
-using System;
 
 using NUnit.Framework;
 
@@ -28,7 +28,7 @@ public class LaggedTransportTests
     public void DelaysBothDirections()
     {
         var lagged = Create(LinkConditions.FromPing(100, 0, 0));
-        lagged.Send(1, Channel.Unreliable, new byte[] { 7 });
+        lagged.Send(1, Channel.Unreliable, [7]);
         lagged.Poll();
         Assert.That(_remote.TryReceive(_buffer, out _), Is.False);
 
@@ -37,7 +37,7 @@ public class LaggedTransportTests
         Assert.That(_remote.TryReceive(_buffer, out var packet), Is.True);
         Assert.That(packet.Length, Is.EqualTo(1));
 
-        _remote.Send(_remotePeer, Channel.Unreliable, new byte[] { 8 });
+        _remote.Send(_remotePeer, Channel.Unreliable, [8]);
         lagged.Poll();
         Assert.That(lagged.TryReceive(_buffer, out _), Is.False);
         _time.NowSeconds += 0.05;
@@ -52,7 +52,7 @@ public class LaggedTransportTests
         var received = 0;
         for (var i = 0; i < sent; i++)
         {
-            lagged.Send(1, Channel.Unreliable, new byte[] { 1 });
+            lagged.Send(1, Channel.Unreliable, [1]);
             lagged.Poll();
             received += Drain(_remote);
         }
@@ -66,7 +66,7 @@ public class LaggedTransportTests
         var lagged = Create(new LinkConditions(0.05, 0.04, 1f));
         for (var i = 0; i < 100; i++)
         {
-            lagged.Send(1, Channel.Reliable, new[] { (byte)i });
+            lagged.Send(1, Channel.Reliable, [(byte)i]);
             _time.NowSeconds += 0.001;
         }
 
@@ -95,7 +95,7 @@ public class LaggedTransportTests
         return lagged;
     }
 
-    private int Drain(ITransport transport)
+    private int Drain(MemoryTransport transport)
     {
         var count = 0;
         while (transport.TryReceive(_buffer.AsSpan(), out _))

@@ -1,7 +1,7 @@
+using System;
+
 using Game.Simulation;
 using Game.Simulation.Poses;
-
-using System;
 
 using Godot;
 
@@ -15,7 +15,7 @@ namespace Game.Combat.Hits;
 public sealed class HitboxCache
 {
     private readonly bool[] _posed;
-    private Vector3[] _ends = Array.Empty<Vector3>();
+    private Vector3[] _ends = [];
     private int _stride;
 
     public HitboxCache(int maxTargets)
@@ -29,7 +29,7 @@ public sealed class HitboxCache
         var stride = _stride;
         for (var i = 0; i < targets.Length; i++)
         {
-            stride = Math.Max(stride, PoseBank.For(targets[i].Body).CapsuleCount * 2);
+            stride = Math.Max(stride, PoseBank.Current.CapsuleCount * 2);
         }
 
         if (stride != _stride || _ends.Length < stride * _posed.Length)

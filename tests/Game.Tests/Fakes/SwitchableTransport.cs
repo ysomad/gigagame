@@ -1,6 +1,6 @@
-using Game.Net.Transport;
-
 using System;
+
+using Game.Net.Transport;
 
 namespace Game.Tests.Fakes;
 

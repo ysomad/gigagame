@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.AssaultRifle1;
 
 /// <summary>Automatic all-rounder.</summary>
 public static class AssaultRifle1

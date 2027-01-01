@@ -18,10 +18,10 @@ public static class Resolutions
 
     /// <summary>16:9 and 16:10 sizes; the screen's own size is added in the fullscreen modes.</summary>
     public static readonly Vector2I[] Presets =
-    {
+    [
         new(1280, 720), new(1366, 768), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160),
         new(1280, 800), new(1440, 900), new(1680, 1050), new(1920, 1200), new(2560, 1600),
-    };
+    ];
 
     /// <summary>
     /// Fills <paramref name="into"/> with the resolutions offered in <paramref name="mode"/>, smallest first:
@@ -58,7 +58,7 @@ public static class Resolutions
     /// </summary>
     public static Vector2I Nearest(Vector2I wanted, List<Vector2I> choices)
     {
-        var best = choices[choices.Count - 1];
+        var best = choices[^1];
         if (wanted == Vector2I.Zero)
         {
             return best;

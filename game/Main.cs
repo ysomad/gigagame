@@ -1,3 +1,5 @@
+using System;
+
 using Game.Assets;
 using Game.Client;
 using Game.Combat.Weapons;
@@ -14,8 +16,6 @@ using Game.Simulation;
 using Game.Simulation.Poses;
 using Game.Tools;
 using Game.UI;
-
-using System;
 
 using Godot;
 
@@ -53,12 +53,9 @@ public partial class Main : Node
         }
 
         // Before any session: the hitbox poses go into the tuning hash.
-        foreach (var body in Enum.GetValues<BodyId>())
+        if (PoseBaker.TryBake(this) is { } poses)
         {
-            if (PoseBaker.TryBake(this, body) is { } poses)
-            {
-                PoseBank.Use(body, poses);
-            }
+            PoseBank.Use(poses);
         }
 
         if (options.IsPoseCheck)

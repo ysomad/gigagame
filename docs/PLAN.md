@@ -30,7 +30,7 @@ Art style is undecided; default CC0 models for now.
 
 - **Engine:** Godot 4.8 .NET, one project for client and dedicated server (selected with `--server` or the `dedicated_server` feature tag).
 - **Code:** one Godot C# project. The simulation is plain classes and structs that use Godot math types but hold no nodes, so plain NUnit tests run it; Godot nodes run and draw it. Physics is Jolt, built into Godot since 4.4; the simulation reaches it only through its own `IPhysicsWorld` interface (shape casts, ray casts, overlaps). Players move kinematically with shape casts, so prediction can re-simulate ticks without stepping the physics world. Feel and balance numbers are resources edited in the inspector.
-- **Maps:** every scene in `game/Maps/` is a map; the server plays one and tells joining clients which. For now: `Boxyard`. Picked in the lobby (milestone 5).
+- **Maps:** every scene in `game/Maps/` is a map; the server plays one and tells joining clients which. For now only `Boxyard`. Picked in the lobby (milestone 5).
 - **Netcode:** clients send inputs and the server simulates. Clients predict their own player and correct when the server disagrees. Other players are smoothed between snapshots. The server rewinds hitboxes to judge hits fairly under lag.
 - **Tick:** always 128 Hz simulation, 64 Hz snapshots (every second tick). One constant in `SimulationRate`; client and server use the same.
 - **Transport:** Godot ENet behind our own `ITransport` interface. Unreliable channel for inputs and snapshots, reliable channel for events. Can be swapped if garbage-collection hitches show up.

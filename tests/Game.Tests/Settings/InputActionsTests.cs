@@ -1,15 +1,15 @@
-using Game.Settings;
-using Game.Tests.Engine;
-
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
+
+using Game.Settings;
+using Game.Tests.Engine;
 
 using NUnit.Framework;
 
 namespace Game.Tests.Settings;
 
-public class InputActionsTests
+public partial class InputActionsTests
 {
     /// <summary>
     /// An action missing from project.godot is never pressed, without a word. Reads the field names, not their
@@ -23,8 +23,11 @@ public class InputActionsTests
         Assert.That(fields, Is.Not.Empty);
         foreach (var field in fields)
         {
-            var action = Regex.Replace(field.Name, "(?<=[a-z0-9])([A-Z])", "_$1").ToLowerInvariant();
+            var action = WordStart().Replace(field.Name, "_$1").ToLowerInvariant();
             Assert.That(project, Does.Contain($"\n{action}={{"), field.Name);
         }
     }
+
+    [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]
+    private static partial Regex WordStart();
 }

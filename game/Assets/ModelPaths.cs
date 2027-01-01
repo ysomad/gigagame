@@ -22,10 +22,10 @@ public static class ModelPaths
     /// a clash of names, the earlier file wins. Both mannequins share the rig, so every clip plays on both.
     /// </summary>
     public static readonly string[] Animations =
-    {
+    [
         Library + "UAL1_Standard.glb",
         Library + "UAL2_Standard.glb",
-    };
+    ];
 
     private const string GunsFolder = "res://Combat/Weapons/Guns/";
 
@@ -41,7 +41,8 @@ public static class ModelPaths
     public static string GunModel(WeaponId id) => GunFolder(id) + "Model.tscn";
 
     /// <summary>
-    /// Every gun in first person, one child each: wrists on it and the eye at the hip; see <see cref="ViewmodelSetup"/>.
+    /// Every gun in first person, one child each: wrists on it and the eye at the hip; see
+    /// <see cref="ViewmodelSetup"/>.
     /// </summary>
     public const string ViewmodelScene = "res://Combat/Weapons/Viewmodel.tscn";
 
@@ -66,13 +67,13 @@ public static class ModelPaths
     };
 
     /// <summary>
-    /// The body's hitbox capsules placed on its bones by eye, one scene per body; see <see cref="Hitbox"/>.
+    /// The hitbox capsules placed by eye on the bones of <see cref="HitboxBody"/>'s character, one rig for every
+    /// character, so all are hit alike; see <see cref="Characters.Hitbox"/>.
     /// </summary>
-    public static string HitboxRig(BodyId body) => body switch
-    {
-        BodyId.Female => "res://Assets/HitboxRigFemale.tscn",
-        _ => "res://Assets/HitboxRigMale.tscn",
-    };
+    public const string HitboxRig = "res://Characters/HitboxRig.tscn";
+
+    /// <summary>The body whose character the hitbox rig is placed on: drawn, it matches the hitboxes exactly.</summary>
+    public const BodyId HitboxBody = BodyId.Male;
 
     public const string HipsBone = "Hips";
     public const string SpineBone = "Spine";
@@ -95,14 +96,14 @@ public static class ModelPaths
     public const string RightUpperLegBone = "RightUpperLeg";
     public const string RightFootBone = "RightFoot";
 
-    private static string[][] FingerBones(string side) => new[]
-    {
-        new[] { side + "ThumbMetacarpal", side + "ThumbProximal", side + "ThumbDistal" },
-        new[] { side + "IndexProximal", side + "IndexIntermediate", side + "IndexDistal" },
-        new[] { side + "MiddleProximal", side + "MiddleIntermediate", side + "MiddleDistal" },
-        new[] { side + "RingProximal", side + "RingIntermediate", side + "RingDistal" },
-        new[] { side + "LittleProximal", side + "LittleIntermediate", side + "LittleDistal" },
-    };
+    private static string[][] FingerBones(string side) =>
+    [
+        [side + "ThumbMetacarpal", side + "ThumbProximal", side + "ThumbDistal"],
+        [side + "IndexProximal", side + "IndexIntermediate", side + "IndexDistal"],
+        [side + "MiddleProximal", side + "MiddleIntermediate", side + "MiddleDistal"],
+        [side + "RingProximal", side + "RingIntermediate", side + "RingDistal"],
+        [side + "LittleProximal", side + "LittleIntermediate", side + "LittleDistal"],
+    ];
 
     public const string RunClip = "Jog_Fwd";
     public const string JumpStartClip = "NinjaJump_Start";
@@ -129,13 +130,13 @@ public static class ModelPaths
     /// Held poses that need looping set by hand. Clips named <c>..._Loop</c> in the file are looped by the
     /// importer, which also drops that suffix: the names above are the imported ones.
     /// </summary>
-    public static readonly string[] HeldClips = { PistolAimClip };
+    public static readonly string[] HeldClips = [PistolAimClip];
 
     /// <summary>Every clip the game plays; a missing one is warned about at load.</summary>
     public static readonly string[] UsedClips =
-    {
+    [
         RunClip, JumpStartClip, JumpClip, JumpLandClip, CrouchIdleClip, CrouchMoveClip, PistolIdleClip,
         PistolAimClip, PistolReloadClip, SlideStartClip, SlideClip, SlideExitClip, DeathClip,
         GetUpClip, StrikeClip,
-    };
+    ];
 }

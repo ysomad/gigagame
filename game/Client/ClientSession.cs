@@ -1,3 +1,5 @@
+using System;
+
 using Game.Audio;
 using Game.Combat;
 using Game.Combat.Projectiles;
@@ -10,8 +12,6 @@ using Game.Net.Transport;
 using Game.Physics;
 using Game.Players;
 using Game.Simulation;
-
-using System;
 
 using Godot;
 

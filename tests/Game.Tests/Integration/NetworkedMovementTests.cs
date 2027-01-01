@@ -1,12 +1,13 @@
+using System;
+
 using Game.Client;
 using Game.Movement;
 using Game.Net.LinkSim;
 using Game.Simulation;
 using Game.Tests.Fakes;
 
-using System;
-
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Integration;

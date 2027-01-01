@@ -1,7 +1,7 @@
+using System;
+
 using Game.Combat.Hits;
 using Game.Movement;
-
-using System;
 
 using Godot;
 
@@ -13,10 +13,10 @@ namespace Game.Simulation.Poses;
 /// evenly spaced frames. A pose blends them the way the animation mixer does (places lerped, turns slerped,
 /// then down the chain), so the capsules are where the drawn body is. Also each clip's length
 /// and its stride. Space is the character's: feet at the origin, y up, facing -Z, at real size.
-/// Each body (<see cref="BodyId"/>) has its own. The game fills them from the characters' rigs at start
-/// (<c>PoseBaker</c>) and sets them with <see cref="Use"/>; until then, and in tests, <see cref="For"/> gives a
-/// still body built from the hull (<see cref="CreateDefault"/>). Server and client bake the same rigs; baked by
-/// the engine, the last bits may differ between platforms, so the banks are not in the tuning hash.
+/// One for every character (<see cref="BodyId"/>), so all are hit alike and walk at the same rate. The game fills it
+/// from the hitbox rig at start (<c>PoseBaker</c>) and sets it with <see cref="Use"/>; until then, and in tests,
+/// <see cref="Current"/> is a still body built from the hull (<see cref="CreateDefault"/>). Server and client bake the
+/// same rig; baked by the engine, the last bits may differ between platforms, so the bank is not in the tuning hash.
 /// </summary>
 public sealed class PoseBank
 {
@@ -98,20 +98,19 @@ public sealed class PoseBank
         _boundsMax = new Vector3[ClipCount];
     }
 
-    private static readonly PoseBank[] Banks = CreateDefaults();
 
     private int BoneCount => _parents.Length;
 
     public int CapsuleCount => _parts.Length;
 
-    /// <summary>The bank the simulation plays <paramref name="body"/> with.</summary>
-    public static PoseBank For(BodyId body) => Banks[(int)body];
+    /// <summary>The bank the simulation plays every character with.</summary>
+    public static PoseBank Current { get; private set; } = CreateDefault();
 
-    /// <summary>Sets <paramref name="body"/>'s bank for the process, once at start, before any tick.</summary>
-    public static void Use(BodyId body, PoseBank bank)
+    /// <summary>Sets the bank for the process, once at start, before any tick.</summary>
+    public static void Use(PoseBank bank)
     {
         bank.CheckComplete();
-        Banks[(int)body] = bank;
+        Current = bank;
     }
 
 
@@ -269,13 +268,6 @@ public sealed class PoseBank
         }
 
         return bank;
-    }
-
-    private static PoseBank[] CreateDefaults()
-    {
-        var banks = new PoseBank[Enum.GetValues<BodyId>().Length];
-        Array.Fill(banks, CreateDefault());
-        return banks;
     }
 
     private static BankCapsule Upright(BodyPart part, int bone, float center, float halfLength, float radius) =>

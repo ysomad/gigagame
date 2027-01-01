@@ -1,8 +1,8 @@
-using Game.Maps;
-using Game.Movement;
-
 using System;
 using System.Collections.Generic;
+
+using Game.Maps;
+using Game.Movement;
 
 using Godot;
 
@@ -24,7 +24,7 @@ public partial class MapCheck : Node3D
     /// <summary>Kept clear under the hull, so the ground it stands on is not counted as overlapping.</summary>
     private const float HullLift = 0.02f;
 
-    private readonly List<string> _failures = new();
+    private readonly List<string> _failures = [];
 
     public override async void _Ready()
     {

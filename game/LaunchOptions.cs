@@ -1,11 +1,11 @@
+using System;
+using System.Globalization;
+
 using Game.Net.LinkSim;
 using Game.Net.Transport;
 using Game.Players;
 using Game.Server;
 using Game.Simulation;
-
-using System;
-using System.Globalization;
 
 using Godot;
 
@@ -57,7 +57,9 @@ public sealed class LaunchOptions
     /// <summary>Check the drawn body against the hitbox poses, print, quit with 1 on failure.</summary>
     public bool IsPoseCheck { get; private set; }
 
-    /// <summary>Check every gun's viewmodel and worldmodel and where they put the hands, print, quit with 1 on failure.</summary>
+    /// <summary>
+    /// Check every gun's viewmodel and worldmodel and where they put the hands, print, quit with 1 on failure.
+    /// </summary>
     public bool IsWeaponSetupCheck { get; private set; }
 
     /// <summary>Check every map's spawns and pickups against its geometry, print, quit with 1 on failure.</summary>

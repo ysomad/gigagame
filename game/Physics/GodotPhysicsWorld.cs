@@ -29,7 +29,10 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
         {
             _casts[i] = new ShapeCast3D
             {
-                Enabled = false, TopLevel = true, Shape = ToGodot(shapes[i]), MaxResults = 1,
+                Enabled = false,
+                TopLevel = true,
+                Shape = ToGodot(shapes[i]),
+                MaxResults = 1,
                 CollisionMask = CollisionLayers.World,
             };
             _castMasks[i] = CollisionLayers.World;
@@ -133,6 +136,6 @@ public partial class GodotPhysicsWorld : Node3D, IPhysicsWorld
         throw new ArgumentException("Shape was not given to the constructor.", nameof(shape));
     }
 
-    private static Shape3D ToGodot(in ShapeDescription shape) => new BoxShape3D { Size = shape.HalfExtents * 2f };
+    private static BoxShape3D ToGodot(in ShapeDescription shape) => new() { Size = shape.HalfExtents * 2f };
 
 }

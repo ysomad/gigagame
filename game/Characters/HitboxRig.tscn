@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://6fn4ox1j88x4"]
 
 [ext_resource type="PackedScene" uid="uid://f5mpbp7iuwa7" path="res://Models/Quaternius/UniversalAnimationLibrary2/UAL2_Standard.glb" id="1_character"]
-[ext_resource type="Script" uid="uid://diyesu1ykt3yq" path="res://Assets/Hitbox.cs" id="2_hitbox"]
+[ext_resource type="Script" uid="uid://diyesu1ykt3yq" path="res://Characters/Hitbox.cs" id="2_hitbox"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_Head"]
 radius = 0.1615
@@ -71,7 +71,7 @@ height = 0.6519
 radius = 0.1446
 height = 0.4797
 
-[node name="HitboxRigMale" type="Node3D" unique_id=2110691088]
+[node name="HitboxRig" type="Node3D" unique_id=2110691088]
 
 [node name="Character" parent="." unique_id=758609348 instance=ExtResource("1_character")]
 

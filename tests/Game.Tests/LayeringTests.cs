@@ -1,8 +1,8 @@
-using Game.Tests.Engine;
-
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
+
+using Game.Tests.Engine;
 
 using NUnit.Framework;
 
@@ -13,14 +13,15 @@ namespace Game.Tests;
 /// (and the composition roots and debug views above them) know about <c>Game.Client</c> or <c>Game.Server</c>.
 /// Reads the sources: a const read from a session class is inlined and invisible to reflection.
 /// </summary>
-public class LayeringTests
+public partial class LayeringTests
 {
     private static readonly string[] SessionFree =
-    {
+    [
         "Simulation", "Movement", "Combat", "Physics", "Maps", "Players", "Characters", "Effects", "Controls", "Net",
-    };
+    ];
 
-    private static readonly Regex SessionReference = new(@"\bGame\.(Client|Server)\b");
+    [GeneratedRegex(@"\bGame\.(Client|Server)\b")]
+    private static partial Regex SessionReference();
 
     [Test]
     public void RulesEntitiesDrawingAndWireNeverReferenceASession()
@@ -32,7 +33,7 @@ public class LayeringTests
             var files = Directory.EnumerateFiles(Path.Combine(game, folder), "*.cs", SearchOption.AllDirectories);
             foreach (var file in files)
             {
-                if (SessionReference.IsMatch(File.ReadAllText(file)))
+                if (SessionReference().IsMatch(File.ReadAllText(file)))
                 {
                     offenders.Add(Path.GetRelativePath(game, file));
                 }

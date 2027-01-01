@@ -1,9 +1,9 @@
+using System;
+
 using Game.Combat.Hits;
 using Game.Combat.Weapons;
 using Game.Combat.Weapons.Skills;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Combat;
 

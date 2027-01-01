@@ -1,9 +1,9 @@
+using System;
+using System.Reflection;
+
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation;
-
-using System;
-using System.Reflection;
 
 using NUnit.Framework;
 
@@ -13,14 +13,14 @@ namespace Game.Tests.Simulation;
 public class TuningTests
 {
     private static readonly (Type Settings, Type Resource)[] Pairs =
-    {
+    [
         (typeof(MovementSettings), typeof(MovementTuning)),
         (typeof(WeaponSettings), typeof(WeaponTuning)),
         (typeof(WeaponStats), typeof(WeaponStatsTuning)),
-    };
+    ];
 
     /// <summary>Resource properties that say what is tuned rather than tune a number.</summary>
-    private static readonly string[] NotSettings = { nameof(WeaponTuning.Weapons), nameof(WeaponStatsTuning.Weapon) };
+    private static readonly string[] NotSettings = [nameof(WeaponTuning.Weapons), nameof(WeaponStatsTuning.Weapon)];
 
     [Test]
     public void EveryTunableSettingHasAnExportedResourceProperty()

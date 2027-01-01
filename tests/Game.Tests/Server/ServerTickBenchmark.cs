@@ -1,11 +1,11 @@
+using System;
+using System.Diagnostics;
+
 using Game.Combat.Pickups;
 using Game.Combat.Weapons;
 using Game.Net.LinkSim;
 using Game.Simulation;
 using Game.Tests.Fakes;
-
-using System;
-using System.Diagnostics;
 
 using NUnit.Framework;
 
@@ -29,7 +29,7 @@ public class ServerTickBenchmark
     {
         var match = new MatchHarness(
             MatchLimits.MaxPlayers, LinkConditions.FromPing(100, 5, 2f), rockets ? Launchers() : null);
-        SetInputs(match, 0, rockets);
+        SetInputs(match, 0);
         match.RunSeconds(WarmupSeconds);
 
         var ticks = MeasuredSeconds * SimulationRate.TicksPerSecond;
@@ -38,7 +38,7 @@ public class ServerTickBenchmark
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < ticks; i++)
         {
-            SetInputs(match, i, rockets);
+            SetInputs(match, i);
             match.Time.NowSeconds += SimulationRate.TickDt;
             var started = Stopwatch.GetTimestamp();
             match.Server.Tick();
@@ -57,9 +57,10 @@ public class ServerTickBenchmark
     }
 
     /// <summary>Everyone runs and turns, fires a press every few ticks, crouches now and then, and half hold
-    /// Slide with a short gap each second, so the press after it slides; with rockets, launchers are taken on touch.
+    /// Slide with a short gap each second, so the press after it slides. With rockets the
+    /// launchers lying on the spawns are taken on touch.
     /// </summary>
-    private static void SetInputs(MatchHarness match, int tick, bool rockets)
+    private static void SetInputs(MatchHarness match, int tick)
     {
         for (var i = 0; i < MatchLimits.MaxPlayers; i++)
         {

@@ -24,7 +24,11 @@ public class PlayerInterpolationTests
         var from = State(new PlayerPose { Clip = PoseClip.Idle, Phase = 30000 });
         var to = State(new PlayerPose
         {
-            Clip = PoseClip.Run, Phase = 512, FromClip = PoseClip.Idle, FromPhase = 30000, BlendTicks = 19,
+            Clip = PoseClip.Run,
+            Phase = 512,
+            FromClip = PoseClip.Idle,
+            FromPhase = 30000,
+            BlendTicks = 19,
         });
 
         Assert.That(PlayerInterpolation.Lerp(from, to, 0.5f).Pose, Is.EqualTo(to.Pose));
@@ -35,7 +39,11 @@ public class PlayerInterpolationTests
     {
         var from = State(new PlayerPose
         {
-            Clip = PoseClip.Run, Phase = 512, FromClip = PoseClip.Idle, FromPhase = 300, BlendTicks = 10,
+            Clip = PoseClip.Run,
+            Phase = 512,
+            FromClip = PoseClip.Idle,
+            FromPhase = 300,
+            BlendTicks = 10,
         });
         var to = from;
         var pose = to.Pose;

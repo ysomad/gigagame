@@ -1,7 +1,7 @@
+using System;
+
 using Game.Simulation;
 using Game.Simulation.Packing;
-
-using System;
 
 using NUnit.Framework;
 
@@ -41,7 +41,7 @@ public class PlayerInputTests
     public void AllHoldsEveryButton()
     {
         var every = InputButtons.None;
-        foreach (var name in Enum.GetNames(typeof(InputButtons)))
+        foreach (var name in Enum.GetNames<InputButtons>())
         {
             if (name != nameof(InputButtons.All))
             {

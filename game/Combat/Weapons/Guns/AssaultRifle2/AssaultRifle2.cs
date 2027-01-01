@@ -3,7 +3,7 @@ using Game.UI;
 
 using Godot;
 
-namespace Game.Combat.Weapons.Guns;
+namespace Game.Combat.Weapons.Guns.AssaultRifle2;
 
 /// <summary>Automatic battle rifle: as fast as the assault rifle and harder-hitting.</summary>
 public static class AssaultRifle2

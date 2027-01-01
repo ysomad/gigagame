@@ -1,8 +1,8 @@
+using System;
+
 using Game.Combat.Scores;
 using Game.Net.Protocol;
 using Game.Simulation;
-
-using System;
 
 namespace Game.Net.Messages;
 

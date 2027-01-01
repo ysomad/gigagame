@@ -1,6 +1,7 @@
 using Game.Combat.Hits;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Hits;

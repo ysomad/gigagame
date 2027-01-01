@@ -20,42 +20,14 @@ namespace Game.Characters;
 /// </summary>
 public partial class Viewmodel : Node3D
 {
-    /// <summary>What is left of bob, sway and kick with the sights up, so the aim stays steady.</summary>
-    private const float ScopedMotion = 0.25f;
-
-    /// <summary>Scoped, the kick goes straight back along the view axis, so the sights stay centered.</summary>
-    private static readonly Vector3 ScopedKickOffset = new(0f, 0f, 0.035f);
-
-    /// <summary>Scoped, the muzzle rises this part of the hip kick, turning about the rear sight.</summary>
-    private const float ScopedKickPitch = 0.6f;
-
     // A strike is a kick, drawn by the own body (the clip others see); the gun stays still. As parts of its time: the
     // leg drives out until the impact, then draws back while the camera's jolt, if it struck someone, dies away.
     private const float StrikeThrustEnd = 0.3f;
     private const float StrikeImpactEnd = 0.7f;
 
-    private const float BobHeight = 0.012f;
-    private const float BobSide = 0.015f;
-
-    /// <summary>
-    /// Metres between steps the bob guesses between footsteps; each one sets it right (<see cref="Step"/>).
-    /// </summary>
-    private const float BobStepDistance = 2.4f;
     private const float SwayPerRadianPerSecond = 0.02f;
     private const float SwayLimit = 0.08f;
     private const float SettlePerSecond = 12f;
-
-    // Reload, as parts of its time: dip in, hold low (the magazine goes in with a bump), rack, back up.
-    private const float DipInEnd = 0.2f;
-    private const float MagazineInStart = 0.5f;
-    private const float MagazineInEnd = 0.62f;
-    private const float RackStart = 0.78f;
-    private const float RackEnd = 0.9f;
-    private const float DipOutStart = 0.75f;
-    private const float DipOutEnd = 0.95f;
-    private const float MagazineBump = 0.03f;
-    private const float RackBack = 0.035f;
-    private const float RackPitch = 0.15f;
 
     private readonly Node3D _rig = new() { Name = "Rig" };
     private readonly ViewmodelArms _arms = new() { Name = "Arms" };
@@ -137,26 +109,31 @@ public partial class Viewmodel : Node3D
             Take(own.Weapon);
         }
 
-        Pose(PlayerCombat.ReloadProgress(own, tick), scope);
-        _cycleLeft -= delta;
-        _drawLeft -= delta;
         Bob(own, onGround, delta);
         Sway(look, delta);
-        var kick = _kickLeft > 0f ? Mathf.Ease(_kickLeft / _motion.KickSeconds, 2f) : 0f;
+        var moment = new ViewmodelMoment
+        {
+            Reload = PlayerCombat.ReloadProgress(own, tick),
+            Cycle = CycleProgress(),
+            Draw = DrawProgress(),
+            Kick = _kickLeft > 0f ? _kickLeft / _motion.KickSeconds : 0f,
+            BobPhase = _bobPhase,
+            BobWeight = _bobWeight,
+            Sway = _sway,
+            Scope = scope,
+        };
+        _cycleLeft -= delta;
+        _drawLeft -= delta;
         _kickLeft -= delta;
-        var bob = new Vector3(
-            Mathf.Sin(_bobPhase) * BobSide, -Mathf.Abs(Mathf.Cos(_bobPhase)) * BobHeight, 0f) * _bobWeight;
-        var motion = Mathf.Lerp(1f, ScopedMotion, scope);
         _strikeLeft -= delta;
         _lateImpactLeft -= delta;
-        var offset = _motion.KickOffset.Lerp(ScopedKickOffset, scope) * kick + bob * motion;
-        var pivot = new Vector3(0f, 0f, -_setup.SightDistance) * scope;
-        var kickPitch = _motion.KickPitch * kick * Mathf.Lerp(1f, ScopedKickPitch, scope);
-        var kickTurn = new Basis(Vector3.Right, kickPitch);
-        var sway = Basis.FromEuler(new Vector3(_sway.Y, _sway.X, 0f) * motion);
-        _rig.Transform = new Transform3D(Basis.Identity, offset)
-            * new Transform3D(kickTurn, pivot - kickTurn * pivot)
-            * new Transform3D(sway, Vector3.Zero);
+        var weapon = Weapon.Of(_weaponId);
+        var scoped = ViewmodelPose.Scoped(
+            weapon.RearSight, weapon.FrontSight, _setup.SightDistance, _setup.Gun.Transform);
+        _setup.Transform = ViewmodelPose.Held(_motion, _setup.Hip, scoped, moment);
+        _setup.LeftHand?.Position = ViewmodelPose.LeftHand(_motion, _leftHandRest, moment);
+
+        _rig.Transform = ViewmodelPose.Rig(_motion, _setup.SightDistance, moment);
         _arms.Follow();
         Dress(color);
     }
@@ -186,7 +163,7 @@ public partial class Viewmodel : Node3D
     }
 
     /// <summary>Seconds from the start of a strike to its impact, the end of the thrust.</summary>
-    public float StrikeImpactSeconds =>
+    public static float StrikeImpactSeconds =>
         Mathf.Max(SimulationRate.ToSeconds(WeaponSettings.StrikeRecoveryTicks), 0.05f) * StrikeThrustEnd;
 
     /// <summary>The server says the own strike landed though it looked like a miss: the jolt comes now.</summary>
@@ -245,10 +222,7 @@ public partial class Viewmodel : Node3D
     {
         foreach (var setup in _setups)
         {
-            if (setup != null)
-            {
-                setup.Visible = setup == _setup;
-            }
+            setup?.Visible = setup == _setup;
         }
     }
 
@@ -272,10 +246,7 @@ public partial class Viewmodel : Node3D
     /// <summary>Takes <paramref name="weapon"/> in hand: its viewmodel, its eye at the view.</summary>
     private void Take(WeaponId weapon)
     {
-        if (_setup != null)
-        {
-            _setup.Visible = false;
-        }
+        _setup?.Visible = false;
 
         _weaponId = weapon;
         var setup = SetupOf(weapon);
@@ -308,48 +279,6 @@ public partial class Viewmodel : Node3D
     /// <summary>1 as the weapon is taken in hand, down to 0 once it is up.</summary>
     private float DrawProgress() => _drawLeft > 0f && _drawSeconds > 0f ? _drawLeft / _drawSeconds : 0f;
 
-    /// <summary>
-    /// The gun's place for a reload <paramref name="reload"/> through, 0 to 1: at the hip or, <paramref name="scope"/>
-    /// of the way, at the eye; worked between shots, lowered while drawn. A pump slides the left hand along the gun.
-    /// </summary>
-    private void Pose(float reload, float scope)
-    {
-        var low = Mathf.SmoothStep(0f, DipInEnd, reload) * (1f - Mathf.SmoothStep(DipOutStart, DipOutEnd, reload));
-        var bump = Pulse(reload, MagazineInStart, MagazineInEnd);
-        var rack = Pulse(reload, RackStart, RackEnd);
-        var worked = Pulse(CycleProgress(), _motion.CycleStart, _motion.CycleEnd);
-        var drawn = Mathf.Ease(DrawProgress(), 2f);
-        var held = _setup.Hip.InterpolateWith(ScopedPose(), scope);
-        var offset = _motion.ReloadDip * low + new Vector3(0f, MagazineBump * bump, RackBack * rack)
-            + _motion.CycleOffset * worked + _motion.DrawDrop * drawn;
-        var tilt = Basis.FromEuler(_motion.ReloadTilt * low + new Vector3(RackPitch * rack, 0f, 0f)
-            + _motion.CycleTurn * worked + _motion.DrawTilt * drawn);
-        _setup.Transform = new Transform3D(held.Basis * tilt, held.Origin + offset);
-        if (_setup.LeftHand != null)
-        {
-            _setup.LeftHand.Position = _leftHandRest + _motion.LeftHandCycle * worked;
-        }
-    }
-
-    /// <summary>
-    /// The gun scoped: the line from its rear sight to its front sight on the view axis, pointing ahead, the rear
-    /// sight the viewmodel's sight distance ahead of the eye, so the sights sit on the screen's center whatever the field
-    /// of view. The viewmodel's pose: the gun may sit off its origin.
-    /// </summary>
-    private Transform3D ScopedPose()
-    {
-        var weapon = Weapon.Of(_weaponId);
-        var back = (weapon.RearSight - weapon.FrontSight).Normalized();
-        var right = Vector3.Up.Cross(back).Normalized();
-        var turn = new Basis(right, back.Cross(right), back).Transposed();
-        var gun = new Transform3D(turn, new Vector3(0f, 0f, -_setup.SightDistance) - turn * weapon.RearSight);
-        return gun * _setup.Gun.Transform.AffineInverse();
-    }
-
-    /// <summary>A bump from 0 up to 1 and back between <paramref name="start"/> and <paramref name="end"/>.</summary>
-    private static float Pulse(float progress, float start, float end) =>
-        progress > start && progress < end ? Mathf.Sin(Mathf.Pi * (progress - start) / (end - start)) : 0f;
-
     /// <summary>A dip each step and a sway every two, at the footstep rhythm, faded in and out.</summary>
     private void Bob(in PlayerState own, bool onGround, float delta)
     {
@@ -357,7 +286,7 @@ public partial class Viewmodel : Node3D
         var walking = onGround && own.Stance != Stance.Sliding;
         var weight = walking ? Mathf.Clamp(speed / MovementSettings.WalkSpeed, 0f, 1f) : 0f;
         _bobWeight = Mathf.Lerp(_bobWeight, weight, Settle(delta));
-        _bobPhase = Mathf.Wrap(_bobPhase + speed * delta * Mathf.Pi / BobStepDistance, 0f, Mathf.Tau);
+        _bobPhase = Mathf.Wrap(_bobPhase + speed * delta * Mathf.Pi / ViewmodelPose.BobStepDistance, 0f, Mathf.Tau);
     }
 
     /// <summary>The weapon trails the view: turning right swings it left a little, then it settles.</summary>

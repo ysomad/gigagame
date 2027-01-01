@@ -1,9 +1,9 @@
+using System;
+using System.Reflection;
+
 using Game.Combat.Weapons;
 using Game.Movement;
 using Game.Simulation.Poses;
-
-using System;
-using System.Reflection;
 
 namespace Game.Simulation;
 
@@ -14,7 +14,7 @@ namespace Game.Simulation;
 public static class Tuning
 {
     /// <summary>Settings classes whose tunable properties go into <see cref="Hash"/>.</summary>
-    private static readonly Type[] SettingsTypes = { typeof(MovementSettings), typeof(WeaponSettings) };
+    private static readonly Type[] SettingsTypes = [typeof(MovementSettings), typeof(WeaponSettings)];
 
     /// <summary>Applies the edited tuning resources; the composition root loads them.</summary>
     public static void Load(MovementTuning movement, WeaponTuning weapons)

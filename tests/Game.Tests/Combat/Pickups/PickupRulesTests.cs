@@ -4,6 +4,7 @@ using Game.Combat.Weapons;
 using Game.Simulation;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Pickups;

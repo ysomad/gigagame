@@ -1,8 +1,8 @@
-using Game.Combat.Pickups;
-using Game.Combat.Weapons;
-
 using System;
 using System.Collections.Generic;
+
+using Game.Combat.Pickups;
+using Game.Combat.Weapons;
 
 using Godot;
 

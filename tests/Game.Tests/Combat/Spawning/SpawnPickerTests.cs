@@ -2,6 +2,7 @@ using Game.Combat.Spawning;
 using Game.Simulation;
 
 using Godot;
+
 using NUnit.Framework;
 
 namespace Game.Tests.Combat.Spawning;
@@ -9,11 +10,11 @@ namespace Game.Tests.Combat.Spawning;
 public class SpawnPickerTests
 {
     private static readonly SpawnPoint[] Spawns =
-    {
+    [
         new(new Vector3(-10f, 0f, 0f), 0),
         new(new Vector3(0f, 0f, 0f), 0),
         new(new Vector3(10f, 0f, 0f), 0),
-    };
+    ];
 
     [Test]
     public void NearbyEnemiesDoNotSteerThePick()
@@ -45,7 +46,7 @@ public class SpawnPickerTests
             seen[SpawnPicker.Pick(Spawns, players, 3, SpawnPicker.NoSpawn, random)] = true;
         }
 
-        Assert.That(seen, Is.EqualTo(new[] { true, false, true }), "only the living other on spawn 1 blocks it");
+        Assert.That(seen, Is.EqualTo([true, false, true]), "only the living other on spawn 1 blocks it");
     }
 
     [Test]

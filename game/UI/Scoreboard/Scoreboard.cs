@@ -1,7 +1,7 @@
+using System;
+
 using Game.Combat.Scores;
 using Game.Simulation;
-
-using System;
 
 using Godot;
 

@@ -1,8 +1,8 @@
+using System;
+
 using Game.Net.Protocol;
 using Game.Net.Transport;
 using Game.Tests.Fakes;
-
-using System;
 
 using NUnit.Framework;
 

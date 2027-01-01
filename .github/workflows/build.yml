@@ -73,10 +73,10 @@ jobs:
           "$GODOT" --headless --path game --import
 
       - name: Build
-        run: dotnet build gigagame.slnx
+        run: dotnet build gigafrag.slnx
 
       - name: Test
-        run: dotnet test gigagame.slnx --no-build
+        run: dotnet test gigafrag.slnx --no-build
 
       - name: Export
         run: |
@@ -87,8 +87,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gigagame
-          path: export/gigagame-*
+          name: gigafrag
+          path: export/gigafrag-*
           if-no-files-found: error
 
   backend:
@@ -157,20 +157,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: gigagame
+          name: gigafrag
           path: dist
 
       - name: Smoke test Windows server and client
         shell: pwsh
         run: |
-          Expand-Archive (Get-Item dist/gigagame-server-windows-*.zip) -DestinationPath server
-          Expand-Archive (Get-Item dist/gigagame-windows-*.zip) -DestinationPath client
+          Expand-Archive (Get-Item dist/gigafrag-server-windows-*.zip) -DestinationPath server
+          Expand-Archive (Get-Item dist/gigafrag-windows-*.zip) -DestinationPath client
           # A release build flushes its log file only on errors; the client prints little once playing.
           "[application]`nrun/flush_stdout_on_print=true" | Set-Content client/override.cfg
-          $server = Start-Process server/gigagame-server.exe -PassThru `
+          $server = Start-Process server/gigafrag-server.exe -PassThru `
             -ArgumentList '--headless', '--log-file', "$PWD/server.log"
           Start-Sleep 5
-          $client = Start-Process client/gigagame.exe -PassThru -ArgumentList '--headless', '--log-file', `
+          $client = Start-Process client/gigafrag.exe -PassThru -ArgumentList '--headless', '--log-file', `
             "$PWD/client.log", '--', '--connect', '127.0.0.1', '--name', 'Smoke', '--sim-ping', '100', `
             '--sim-loss', '2'
           # The client warms up every model before it plays; the runner is slow. Then the link must hold.
@@ -209,7 +209,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: gigagame
+          name: gigafrag
           path: dist
 
       - name: Publish release

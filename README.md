@@ -1,4 +1,4 @@
-# gigagame
+# gigafrag
 
 Fast first-person PvP arena. Godot 4.8 .NET (C#), dedicated server, Go backend.
 Design and milestones: [docs/PLAN.md](docs/PLAN.md). Rules for code: [CLAUDE.md](CLAUDE.md).
@@ -23,8 +23,8 @@ Design and milestones: [docs/PLAN.md](docs/PLAN.md). Rules for code: [CLAUDE.md]
 ## Build and test
 
 ```bash
-dotnet build gigagame.slnx
-dotnet test gigagame.slnx
+dotnet build gigafrag.slnx
+dotnet test gigafrag.slnx
 dotnet test tests/Game.Tests -c Release --filter Category=Benchmark        # server CPU per tick
 godot-mono --headless --path game -- --physics-check                      # Jolt adapter vs exact world
 ```
@@ -43,7 +43,7 @@ Local release (editor is always debug), exported into `export/run/`:
 
 ```bash
 deploy/build-macos.sh [server|client]         # export both, or one
-deploy/build-windows.sh                       # Windows client, zipped for friends: export/run/gigagame-windows.zip
+deploy/build-windows.sh                       # Windows client, zipped for friends: export/run/gigafrag-windows.zip
 deploy/run-macos-server.sh                    # macOS server with game/local.cfg, keeps the Mac awake
 deploy/run-macos-client.sh --connect 127.0.0.1 # macOS client, arguments go to the game
 ```
@@ -55,7 +55,7 @@ leave past the VPN.
 Releases: CI (`.github/workflows/build.yml`) tests, exports and smoke-tests every push; a `v*` tag
 (`git tag v0.1.0 && git push origin v0.1.0`) publishes the packages as a GitHub release. The macOS app is
 ad-hoc signed, not notarized: on first launch right-click it and choose Open, or run
-`xattr -dr com.apple.quarantine gigagame.app`.
+`xattr -dr com.apple.quarantine gigafrag.app`.
 
 The dedicated server reads a config file, both gitignored:
 - `game/dev.cfg` in an editor run (development and tests): defaults to `127.0.0.1` port 27016, this machine only.
@@ -102,7 +102,7 @@ curl localhost:8090/healthz
 
 PostgreSQL 18.7 (alpine) listens on `127.0.0.1:5433`. To run the backend outside Docker against it, start
 only the database with `docker compose -f deploy/docker-compose.yml up postgres`, then `go -C backend run .`.
-The defaults expect `POSTGRES_PASSWORD=gigagame` in `deploy/.env`; settings are env variables, listed in
+The defaults expect `POSTGRES_PASSWORD=gigafrag` in `deploy/.env`; settings are env variables, listed in
 `backend/.env.example`. Serves gRPC (h2c), gRPC-Web and Connect JSON on one port.
 
 ## TODO

@@ -11,7 +11,7 @@ namespace Game.Tools;
 /// <summary>
 /// Bakes <see cref="WeaponIcons"/>: each weapon's model seen from its right side, every triangle flattened onto a
 /// grid finer than the icon's pixels (<see cref="Silhouette"/>), fitted into the icon's box and saved as an SVG
-/// texture, which stays sharp at any screen scale. Run by the build (<c>--bake-weapon-icons</c>, see gigagame.csproj)
+/// texture, which stays sharp at any screen scale. Run by the build (<c>--bake-weapon-icons</c>, see gigafrag.csproj)
 /// when a weapon changed; quits with 1 on failure.
 /// </summary>
 public partial class WeaponIconBaker : Node

@@ -34,7 +34,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Center/Panel/Box"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
-text = "gigagame"
+text = "gigafrag"
 
 [node name="AddressCaption" type="Label" parent="Center/Panel/Box"]
 layout_mode = 2

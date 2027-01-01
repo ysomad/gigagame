@@ -4,7 +4,7 @@ Guidance for AI agents. Game, tech and milestones: [docs/PLAN.md](docs/PLAN.md) 
 duplicate it here.
 
 ## What this is
-**gigagame** — fast first-person PvP arena (Quake-like movement, guns) for Windows, Linux and macOS.
+**gigafrag** — fast first-person PvP arena (Quake-like movement, guns) for Windows, Linux and macOS.
 **Godot 4.8 .NET (C#)**, server-authoritative. Never a listen server: every match runs in a **dedicated server**
 process (official, community, or started by the client).
 
@@ -13,9 +13,9 @@ Projects target `net10.0` (Godot's) with `RollForward=LatestMajor`.
 
 ## Commands
 ```bash
-dotnet build gigagame.slnx                             # build everything
-dotnet test gigagame.slnx                              # all tests; engine tests start godot headless
-dotnet test gigagame.slnx --filter Category!=Engine    # fast: no engine
+dotnet build gigafrag.slnx                             # build everything
+dotnet test gigafrag.slnx                              # all tests; engine tests start godot headless
+dotnet test gigafrag.slnx --filter Category!=Engine    # fast: no engine
 godot-mono --headless --path game --import             # fallback when the MCP is down: makes .uid files
 godot-mono --path game                                 # client
 godot-mono --headless --path game -- --server               # dev server: game/dev.cfg, 127.0.0.1:27016
@@ -43,7 +43,7 @@ deploy/export.sh                                       # release packages; CI do
     (`~/.claude/local-plugins/`) runs `roslyn-language-server --stdio --autoLoadProjects`. Never the official
     `csharp-lsp` (`csharp-ls`): one C# server only.
   - Root = outermost solution below the git root: start Claude Code at the repo root, so it loads
-    `gigagame.slnx` (game, tests), never Godot's `game/gigagame.slnx` alone (tests would not see edits).
+    `gigafrag.slnx` (game, tests), never Godot's `game/gigafrag.slnx` alone (tests would not see edits).
   - Diagnostics come from the build, not the LSP tool (it has no diagnostics operation): `IDE*` hints are
     style only, `CS*` errors/warnings must be 0.
 
@@ -83,7 +83,7 @@ deploy/export.sh                                       # release packages; CI do
 - `proto/` — the backend contract (protobuf, `buf`, rules in protovalidate): Go server in `backend/internal/gen/proto`,
   C# client for game and dedicated server in `game/Net/Backend/` (`Game.Net.Backend`, generated, `.gdignore`d; never
   edit by hand).
-- `tests/` — `Game.Tests` (refs `game/gigagame.csproj`, NUnit + Moq); mirror source folders.
+- `tests/` — `Game.Tests` (refs `game/gigafrag.csproj`, NUnit + Moq); mirror source folders.
   `Game.Tests/Engine/` runs the game headless in a check mode (`[Category("Engine")]`).
 - `deploy/` — docker-compose for local runs, later the VPS.
 
@@ -156,7 +156,7 @@ deploy/export.sh                                       # release packages; CI do
   One blank line between methods and logical blocks. Max 3 nesting levels.
 - `using` order: `System.*` first, then one group per root (`Game`, `Godot`, `Moq`, `NUnit`), blank line between.
 - Style is `.editorconfig`, enforced by the build (naming, `var`, braces, namespace = folder, whitespace, usings).
-  Fix: `dotnet format whitespace gigagame.slnx` + `dotnet format style gigagame.slnx --diagnostics IMPORTS`; never
+  Fix: `dotnet format whitespace gigafrag.slnx` + `dotnet format style gigafrag.slnx --diagnostics IMPORTS`; never
   a bare `dotnet format style` (its collection-expression fix breaks span arguments to `ref` struct methods).
 - Simple first; abstraction only when it pays now.
 

@@ -1,4 +1,4 @@
-# gigagame — Plan
+# gigafrag — Plan
 
 A fast first-person PvP arena with guns for PC.
 

@@ -6,7 +6,7 @@ import "log/slog"
 // the compose database (deploy/docker-compose.yml) with the development password.
 func Default() Config {
 	return Config{ //nolint:gosec // G101: development password of deploy/docker-compose.yml, not a secret
-		DatabaseURL: "postgres://gigagame:gigagame@localhost:5433/gigagame",
+		DatabaseURL: "postgres://gigafrag:gigafrag@localhost:5433/gigafrag",
 		Logger:      Logger{Level: slog.LevelInfo},
 		HTTP:        HTTP{Addr: ":8090"},
 	}

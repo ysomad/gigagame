@@ -1,6 +1,6 @@
 <Solution>
   <!-- Godot projects have Debug, ExportDebug and ExportRelease only: a solution Release builds Debug. -->
-  <Project Path="game/gigagame.csproj">
+  <Project Path="game/gigafrag.csproj">
     <BuildType Project="Debug" />
   </Project>
   <Folder Name="/tests/">

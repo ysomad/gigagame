@@ -1,11 +1,11 @@
 -include .env
 DOTENV = set -a; [ ! -f .env ] || . ./.env; set +a;
 
-DB ?= $(or $(DATABASE_URL),postgres://gigagame:gigagame@localhost:5433/gigagame)
+DB ?= $(or $(DATABASE_URL),postgres://gigafrag:gigafrag@localhost:5433/gigafrag)
 ADDR ?= $(or $(HTTP_ADDR),127.0.0.1:8090)
 TOOL = go tool
 GOOSE = $(TOOL) goose -dir migrations postgres '$(DB)'
-IMAGE ?= gigagame-backend
+IMAGE ?= gigafrag-backend
 
 .PHONY: proto sqlc generate build run test test-integration lint vuln sql migrate-up migrate-down migrate-status migrate-create docker clean
 

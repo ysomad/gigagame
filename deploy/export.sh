@@ -24,9 +24,9 @@ export_preset() {
     # Godot exits 0 even when its dotnet publish fails; the package then has no .NET assemblies.
     local assemblies
     if [[ "$2" == *.zip ]]; then
-        assemblies="$(unzip -Z1 "$2" | grep -c '/data_gigagame_' || true)"
+        assemblies="$(unzip -Z1 "$2" | grep -c '/data_gigafrag_' || true)"
     else
-        assemblies="$(find "$(dirname "$2")" -maxdepth 1 -type d -name 'data_gigagame_*' | wc -l)"
+        assemblies="$(find "$(dirname "$2")" -maxdepth 1 -type d -name 'data_gigafrag_*' | wc -l)"
     fi
     if (( assemblies == 0 )); then
         echo "export of $1 has no .NET assemblies: dotnet publish failed" >&2
@@ -34,15 +34,15 @@ export_preset() {
     fi
 }
 
-# A Debug build bakes the weapon icons from the models (game/gigagame.csproj); the exports pack them.
-dotnet build "$root/game/gigagame.csproj" -p:GodotBin="$godot"
+# A Debug build bakes the weapon icons from the models (game/gigafrag.csproj); the exports pack them.
+dotnet build "$root/game/gigafrag.csproj" -p:GodotBin="$godot"
 
-export_preset "Windows Client" "$out/windows/gigagame.exe"
-export_preset "Windows Server" "$out/server-windows/gigagame-server.exe"
-export_preset "macOS Server" "$out/server-macos/gigagame-server.zip"
+export_preset "Windows Client" "$out/windows/gigafrag.exe"
+export_preset "Windows Server" "$out/server-windows/gigafrag-server.exe"
+export_preset "macOS Server" "$out/server-macos/gigafrag-server.zip"
 
 # The macOS zip is Godot's own, with the signed .app inside.
-(cd "$out/windows" && zip -qr "$out/gigagame-windows-$version.zip" .)
-(cd "$out/server-windows" && zip -qr "$out/gigagame-server-windows-$version.zip" .)
-mv "$out/server-macos/gigagame-server.zip" "$out/gigagame-server-macos-$version.zip"
-ls -1 "$out"/gigagame-*
+(cd "$out/windows" && zip -qr "$out/gigafrag-windows-$version.zip" .)
+(cd "$out/server-windows" && zip -qr "$out/gigafrag-server-windows-$version.zip" .)
+mv "$out/server-macos/gigafrag-server.zip" "$out/gigafrag-server-macos-$version.zip"
+ls -1 "$out"/gigafrag-*

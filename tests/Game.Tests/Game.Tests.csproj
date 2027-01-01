@@ -11,6 +11,6 @@
     <PackageReference Include="Moq" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../game/gigagame.csproj" />
+    <ProjectReference Include="../../game/gigafrag.csproj" />
   </ItemGroup>
 </Project>

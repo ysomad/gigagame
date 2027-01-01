@@ -19,11 +19,11 @@ case "$target" in
 esac
 
 mkdir -p "$out"
-# A Debug build bakes the weapon icons from the models (game/gigagame.csproj).
-dotnet build "$root/game/gigagame.csproj" -p:GodotBin="$godot" -v quiet
+# A Debug build bakes the weapon icons from the models (game/gigafrag.csproj).
+dotnet build "$root/game/gigafrag.csproj" -p:GodotBin="$godot" -v quiet
 if [[ "$target" != client ]]; then
-    "$godot" --headless --path "$root/game" --export-release "macOS Server" "$out/gigagame-server.app"
+    "$godot" --headless --path "$root/game" --export-release "macOS Server" "$out/gigafrag-server.app"
 fi
 if [[ "$target" != server ]]; then
-    "$godot" --headless --path "$root/game" --export-release "macOS Client" "$out/gigagame.app"
+    "$godot" --headless --path "$root/game" --export-release "macOS Client" "$out/gigafrag.app"
 fi

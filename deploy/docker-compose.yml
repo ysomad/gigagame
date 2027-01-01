@@ -1,4 +1,4 @@
-name: gigagame
+name: gigafrag
 services:
   postgres:
     image: postgres:18.7-alpine

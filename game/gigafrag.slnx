@@ -4,5 +4,5 @@
     <BuildType Name="ExportDebug" />
     <BuildType Name="ExportRelease" />
   </Configurations>
-  <Project Path="gigagame.csproj" />
+  <Project Path="gigafrag.csproj" />
 </Solution>

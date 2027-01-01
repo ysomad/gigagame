@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-binary="$root/export/run/gigagame-server.app/Contents/MacOS/gigagame"
+binary="$root/export/run/gigafrag-server.app/Contents/MacOS/gigafrag"
 
 if [[ ! -x "$binary" ]]; then
     echo "no server build: run deploy/build-macos.sh server" >&2

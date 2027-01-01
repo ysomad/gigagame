@@ -28,7 +28,7 @@ TestResults/
 
 # AI
 .claude/
-# weapon icons, baked from the models by the build (game/gigagame.csproj)
+# weapon icons, baked from the models by the build (game/gigafrag.csproj)
 game/Combat/Weapons/Guns/*/Icon.tres
 game/Combat/Weapons/Guns/IconsBaked.txt
 

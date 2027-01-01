@@ -12,7 +12,7 @@ public static class Bullpup1
         WeaponId.Bullpup1,
         Texts.Bullpup,
         WeaponFamily.Rifle,
-        length: 0.9375f,
+        length: 0.75f,
         standInColor: new Color(0.3f, 0.5f, 1f),
         shotSound: SoundId.Bullpup1Shot,
         reloadSound: SoundId.Bullpup1Reload,

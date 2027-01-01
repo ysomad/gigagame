@@ -29,7 +29,7 @@ public static class WeaponCatalog
     public const WeaponId Loadout = WeaponId.Pistol1;
 
     // Each gun's class holds all of it: model, sounds, kill icon and stats. Pistol and revolver are imported at about
-    // 1.6 times real size, as the mannequin's hands are large and a real-size handgun reads too small on screen; long
+    // 1.3 times real size, as the mannequin's hands are large and a real-size handgun reads too small on screen; long
     // guns at real size.
     private static readonly WeaponDefinition[] All =
     [

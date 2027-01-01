@@ -106,7 +106,9 @@ The defaults expect `POSTGRES_PASSWORD=gigafrag` in `deploy/.env`; settings are 
 `backend/.env.example`. Serves gRPC (h2c), gRPC-Web and Connect JSON on one port.
 
 ## TODO
-- [ ] эмоции (посмотреть какие есть дефолтные + тпоз)
+- [x] эмоции (посмотреть какие есть дефолтные + тпоз)
+- [ ] поправить визуально руки
+- [ ] лучше иконка хедшота
+- [ ] animations должны быть нативно через godot editor, щас немогу анимации просматривать
 - [ ] play timer + gamemode (server config)
 - [ ] shooting range
-- [ ] возможность убрать прицеливание у оружия

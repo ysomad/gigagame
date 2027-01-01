@@ -95,8 +95,9 @@ Status (2026-12-29): built. Open: live check (Mac server, Mac + Windows clients,
 - **Weapons (2026-12-29):** the first of each kind in Quaternius's Ultimate Gun Pack (July 2019, its only
   version; launchers out, a rocket launcher of plain shapes stands in, see Projectiles): Pistol1, Revolver1 (family
   Pistol), AssaultRifle1, AssaultRifle2 (battle rifle), Bullpup1, Shotgun1, SniperRifle1 (family Rifle);
-  SubmachineGun1 dropped 2026-12-30, too like the bullpup. The library has pistol clips only, so long guns play them
-  too: one pose bank for all. `WeaponStats.Automatic` fires while held.
+  SubmachineGun1 dropped 2026-12-30, too like the bullpup; Bullpup1 draws `SubmachineGun_2.fbx` since 2027-01-01.
+  The library has pistol clips only, so long guns play them too: one pose bank for all.
+  `WeaponStats.Automatic` fires while held.
   Pellets: a fixed pattern (`PelletPattern`), no randomness; the server sums a victim's pellets into one hit.
 - **Pickups, not switching:** everyone spawns with the pistol. Map markers `Pickup<WeaponId>[_x]` (`MapPickups`,
   read by server and client in name order); walking into one whose slot is free takes it in hand, full, the weapon
@@ -213,7 +214,7 @@ server: target time = input tick - ViewDelay, clamped to [now - MaxRewindTicks, 
 - Each sound is an `AudioStreamRandomizer` `.tres` in `game/Audio/Sounds/` (variations, random pitch and
   volume). Paths only in `SoundPaths`. Buses Master / SFX / UI, each with a slider in the Esc menu.
 - Models at real size, fixed in import settings, never scaled in code. Character faces +Z, turned 180°.
-  Weapons point -Z, grip at origin; pistol 1.3× real length, revolver 1.6× (mannequin hands ~1.4× real), long
+  Weapons point -Z, grip at origin; pistol and revolver 1.3× real length (mannequin hands ~1.4× real), long
   guns real length except the sniper rifle at 1.25× (each gun's `root_scale` in its `.import`, as the pack's guns
   are not to one scale).
   Files, bones and clip names only in `ModelPaths`.

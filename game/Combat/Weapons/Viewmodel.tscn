@@ -1,250 +1,260 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c3k88y5i67qeq"]
 
+[ext_resource type="Script" uid="uid://cn1srw4wuxxyw" path="res://Combat/Weapons/ViewmodelPreview.cs" id="0_preview"]
 [ext_resource type="Script" uid="uid://bubamn8h3oqt1" path="res://Combat/Weapons/ViewmodelSetup.cs" id="1_setup"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/AssaultRifle1/Model.tscn" id="AssaultRifle1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/AssaultRifle2/Model.tscn" id="AssaultRifle2_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Bullpup1/Model.tscn" id="Bullpup1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Pistol1/Model.tscn" id="Pistol1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Revolver1/Model.tscn" id="Revolver1_2_gun"]
+[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/RocketLauncher1/Model.tscn" id="RocketLauncher1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/Shotgun1/Model.tscn" id="Shotgun1_2_gun"]
 [ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/SniperRifle1/Model.tscn" id="SniperRifle1_2_gun"]
-[ext_resource type="PackedScene" path="res://Combat/Weapons/Guns/RocketLauncher1/Model.tscn" id="RocketLauncher1_2_gun"]
-[ext_resource type="Script" uid="uid://cn1srw4wuxxyw" path="res://Combat/Weapons/ViewmodelPreview.cs" id="0_preview"]
 
-[node name="Viewmodel" type="Node3D"]
+[node name="Viewmodel" type="Node3D" unique_id=1445324671]
 script = ExtResource("0_preview")
+Weapon = 4
+Playing = true
 GameLook = true
 WorldFov = 120.0
 WeaponFov = 90.0
 
-[node name="AssaultRifle1" type="Node3D" parent="."]
+[node name="AssaultRifle1" type="Node3D" parent="." unique_id=1636424072]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="AssaultRifle1" instance=ExtResource("AssaultRifle1_2_gun")]
+[node name="Gun" parent="AssaultRifle1" unique_id=2062407946 instance=ExtResource("AssaultRifle1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="AssaultRifle1"]
+[node name="RightHand" type="Marker3D" parent="AssaultRifle1" unique_id=1090349030]
 transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.02203441, 0.119316906)
 
-[node name="LeftHand" type="Marker3D" parent="AssaultRifle1"]
-transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.036325, -0.27851)
+[node name="LeftHand" type="Marker3D" parent="AssaultRifle1" unique_id=1446385169]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.085, -0.01, -0.27851)
 
-[node name="FirstPerson" type="Node3D" parent="AssaultRifle1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2028, 0.3796)
+[node name="FirstPerson" type="Node3D" parent="AssaultRifle1" unique_id=1762022208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2028, 0.44)
 
-[node name="Aim" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="AssaultRifle1/FirstPerson" unique_id=356902038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22)
 
-[node name="RightShoulder" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="AssaultRifle1/FirstPerson" unique_id=32851091]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="AssaultRifle1/FirstPerson" unique_id=1302836145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="AssaultRifle1/FirstPerson" unique_id=2013021781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="AssaultRifle1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="AssaultRifle1/FirstPerson" unique_id=1565957392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="AssaultRifle2" type="Node3D" parent="."]
+[node name="AssaultRifle2" type="Node3D" parent="." unique_id=953456756]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="AssaultRifle2" instance=ExtResource("AssaultRifle2_2_gun")]
+[node name="Gun" parent="AssaultRifle2" unique_id=1804668849 instance=ExtResource("AssaultRifle2_2_gun")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01727999, 0)
 
-[node name="RightHand" type="Marker3D" parent="AssaultRifle2"]
+[node name="RightHand" type="Marker3D" parent="AssaultRifle2" unique_id=1173279469]
 transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.03720365, 0.1090996)
 
-[node name="LeftHand" type="Marker3D" parent="AssaultRifle2"]
-transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.064325, -0.32851)
+[node name="LeftHand" type="Marker3D" parent="AssaultRifle2" unique_id=838335400]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.085, 0.01, -0.32851)
 
-[node name="FirstPerson" type="Node3D" parent="AssaultRifle2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2881, 0.452)
+[node name="FirstPerson" type="Node3D" parent="AssaultRifle2" unique_id=159010554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.265, 0.5)
 
-[node name="Aim" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="AssaultRifle2/FirstPerson" unique_id=1365942692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22)
 
-[node name="RightShoulder" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="AssaultRifle2/FirstPerson" unique_id=1092316921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="AssaultRifle2/FirstPerson" unique_id=23857540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="AssaultRifle2/FirstPerson" unique_id=615222340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="AssaultRifle2/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="AssaultRifle2/FirstPerson" unique_id=2130412880]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Bullpup1" type="Node3D" parent="."]
+[node name="Bullpup1" type="Node3D" parent="." unique_id=1383623190]
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="Bullpup1" instance=ExtResource("Bullpup1_2_gun")]
+[node name="Gun" parent="Bullpup1" unique_id=1605617400 instance=ExtResource("Bullpup1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="Bullpup1"]
+[node name="RightHand" type="Marker3D" parent="Bullpup1" unique_id=119947963]
 transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.03030467, -0.019881297, 0.1090996)
 
-[node name="LeftHand" type="Marker3D" parent="Bullpup1"]
-transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.091982, 0.055325, -0.18851)
+[node name="LeftHand" type="Marker3D" parent="Bullpup1" unique_id=1409457284]
+transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.08213812, 0.022733752, -0.21632531)
 
-[node name="FirstPerson" type="Node3D" parent="Bullpup1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.28, 0.68)
+[node name="FirstPerson" type="Node3D" parent="Bullpup1" unique_id=30185338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.24, 0.5)
 
-[node name="Aim" type="Marker3D" parent="Bullpup1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="Bullpup1/FirstPerson" unique_id=1410162989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22)
 
-[node name="RightShoulder" type="Marker3D" parent="Bullpup1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="Bullpup1/FirstPerson" unique_id=569938640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="Bullpup1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="Bullpup1/FirstPerson" unique_id=2115014204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="Bullpup1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="Bullpup1/FirstPerson" unique_id=1491772037]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="Bullpup1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="Bullpup1/FirstPerson" unique_id=864873563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Pistol1" type="Node3D" parent="."]
+[node name="Pistol1" type="Node3D" parent="." unique_id=231157559]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="Pistol1" instance=ExtResource("Pistol1_2_gun")]
+[node name="Gun" parent="Pistol1" unique_id=1055723300 instance=ExtResource("Pistol1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="Pistol1"]
+[node name="RightHand" type="Marker3D" parent="Pistol1" unique_id=787060093]
 transform = Transform3D(0.00297507, -0.01401064, -0.9998984, 0.979332, 0.2022591, 7.980407e-05, 0.2022371, -0.9792317, 0.01432281, 0.048596, -0.046062, 0.13655)
 
-[node name="FirstPerson" type="Node3D" parent="Pistol1"]
+[node name="FirstPerson" type="Node3D" parent="Pistol1" unique_id=837981852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.1725, 0.45)
 
-[node name="Aim" type="Marker3D" parent="Pistol1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="Pistol1/FirstPerson" unique_id=1262132790]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
 
-[node name="RightShoulder" type="Marker3D" parent="Pistol1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="Pistol1/FirstPerson" unique_id=132247049]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="Pistol1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="Pistol1/FirstPerson" unique_id=996188283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="Pistol1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="Pistol1/FirstPerson" unique_id=1671350277]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="Pistol1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="Pistol1/FirstPerson" unique_id=10363151]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Revolver1" type="Node3D" parent="."]
+[node name="Revolver1" type="Node3D" parent="." unique_id=1448961696]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="Revolver1" instance=ExtResource("Revolver1_2_gun")]
+[node name="Gun" parent="Revolver1" unique_id=343637783 instance=ExtResource("Revolver1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="Revolver1"]
-transform = Transform3D(0.00297507, -0.01401064, -0.9998984, 0.979332, 0.2022591, 7.980407e-05, 0.2022371, -0.9792317, 0.01432281, 0.06075, -0.057625, 0.17075)
+[node name="RightHand" type="Marker3D" parent="Revolver1" unique_id=476193275]
+transform = Transform3D(0.00297507, -0.0140106, -0.999898, 0.997138, -0.0754889, 0.00402461, -0.0755377, -0.997048, 0.013746, 0.0526, -0.0191, 0.1348)
 
-[node name="FirstPerson" type="Node3D" parent="Revolver1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.1926, 0.4500)
+[node name="FirstPerson" type="Node3D" parent="Revolver1" unique_id=1654626502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.17, 0.45)
 
-[node name="Aim" type="Marker3D" parent="Revolver1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="Revolver1/FirstPerson" unique_id=342971320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
 
-[node name="RightShoulder" type="Marker3D" parent="Revolver1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="Revolver1/FirstPerson" unique_id=2000672727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="Revolver1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="Revolver1/FirstPerson" unique_id=1092198000]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="Revolver1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="Revolver1/FirstPerson" unique_id=1566397042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="Revolver1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="Revolver1/FirstPerson" unique_id=119967414]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Shotgun1" type="Node3D" parent="."]
+[node name="Shotgun1" type="Node3D" parent="." unique_id=1326079613]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="Shotgun1" instance=ExtResource("Shotgun1_2_gun")]
+[node name="Gun" parent="Shotgun1" unique_id=1137452477 instance=ExtResource("Shotgun1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="Shotgun1"]
+[node name="RightHand" type="Marker3D" parent="Shotgun1" unique_id=670159151]
 transform = Transform3D(-0.009552579, 0.04612764, -0.9988908, 0.97922266, 0.2027873, 0, 0.20256218, -0.97813547, -0.047106437, 0.03, -0.103, 0.071)
 
-[node name="LeftHand" type="Marker3D" parent="Shotgun1"]
+[node name="LeftHand" type="Marker3D" parent="Shotgun1" unique_id=1896597014]
 transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.082, -0.058, -0.429)
 
-[node name="FirstPerson" type="Node3D" parent="Shotgun1"]
+[node name="FirstPerson" type="Node3D" parent="Shotgun1" unique_id=334713292]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.1604, 0.459)
 
-[node name="Aim" type="Marker3D" parent="Shotgun1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="Shotgun1/FirstPerson" unique_id=942411550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
 
-[node name="RightShoulder" type="Marker3D" parent="Shotgun1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="Shotgun1/FirstPerson" unique_id=23617254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="Shotgun1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="Shotgun1/FirstPerson" unique_id=486391553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="Shotgun1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="Shotgun1/FirstPerson" unique_id=1451774614]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="Shotgun1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="Shotgun1/FirstPerson" unique_id=217404114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="SniperRifle1" type="Node3D" parent="."]
+[node name="SniperRifle1" type="Node3D" parent="." unique_id=1610546766]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="SniperRifle1" instance=ExtResource("SniperRifle1_2_gun")]
+[node name="Gun" parent="SniperRifle1" unique_id=1074647258 instance=ExtResource("SniperRifle1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="SniperRifle1"]
+[node name="RightHand" type="Marker3D" parent="SniperRifle1" unique_id=649087323]
 transform = Transform3D(0.002975069, -0.01401064, -0.9998983, 0.979332, 0.2022591, 7.980755e-05, 0.2022371, -0.9792317, 0.01432281, 0.0379, -0.0465, 0.1364)
 
-[node name="LeftHand" type="Marker3D" parent="SniperRifle1"]
+[node name="LeftHand" type="Marker3D" parent="SniperRifle1" unique_id=1526767050]
 transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.072, 0, -0.529)
 
-[node name="FirstPerson" type="Node3D" parent="SniperRifle1"]
+[node name="FirstPerson" type="Node3D" parent="SniperRifle1" unique_id=1854157483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.2612, 0.5008)
 
-[node name="Aim" type="Marker3D" parent="SniperRifle1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="SniperRifle1/FirstPerson" unique_id=174701470]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.18)
 
-[node name="RightShoulder" type="Marker3D" parent="SniperRifle1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="SniperRifle1/FirstPerson" unique_id=1371758839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="SniperRifle1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="SniperRifle1/FirstPerson" unique_id=511383514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="SniperRifle1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="SniperRifle1/FirstPerson" unique_id=2039435775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="SniperRifle1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="SniperRifle1/FirstPerson" unique_id=253120715]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="RocketLauncher1" type="Node3D" parent="."]
+[node name="RocketLauncher1" type="Node3D" parent="." unique_id=2069844998]
+visible = false
 script = ExtResource("1_setup")
 
-[node name="Gun" parent="RocketLauncher1" instance=ExtResource("RocketLauncher1_2_gun")]
+[node name="Gun" parent="RocketLauncher1" unique_id=1540038611 instance=ExtResource("RocketLauncher1_2_gun")]
 
-[node name="RightHand" type="Marker3D" parent="RocketLauncher1"]
+[node name="RightHand" type="Marker3D" parent="RocketLauncher1" unique_id=1081417575]
 transform = Transform3D(-0.009552579, 0.04612764, -0.9988908, 0.97922266, 0.2027873, 0, 0.20256218, -0.97813547, -0.047106437, 0.03, -0.103, 0.071)
 
-[node name="LeftHand" type="Marker3D" parent="RocketLauncher1"]
+[node name="LeftHand" type="Marker3D" parent="RocketLauncher1" unique_id=988390743]
 transform = Transform3D(0.56653, 0.81438, -0.12583, -1.3878e-17, 0.1527, 0.98827, 0.82404, -0.55989, 0.086507, -0.082, -0.058, -0.429)
 
-[node name="FirstPerson" type="Node3D" parent="RocketLauncher1"]
+[node name="FirstPerson" type="Node3D" parent="RocketLauncher1" unique_id=828407761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.1604, 0.459)
 
-[node name="Aim" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
+[node name="Aim" type="Marker3D" parent="RocketLauncher1/FirstPerson" unique_id=804917948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
 
-[node name="RightShoulder" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
+[node name="RightShoulder" type="Marker3D" parent="RocketLauncher1/FirstPerson" unique_id=1081734500]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.2, 0.28)
 
-[node name="RightElbow" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
+[node name="RightElbow" type="Marker3D" parent="RocketLauncher1/FirstPerson" unique_id=766902397]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.9, -0.1)
 
-[node name="LeftShoulder" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
+[node name="LeftShoulder" type="Marker3D" parent="RocketLauncher1/FirstPerson" unique_id=1522460051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, -0.5, 0.05)
 
-[node name="LeftElbow" type="Marker3D" parent="RocketLauncher1/FirstPerson"]
+[node name="LeftElbow" type="Marker3D" parent="RocketLauncher1/FirstPerson" unique_id=1456934217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.85, -0.35)
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Camera" type="Camera3D" parent="." unique_id=398482047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.24, 0.5)
 keep_aspect = 0
 fov = 120.0
 near = 0.02

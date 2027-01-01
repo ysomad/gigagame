@@ -5,7 +5,8 @@ duplicate it here.
 
 ## What this is
 **gigagame** — fast first-person PvP arena (Quake-like movement, guns) for Windows, Linux and macOS.
-**Godot 4.8 .NET (C#)**, server-authoritative. Players never host: every match runs on a **dedicated server**.
+**Godot 4.8 .NET (C#)**, server-authoritative. Never a listen server: every match runs in a **dedicated server**
+process (official, community, or started by the client).
 
 This PC: Godot `4.8.stable.mono` (`godot-mono`, Homebrew), .NET SDK 11.0.101, runtime 11.0.1 only.
 Projects target `net10.0` (Godot's) with `RollForward=LatestMajor`.

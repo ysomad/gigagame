@@ -35,12 +35,13 @@ Art style is undecided; default CC0 models for now.
 - **Tick:** always 128 Hz simulation, 64 Hz snapshots (every second tick). One constant in `SimulationRate`; client and server use the same.
 - **Transport:** Godot ENet behind our own `ITransport` interface. Unreliable channel for inputs and snapshots, reliable channel for events. Can be swapped if garbage-collection hitches show up.
 - **Packets:** custom bit-packing with quantization for inputs and snapshots; snapshots are full state (no deltas yet, fine at 10 players). A simple format for lobby and chat. Version check on connect.
-- **Servers:** dedicated game servers only; players never host. Clients find a server in the browser and connect to it.
+- **Servers:** dedicated game servers only, never a listen server in the client: official (ours, the only ones that count for progress) and community (anyone with an account); maybe later a player hosts for friends by starting the dedicated server from the client. Clients find a server in the browser and connect to it.
 - **Backend:** Go (connect-go, contract in `proto/`, code generated for the Go server and the C# client) + PostgreSQL:
   - Accounts: email + password (argon2id).
   - Unlock progress.
   - Server browser: servers register and send heartbeats.
-  - Login gives a token, which becomes a match ticket the game server checks.
+  - Login gives a session token; the client trades it for a short, signed match ticket the game server checks
+    offline. Design: [M6-BACKEND.md](M6-BACKEND.md).
 - **Hosting:** docker-compose locally, one VPS later.
 - **Platforms:** Windows, Linux and macOS. No Steam integration.
 

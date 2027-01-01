@@ -16,9 +16,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ysomad/gigagame/backend/internal/accounts"
-	backendv1 "github.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1"
-	"github.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1/backendv1connect"
+	"github.com/ysomad/gigafrag/backend/internal/accounts"
+	backendv1 "github.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1"
+	"github.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1/backendv1connect"
 )
 
 var _now = time.Date(2027, time.January, 1, 12, 0, 0, 0, time.UTC)

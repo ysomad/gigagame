@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/ysomad/gigagame/backend/internal/accounts"
-	"github.com/ysomad/gigagame/backend/internal/gen/sqlc"
-	"github.com/ysomad/gigagame/backend/migrations"
+	"github.com/ysomad/gigafrag/backend/internal/accounts"
+	"github.com/ysomad/gigafrag/backend/internal/gen/sqlc"
+	"github.com/ysomad/gigafrag/backend/migrations"
 )
 
 const (

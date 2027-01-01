@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ysomad/gigagame/backend/internal/health"
+	"github.com/ysomad/gigafrag/backend/internal/health"
 )
 
 const _service = "backend.v1.AccountService"

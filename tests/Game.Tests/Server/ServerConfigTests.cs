@@ -31,8 +31,8 @@ public class ServerConfigTests
         Assert.That(NetworkPort.Development, Is.Not.EqualTo(NetworkPort.Default), "apart from a hosted server");
     }
 
-    [TestCase("/Users/me/gigagame/game/dev.cfg", NetworkPort.Development)]
-    [TestCase("/Users/me/gigagame/game/local.cfg", NetworkPort.Default)]
+    [TestCase("/Users/me/gigafrag/game/dev.cfg", NetworkPort.Development)]
+    [TestCase("/Users/me/gigafrag/game/local.cfg", NetworkPort.Default)]
     [TestCase("/srv/arena.cfg", NetworkPort.Default)]
     public void ADevCfgDefaultsToDevelopmentAndAnyOtherFileToHosting(string path, int port)
     {

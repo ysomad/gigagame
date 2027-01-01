@@ -9,7 +9,7 @@ managed:
       module: buf.build/bufbuild/protovalidate
   override:
     - file_option: go_package_prefix
-      value: github.com/ysomad/gigagame/backend/internal/gen/proto
+      value: github.com/ysomad/gigafrag/backend/internal/gen/proto
     - file_option: csharp_namespace
       path: backend
       value: Game.Net.Backend

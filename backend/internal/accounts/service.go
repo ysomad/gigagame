@@ -10,8 +10,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	backendv1 "github.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1"
-	"github.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1/backendv1connect"
+	backendv1 "github.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1"
+	"github.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1/backendv1connect"
 )
 
 var (

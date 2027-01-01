@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ysomad/gigagame/backend/internal/accounts"
+	"github.com/ysomad/gigafrag/backend/internal/accounts"
 )
 
 func TestRandomID(t *testing.T) {

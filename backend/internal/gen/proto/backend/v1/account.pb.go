@@ -137,7 +137,7 @@ const file_backend_v1_account_proto_rawDesc = "" +
 	"account_id\x18\x01 \x01(\tR\taccountId2h\n" +
 	"\x0eAccountService\x12V\n" +
 	"\rCreateAccount\x12 .backend.v1.CreateAccountRequest\x1a!.backend.v1.CreateAccountResponse\"\x00B\xb9\x01\n" +
-	"\x0ecom.backend.v1B\fAccountProtoP\x01ZJgithub.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1;backendv1\xa2\x02\x03BXX\xaa\x02\x10Game.Net.Backend\xca\x02\n" +
+	"\x0ecom.backend.v1B\fAccountProtoP\x01ZJgithub.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1;backendv1\xa2\x02\x03BXX\xaa\x02\x10Game.Net.Backend\xca\x02\n" +
 	"Backend\\V1\xe2\x02\x16Backend\\V1\\GPBMetadata\xea\x02\vBackend::V1b\x06proto3"
 
 var (

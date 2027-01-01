@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ysomad/gigagame/backend/internal/accounts"
-	"github.com/ysomad/gigagame/backend/internal/repository"
+	"github.com/ysomad/gigafrag/backend/internal/accounts"
+	"github.com/ysomad/gigafrag/backend/internal/repository"
 )
 
 // Runs against an empty database in TEST_DATABASE_URL (make test-integration); it migrates it and adds rows.

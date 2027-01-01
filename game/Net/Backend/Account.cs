@@ -32,7 +32,7 @@ namespace Game.Net.Backend {
             "QWNjb3VudFNlcnZpY2USVgoNQ3JlYXRlQWNjb3VudBIgLmJhY2tlbmQudjEu",
             "Q3JlYXRlQWNjb3VudFJlcXVlc3QaIS5iYWNrZW5kLnYxLkNyZWF0ZUFjY291",
             "bnRSZXNwb25zZSIAQrkBCg5jb20uYmFja2VuZC52MUIMQWNjb3VudFByb3Rv",
-            "UAFaSmdpdGh1Yi5jb20veXNvbWFkL2dpZ2FnYW1lL2JhY2tlbmQvaW50ZXJu",
+            "UAFaSmdpdGh1Yi5jb20veXNvbWFkL2dpZ2FmcmFnL2JhY2tlbmQvaW50ZXJu",
             "YWwvZ2VuL3Byb3RvL2JhY2tlbmQvdjE7YmFja2VuZHYxogIDQlhYqgIQR2Ft",
             "ZS5OZXQuQmFja2VuZMoCCkJhY2tlbmRcVjHiAhZCYWNrZW5kXFYxXEdQQk1l",
             "dGFkYXRh6gILQmFja2VuZDo6VjFiBnByb3RvMw=="));

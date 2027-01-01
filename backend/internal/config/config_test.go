@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ysomad/gigagame/backend/internal/config"
+	"github.com/ysomad/gigafrag/backend/internal/config"
 )
 
 func TestLoadDefaults(t *testing.T) {

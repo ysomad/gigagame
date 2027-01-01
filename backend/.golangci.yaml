@@ -70,7 +70,7 @@ linters:
             - "!**/internal/repository/**"
             - "!**/main.go"
           deny:
-            - pkg: github.com/ysomad/gigagame/backend/internal/gen/sqlc
+            - pkg: github.com/ysomad/gigafrag/backend/internal/gen/sqlc
               desc: sqlc is wrapped by internal/repository
             - pkg: github.com/pressly/goose
               desc: migrations run in internal/repository

@@ -1,4 +1,4 @@
-module github.com/ysomad/gigagame/backend
+module github.com/ysomad/gigafrag/backend
 
 go 1.27.0
 

@@ -15,11 +15,11 @@ import (
 	"connectrpc.com/validate"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ysomad/gigagame/backend/internal/accounts"
-	"github.com/ysomad/gigagame/backend/internal/config"
-	"github.com/ysomad/gigagame/backend/internal/gen/proto/backend/v1/backendv1connect"
-	"github.com/ysomad/gigagame/backend/internal/health"
-	"github.com/ysomad/gigagame/backend/internal/repository"
+	"github.com/ysomad/gigafrag/backend/internal/accounts"
+	"github.com/ysomad/gigafrag/backend/internal/config"
+	"github.com/ysomad/gigafrag/backend/internal/gen/proto/backend/v1/backendv1connect"
+	"github.com/ysomad/gigafrag/backend/internal/health"
+	"github.com/ysomad/gigafrag/backend/internal/repository"
 )
 
 const (

@@ -84,6 +84,11 @@ public partial class WeaponSetupCheck : Node3D
     /// <summary>Scoped and settled, the rear and front sights sit on the screen's center.</summary>
     private void ExpectSightsCentered(Camera3D camera, Viewmodel viewmodel, PlayerState state, WeaponId id)
     {
+        if (WeaponCatalog.Of(id).Optic == WeaponOptic.None)
+        {
+            return;
+        }
+
         viewmodel.Show(state, 0, true, Vector2.Zero, 1f, Colors.White, FrameSeconds);
         var weapon = Weapon.Of(id);
         var toView = camera.GlobalTransform.AffineInverse() * viewmodel.WeaponModel.GlobalTransform;

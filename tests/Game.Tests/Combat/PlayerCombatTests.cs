@@ -157,6 +157,18 @@ public class PlayerCombatTests
     }
 
     [Test]
+    public void AWeaponWithoutAnOpticNeverScopes()
+    {
+        var state = Armed();
+        PlayerCombat.PickUp(ref state, WeaponId.RocketLauncher1);
+        Step(ref state, 1, InputButtons.Scope);
+
+        Assert.That(PlayerCombat.WhyCannotScope(state), Is.EqualTo(ScopeRefusal.NoOptic));
+        Assert.That(state.Scoped, Is.False);
+        Assert.That(state.ScopeTicks, Is.Zero);
+    }
+
+    [Test]
     public void AutomaticWeaponFiresWhileHeldAtItsRate()
     {
         var rifle = WeaponCatalog.Stats(WeaponId.AssaultRifle1);

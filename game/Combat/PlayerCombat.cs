@@ -65,12 +65,20 @@ public static class PlayerCombat
         return attack;
     }
 
-    /// <summary>Held, not pressed: scoping in any stance, moving or not; a reload lowers the sights.</summary>
+    /// <summary>
+    /// Held, not pressed: scoping in any stance, moving or not, with a weapon that has an optic; a reload lowers the
+    /// sights.
+    /// </summary>
     public static ScopeRefusal WhyCannotScope(in PlayerState state)
     {
         if (!state.IsAlive)
         {
             return ScopeRefusal.Dead;
+        }
+
+        if (WeaponCatalog.Of(state.Weapon).Optic == WeaponOptic.None)
+        {
+            return ScopeRefusal.NoOptic;
         }
 
         return state.IsReloading ? ScopeRefusal.Reloading : ScopeRefusal.None;

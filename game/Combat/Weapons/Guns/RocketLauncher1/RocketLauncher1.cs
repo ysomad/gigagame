@@ -41,5 +41,6 @@ public static class RocketLauncher1
                 SplashRadius: 3.75f,
                 SelfDamageScale: 0.5f,
                 Knockback: 16f,
-                SelfKnockbackScale: 1f)));
+                SelfKnockbackScale: 1f)),
+        optic: WeaponOptic.None);
 }

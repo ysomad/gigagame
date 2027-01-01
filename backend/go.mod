@@ -2,6 +2,8 @@ module github.com/ysomad/gigagame/backend
 
 go 1.27.0
 
+toolchain go1.27.5
+
 tool (
 	connectrpc.com/connect/cmd/protoc-gen-connect-go
 	github.com/air-verse/air

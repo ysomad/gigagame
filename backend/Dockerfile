@@ -2,7 +2,7 @@
 # Build context is backend/: generated code is committed, so the image needs no buf.
 
 # 1. deps: modules only, cached until go.mod or go.sum change
-FROM golang:1.27-alpine AS deps
+FROM golang:1.27.5-alpine AS deps
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
